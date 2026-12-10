@@ -74,6 +74,18 @@ class CallFrameInfo:
             file; more sophisticated methods are used by libdwarf and others,
             such as guessing which CU contains which FDEs (based on their
             address ranges) and taking the address_size from those CUs.
+
+        section_name:
+            Optional name of the section being parsed (e.g. '.debug_frame').
+            It is only used to annotate TruncatedEntry markers.
+
+        If the section data ends before an entry is complete (for example
+        in a truncated crash archive), the entry is not parsed at all:
+        a TruncatedEntry marker is returned in its place, carrying the
+        section name and the offset/PC intervals of the missing data.
+        Only complete CIE/FDE entries may yield call frame addresses; the
+        marker never does. Entries before the truncated one and other
+        archives remain fully queryable.
     """
     def __init__(
         self,
@@ -82,27 +94,34 @@ class CallFrameInfo:
         address: int,
         base_structs: DWARFStructs,
         for_eh_frame: bool = False,
+        section_name: str | None = None,
     ) -> None:
         self.stream = stream
         self.size = size
         self.address = address
         self.base_structs = base_structs
-        self.entries: list[CFIEntry | ZERO] | None = None
+        self.section_name = section_name
+        self.entries: list[CFIEntry | ZERO | TruncatedEntry] | None = None
 
         # Map between an offset in the stream and the entry object found at this
         # offset. Useful for assigning CIE to FDEs according to the CIE_pointer
         # header field which contains a stream offset.
-        self._entry_cache: dict[int, CFIEntry] = {}
+        self._entry_cache: dict[int, CFIEntry | TruncatedEntry] = {}
+
+        # Effective end of the section data, computed lazily: the declared
+        # section size capped by what the stream actually holds.
+        self._data_end: int | None = None
 
         # The .eh_frame and .debug_frame section use almost the same CFI
         # encoding, but there are tiny variations we need to handle during
         # parsing.
         self.for_eh_frame = for_eh_frame
 
-    def get_entries(self) -> list[CFIEntry | ZERO]:
+    def get_entries(self) -> list[CFIEntry | ZERO | TruncatedEntry]:
         """ Get a list of entries that constitute this CFI. The list consists
             of CIE or FDE objects, in the order of their appearance in the
-            section.
+            section. A TruncatedEntry marker appears in place of any entry
+            that is incomplete because the section data ends before it does.
         """
         if self.entries is None:
             self.entries = self._parse_entries()
@@ -110,7 +129,29 @@ class CallFrameInfo:
 
     #-------------------------
 
-    def _parse_entries(self) -> list[CFIEntry | ZERO]:
+    def _section_data_end(self) -> int:
+        """ The effective end of the section data: the declared section
+            size, capped by what the stream actually holds (a truncated
+            archive may deliver less than the section header promises).
+        """
+        if self._data_end is None:
+            with preserve_stream_pos(self.stream):
+                self.stream.seek(0, os.SEEK_END)
+                stream_len = self.stream.tell()
+            self._data_end = min(self.size, stream_len)
+        return self._data_end
+
+    @staticmethod
+    def _entry_end_offset(entry: CFIEntry | TruncatedEntry) -> int:
+        """ The offset right after the given entry, regardless of the
+            current stream position.
+        """
+        if isinstance(entry, TruncatedEntry):
+            return entry.end_offset
+        return (entry.offset + entry.header.length +
+                entry.structs.initial_length_field_size())
+
+    def _parse_entries(self) -> list[CFIEntry | ZERO | TruncatedEntry]:
         entries = []
         offset = 0
         while offset < self.size:
@@ -118,16 +159,26 @@ class CallFrameInfo:
             offset = self.stream.tell()
         return entries
 
-    def _parse_entry_at(self, offset: int) -> CFIEntry | ZERO:
+    def _parse_entry_at(self, offset: int) -> CFIEntry | ZERO | TruncatedEntry:
         """ Parse an entry from self.stream starting with the given offset.
             Return the entry object. self.stream will point right after the
             entry (even if pulled from the cache).
+
+            If the entry cannot be complete because the section data ends
+            before it does, a TruncatedEntry marker is returned instead of
+            raising; parsing a partial entry would let its state leak into
+            subsequent entries.
         """
         if offset in self._entry_cache:
             entry = self._entry_cache[offset]
-            self.stream.seek(entry.header.length +
-                entry.structs.initial_length_field_size(), os.SEEK_CUR)
+            self.stream.seek(self._entry_end_offset(entry))
             return entry
+
+        data_end = self._section_data_end()
+
+        # The entry must at least contain its initial length field.
+        if offset + 4 > data_end:
+            return self._truncated_entry(offset, None, self.size)
 
         entry_length: int = struct_parse(
             self.base_structs.the_Dwarf_uint32, self.stream, offset)
@@ -145,6 +196,24 @@ class CallFrameInfo:
             dwarf_format=dwarf_format,
             address_size=self.base_structs.address_size)
 
+        # The declared extent of the entry must lie within the available
+        # section data; otherwise the entry is incomplete.
+        if dwarf_format == 64:
+            if offset + 12 > data_end:
+                return self._truncated_entry(offset, None, self.size)
+            with preserve_stream_pos(self.stream):
+                declared_length: int = struct_parse(
+                    entry_structs.the_Dwarf_offset, self.stream, offset + 4)
+        else:
+            declared_length = entry_length
+
+        declared_end = (
+            offset + declared_length +
+            entry_structs.initial_length_field_size())
+        if declared_end > data_end:
+            return self._truncated_entry(
+                offset, declared_length, declared_end, entry_structs)
+
         # Read the next field to see whether this is a CIE or FDE
         CIE_id: int = struct_parse(
             entry_structs.the_Dwarf_offset, self.stream)
@@ -156,63 +225,127 @@ class CallFrameInfo:
                 (dwarf_format == 32 and CIE_id == 0xFFFFFFFF) or
                 CIE_id == 0xFFFFFFFFFFFFFFFF)
 
-        # Parse the header, which goes up to and excluding the sequence of
-        # instructions.
-        if is_CIE:
-            header_struct = (entry_structs.EH_CIE_header
-                             if self.for_eh_frame else
-                             entry_structs.Dwarf_CIE_header)
-            header = struct_parse(
-                header_struct, self.stream, offset)
-        else:
-            header = self._parse_fde_header(entry_structs, offset)
+        try:
+            # Parse the header, which goes up to and excluding the sequence
+            # of instructions.
+            if is_CIE:
+                header_struct = (entry_structs.EH_CIE_header
+                                 if self.for_eh_frame else
+                                 entry_structs.Dwarf_CIE_header)
+                header = struct_parse(
+                    header_struct, self.stream, offset)
+            else:
+                header = self._parse_fde_header(entry_structs, offset)
 
-        # If the augmentation string is not empty, hope to find a length field
-        # in order to skip the data specified augmentation.
-        lsda_pointer: int | None = None
-        aug_dict: Augmentation | None = None
-        if is_CIE:
-            aug_bytes, aug_dict = self._parse_cie_augmentation(
-                    header, entry_structs)
-        else:
-            cie = self._parse_cie_for_fde(offset, header, entry_structs)
-            assert isinstance(cie, CFIEntry)
-            aug_bytes = self._read_augmentation_data(entry_structs)
-            lsda_encoding = cast(int, cie.augmentation_dict.get('LSDA_encoding', DW_EH_encoding_flags['DW_EH_PE_omit']))
-            if lsda_encoding != DW_EH_encoding_flags['DW_EH_PE_omit']:
-                # parse LSDA pointer
-                lsda_pointer = self._parse_lsda_pointer(entry_structs,
-                                                        self.stream.tell() - len(aug_bytes),
-                                                        lsda_encoding)
+            # If the augmentation string is not empty, hope to find a length
+            # field in order to skip the data specified augmentation.
+            lsda_pointer: int | None = None
+            aug_dict: Augmentation | None = None
+            if is_CIE:
+                aug_bytes, aug_dict = self._parse_cie_augmentation(
+                        header, entry_structs)
+            else:
+                cie = self._parse_cie_for_fde(offset, header, entry_structs)
+                assert isinstance(cie, CFIEntry)
+                aug_bytes = self._read_augmentation_data(entry_structs)
+                lsda_encoding = cast(int, cie.augmentation_dict.get('LSDA_encoding', DW_EH_encoding_flags['DW_EH_PE_omit']))
+                if lsda_encoding != DW_EH_encoding_flags['DW_EH_PE_omit']:
+                    # parse LSDA pointer
+                    lsda_pointer = self._parse_lsda_pointer(entry_structs,
+                                                            self.stream.tell() - len(aug_bytes),
+                                                            lsda_encoding)
 
-        # For convenience, compute the end offset for this entry
-        end_offset: int = (
-            offset + header.length +
-            entry_structs.initial_length_field_size())
+            # For convenience, compute the end offset for this entry
+            end_offset: int = (
+                offset + header.length +
+                entry_structs.initial_length_field_size())
 
-        # At this point self.stream is at the start of the instruction list
-        # for this entry
-        instructions = self._parse_instructions(
-            entry_structs, self.stream.tell(), end_offset)
+            # At this point self.stream is at the start of the instruction
+            # list for this entry
+            instructions = self._parse_instructions(
+                entry_structs, self.stream.tell(), end_offset)
 
-        if is_CIE:
-            entry = CIE(
-                header=header, instructions=instructions, offset=offset,
-                augmentation_dict=aug_dict,
-                augmentation_bytes=aug_bytes,
-                structs=entry_structs)
+            if is_CIE:
+                entry = CIE(
+                    header=header, instructions=instructions, offset=offset,
+                    augmentation_dict=aug_dict,
+                    augmentation_bytes=aug_bytes,
+                    structs=entry_structs)
 
-        else: # FDE
-            cie = self._parse_cie_for_fde(offset, header, entry_structs)
-            assert isinstance(cie, CIE)
-            entry = FDE(
-                header=header, instructions=instructions, offset=offset,
-                structs=entry_structs, cie=cie,
-                augmentation_bytes=aug_bytes,
-                lsda_pointer=lsda_pointer,
-            )
+            else: # FDE
+                cie = self._parse_cie_for_fde(offset, header, entry_structs)
+                assert isinstance(cie, CIE)
+                entry = FDE(
+                    header=header, instructions=instructions, offset=offset,
+                    structs=entry_structs, cie=cie,
+                    augmentation_bytes=aug_bytes,
+                    lsda_pointer=lsda_pointer,
+                )
+        except _DeficientCIE as exc:
+            # The CIE this FDE depends on is incomplete, so this FDE cannot
+            # yield complete frames either.
+            return self._truncated_entry(
+                offset, declared_length, declared_end, entry_structs,
+                reason=str(exc))
         self._entry_cache[offset] = entry
         return entry
+
+    def _truncated_entry(
+        self,
+        offset: int,
+        declared_length: int | None,
+        end_offset: int,
+        entry_structs: DWARFStructs | None = None,
+        reason: str = '',
+    ) -> TruncatedEntry:
+        """ Create a TruncatedEntry marker for an incomplete entry, cache
+            it and position the stream at the entry's declared end, so that
+            sequential parsing can continue (or terminate) deterministically.
+        """
+        entry = TruncatedEntry(
+            offset=offset,
+            end_offset=end_offset,
+            declared_length=declared_length,
+            section_name=self.section_name,
+            reason=reason or 'section data ends before the entry is complete')
+        # Cache the marker before the best-effort PC interval lookup below:
+        # the lookup may re-enter _parse_entry_at (e.g. through an FDE's
+        # CIE pointer) and must not recurse.
+        self._entry_cache[offset] = entry
+        if entry_structs is not None:
+            entry.pc_interval = self._fde_pc_interval(entry_structs, offset)
+        self.stream.seek(end_offset)
+        return entry
+
+    def _fde_pc_interval(
+        self,
+        entry_structs: DWARFStructs,
+        offset: int,
+    ) -> tuple[int, int] | None:
+        """ Best-effort PC interval of a truncated FDE: if the entry at the
+            given offset is an FDE whose header survived, return the
+            (begin, end) PC range it was meant to describe. Return None if
+            the entry is a CIE or its header cannot be parsed.
+        """
+        try:
+            with preserve_stream_pos(self.stream):
+                CIE_id: int = struct_parse(
+                    entry_structs.the_Dwarf_offset, self.stream,
+                    offset + entry_structs.initial_length_field_size())
+                if self.for_eh_frame:
+                    is_CIE = CIE_id == 0
+                else:
+                    is_CIE = (
+                        (entry_structs.dwarf_format == 32 and
+                            CIE_id == 0xFFFFFFFF) or
+                        CIE_id == 0xFFFFFFFFFFFFFFFF)
+                if is_CIE:
+                    return None
+                header = self._parse_fde_header(entry_structs, offset)
+                return (header['initial_location'],
+                        header['initial_location'] + header['address_range'])
+        except Exception:
+            return None
 
     def _parse_instructions(
         self,
@@ -280,6 +413,10 @@ class CallFrameInfo:
         entry_structs: DWARFStructs,
     ) -> CFIEntry | ZERO:
         """ Parse the CIE that corresponds to an FDE.
+
+            Raises _DeficientCIE if the CIE turns out to be a
+            TruncatedEntry: an FDE whose CIE is incomplete cannot yield
+            complete frames.
         """
         # Determine the offset of the CIE that corresponds to this FDE
         if self.for_eh_frame:
@@ -294,7 +431,11 @@ class CallFrameInfo:
 
         # Then read it
         with preserve_stream_pos(self.stream):
-            return self._parse_entry_at(cie_offset)
+            cie = self._parse_entry_at(cie_offset)
+        if isinstance(cie, TruncatedEntry):
+            raise _DeficientCIE(
+                f'the CIE at offset {cie_offset:#x} is incomplete')
+        return cie
 
     def _parse_cie_augmentation(
         self,
@@ -713,6 +854,61 @@ class ZERO:
     """
     def __init__(self, offset: int) -> None:
         self.offset = offset
+
+
+class TruncatedEntry:
+    """ Marker for a CFI entry that is incomplete because the section data
+        ends before the entry does (e.g. in a truncated crash archive), or
+        because the CIE it depends on is incomplete.
+
+        Only complete CIE/FDE entries may yield call frame addresses; this
+        marker never does. It carries enough context to report the
+        deficiency precisely:
+
+        offset: offset of the entry from the beginning of the section.
+
+        end_offset: offset where the entry would end according to its
+            declared length; may lie past the end of the section.
+
+        declared_length: the length declared by the entry's initial length
+            field, or None if even that field could not be read.
+
+        section_name: name of the section the entry was read from
+            (e.g. '.debug_frame'), or None if not known.
+
+        pc_interval: for an FDE whose header could be parsed, a (begin, end)
+            tuple of the PC range the entry was meant to describe; None when
+            unknown.
+
+        reason: human-readable description of the deficiency.
+    """
+    def __init__(
+        self,
+        offset: int,
+        end_offset: int,
+        declared_length: int | None = None,
+        section_name: str | None = None,
+        pc_interval: tuple[int, int] | None = None,
+        reason: str = '',
+    ) -> None:
+        self.offset = offset
+        self.end_offset = end_offset
+        self.declared_length = declared_length
+        self.section_name = section_name
+        self.pc_interval = pc_interval
+        self.reason = reason
+
+    def __repr__(self) -> str:
+        return (f'TruncatedEntry(offset={self.offset:#x}, '
+                f'end_offset={self.end_offset:#x}, '
+                f'section_name={self.section_name!r}, '
+                f'pc_interval={self.pc_interval!r})')
+
+
+class _DeficientCIE(Exception):
+    """ Raised internally when the CIE an FDE depends on turns out to be a
+        TruncatedEntry, so the FDE cannot yield complete frames either.
+    """
 
 
 class RegisterRule:

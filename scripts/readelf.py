@@ -26,7 +26,7 @@ sys.path.insert(0, '.')
 from elftools import __version__
 from elftools.common.exceptions import ELFError
 from elftools.common.utils import bytes2str
-from elftools.dwarf.callframe import CIE, FDE, ZERO
+from elftools.dwarf.callframe import CIE, FDE, ZERO, TruncatedEntry
 from elftools.dwarf.constants import DW_LNE_define_file, DW_LNS_copy, DW_LNS_set_file
 from elftools.dwarf.descriptions import (
     describe_attr_value,
@@ -1367,6 +1367,11 @@ class ReadElf:
                 if entry.augmentation_bytes:
                     self._emitline(f'  Augmentation data:     {entry.augmentation_bytes.hex(" ")}')
 
+            elif isinstance(entry, TruncatedEntry):
+                self._emitline(
+                    f'\n{entry.offset:08x} <incomplete entry: {entry.reason}>')
+                continue
+
             else: # ZERO terminator
                 assert isinstance(entry, ZERO)
                 self._emitline(f'\n{entry.offset:08x} ZERO terminator')
@@ -1499,6 +1504,11 @@ class ReadElf:
                 if (len(entry.get_decoded().table) ==
                         len(entry.cie.get_decoded().table)):
                     continue
+
+            elif isinstance(entry, TruncatedEntry):
+                self._emitline(
+                    f'\n{entry.offset:08x} <incomplete entry: {entry.reason}>')
+                continue
 
             else: # ZERO terminator
                 assert isinstance(entry, ZERO)

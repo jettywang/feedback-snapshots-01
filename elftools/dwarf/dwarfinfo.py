@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from ..construct.lib.container import ListContainer
-    from .callframe import ZERO, CFIEntry
+    from .callframe import ZERO, CFIEntry, TruncatedEntry
     from .die import DIE
     from .namelut import NameLUTEntry
 
@@ -361,7 +361,7 @@ class DWARFInfo:
         """
         return self.debug_frame_sec is not None
 
-    def CFI_entries(self) -> list[CFIEntry | ZERO]:
+    def CFI_entries(self) -> list[CFIEntry | ZERO | TruncatedEntry]:
         """ Get a list of dwarf_frame CFI entries from the .debug_frame section.
         """
         assert self.debug_frame_sec is not None
@@ -369,7 +369,8 @@ class DWARFInfo:
             stream=self.debug_frame_sec.stream,
             size=self.debug_frame_sec.size,
             address=self.debug_frame_sec.address,
-            base_structs=self.structs)
+            base_structs=self.structs,
+            section_name=self.debug_frame_sec.name)
         return cfi.get_entries()
 
     def has_EH_CFI(self) -> bool:
@@ -377,7 +378,7 @@ class DWARFInfo:
         """
         return self.eh_frame_sec is not None
 
-    def EH_CFI_entries(self) -> list[CFIEntry | ZERO]:
+    def EH_CFI_entries(self) -> list[CFIEntry | ZERO | TruncatedEntry]:
         """ Get a list of eh_frame CFI entries from the .eh_frame section.
         """
         assert self.eh_frame_sec is not None
@@ -386,7 +387,8 @@ class DWARFInfo:
             size=self.eh_frame_sec.size,
             address=self.eh_frame_sec.address,
             base_structs=self.structs,
-            for_eh_frame=True)
+            for_eh_frame=True,
+            section_name=self.eh_frame_sec.name)
         return cfi.get_entries()
 
     def get_pubtypes(self) -> NameLUT | None:

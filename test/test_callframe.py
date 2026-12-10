@@ -11,11 +11,13 @@ from os.path import join
 from elftools.dwarf.callframe import (
     CIE,
     FDE,
+    CFIEntry,
     CallFrameInfo,
     CallFrameInstruction,
     CFARule,
     DecodedCallFrameTable,
     RegisterRule,
+    TruncatedEntry,
 )
 from elftools.dwarf.constants import DW_CFA
 from elftools.dwarf.descriptions import (
@@ -244,6 +246,194 @@ class TestCallFrame(unittest.TestCase):
         self.assertEqual(modifier, DW_EH_encoding_flags['DW_EH_PE_pcrel'])
         self.assertIsInstance(entries[1], FDE)
         self.assertEqual(entries[1].lsda_pointer, 232)
+
+    # The D.6 sample CIE and FDE from the DWARFv3 spec, reused by the
+    # truncation tests below.
+    SPEC_CIE = (
+        b'\x20\x00\x00\x00'        # length
+        b'\xff\xff\xff\xff'        # CIE_id
+        b'\x03\x00\x04\x7c'        # version, augmentation, caf, daf
+        b'\x08'                    # return address
+        b'\x0c\x07\x00'
+        b'\x08\x00'
+        b'\x07\x01'
+        b'\x07\x02'
+        b'\x07\x03'
+        b'\x08\x04'
+        b'\x08\x05'
+        b'\x08\x06'
+        b'\x08\x07'
+        b'\x09\x08\x01'
+        b'\x00'
+    )
+    SPEC_FDE = (
+        b'\x28\x00\x00\x00'        # length
+        b'\x00\x00\x00\x00'        # CIE_pointer (to CIE at 0)
+        b'\x44\x33\x22\x11'        # initial_location
+        b'\x54\x00\x00\x00'        # address range
+        b'\x41'
+        b'\x0e\x0c' b'\x41'
+        b'\x88\x01' b'\x41'
+        b'\x86\x02' b'\x41'
+        b'\x0d\x06' b'\x41'
+        b'\x84\x03' b'\x4b'
+        b'\xc4' b'\x41'
+        b'\xc6'
+        b'\x0d\x07' b'\x41'
+        b'\xc8' b'\x41'
+        b'\x0e\x00'
+        b'\x00\x00'
+    )
+    # An FDE header (declared length 0x28) whose instruction stream is cut
+    # off after half of a DW_CFA_offset_extended instruction.
+    TRUNCATED_FDE = (
+        b'\x28\x00\x00\x00'        # length
+        b'\x00\x00\x00\x00'        # CIE_pointer (to CIE at 0)
+        b'\x78\x56\x34\x12'        # initial_location
+        b'\x20\x00\x00\x00'        # address range
+        b'\x05\x08'                # offset_extended, then EOF mid-instruction
+    )
+
+    def _spec_cfi(self, *chunks, **kwargs):
+        structs = DWARFStructs(little_endian=True, dwarf_format=32,
+                               address_size=4)
+        data = b''.join(chunks)
+        return CallFrameInfo(BytesIO(data), len(data), 0, structs, **kwargs)
+
+    def test_truncated_tail_entry(self):
+        # A CIE and a complete FDE, followed by an FDE whose declared length
+        # extends past the end of the section.
+        cfi = self._spec_cfi(self.SPEC_CIE, self.SPEC_FDE, self.TRUNCATED_FDE,
+                             section_name='.debug_frame')
+        entries = cfi.get_entries()
+
+        self.assertEqual(len(entries), 3)
+        self.assertIsInstance(entries[0], CIE)
+        self.assertIsInstance(entries[1], FDE)
+
+        # The truncated entry is a marker, not a frame: it must not yield
+        # call frame addresses.
+        marker = entries[2]
+        self.assertIsInstance(marker, TruncatedEntry)
+        self.assertNotIsInstance(marker, CFIEntry)
+
+        # The marker pinpoints the deficient segment and intervals.
+        self.assertEqual(marker.offset, 0x50)
+        self.assertEqual(marker.end_offset, 0x50 + 4 + 0x28)
+        self.assertEqual(marker.declared_length, 0x28)
+        self.assertEqual(marker.section_name, '.debug_frame')
+        self.assertEqual(marker.pc_interval, (0x12345678, 0x12345678 + 0x20))
+
+        # The adjacent healthy frames remain fully queryable.
+        self.assertEqual(len(entries[1].get_decoded().table), 10)
+
+        # Repeated sequential aggregation reaches the same conclusion.
+        self.assertIs(cfi.get_entries(), entries)
+
+        # Random point queries agree with the sequential aggregation.
+        self.assertIs(cfi._parse_entry_at(0x24), entries[1])
+        self.assertIs(cfi._parse_entry_at(0x50), marker)
+
+    def test_truncated_entry_interleaved_archives(self):
+        # Two archives read interleaved: the truncated entry in one must
+        # not leak state into the other, and conclusions must be stable
+        # no matter how queries are ordered.
+        cfi_a = self._spec_cfi(self.SPEC_CIE, self.SPEC_FDE,
+                               self.TRUNCATED_FDE)
+        cfi_b = self._spec_cfi(self.SPEC_CIE, self.SPEC_FDE)
+
+        entries_a = cfi_a.get_entries()
+        entries_b = cfi_b.get_entries()
+        self.assertEqual([type(e) for e in entries_a],
+                         [CIE, FDE, TruncatedEntry])
+        self.assertEqual([type(e) for e in entries_b], [CIE, FDE])
+
+        # Re-querying the truncated archive after the healthy one returns
+        # the identical result instead of a partial or garbage one.
+        self.assertIs(cfi_a.get_entries(), entries_a)
+        self.assertIs(cfi_b.get_entries(), entries_b)
+
+        # Point queries on both archives still agree with aggregation.
+        self.assertIs(cfi_a._parse_entry_at(0x24), entries_a[1])
+        self.assertIs(cfi_b._parse_entry_at(0x24), entries_b[1])
+        decoded_a = cfi_a._parse_entry_at(0x24).get_decoded().table
+        decoded_b = cfi_b._parse_entry_at(0x24).get_decoded().table
+        self.assertEqual([line['pc'] for line in decoded_a],
+                         [line['pc'] for line in decoded_b])
+        self.assertEqual(
+            [(line['cfa'].reg, line['cfa'].offset) for line in decoded_a],
+            [(line['cfa'].reg, line['cfa'].offset) for line in decoded_b])
+
+    def test_fde_with_truncated_cie(self):
+        # An FDE ahead of its CIE, where the CIE at the tail of the section
+        # is truncated: the FDE cannot yield complete frames either.
+        fde = self.SPEC_FDE[:4] + b'\x2c\x00\x00\x00' + self.SPEC_FDE[8:]
+        truncated_cie = (
+            b'\x20\x00\x00\x00'        # length
+            b'\xff\xff\xff\xff'        # CIE_id
+            b'\x03\x00\x04'            # cut off mid-header
+        )
+        cfi = self._spec_cfi(fde, truncated_cie)
+        entries = cfi.get_entries()
+
+        self.assertEqual(len(entries), 2)
+        fde_marker, cie_marker = entries
+        self.assertIsInstance(fde_marker, TruncatedEntry)
+        self.assertIsInstance(cie_marker, TruncatedEntry)
+        # The FDE's own header survived, so its PC interval is known.
+        self.assertEqual(fde_marker.offset, 0)
+        self.assertEqual(fde_marker.end_offset, 0x2c)
+        self.assertEqual(fde_marker.pc_interval,
+                         (0x11223344, 0x11223344 + 0x54))
+        self.assertEqual(cie_marker.offset, 0x2c)
+        self.assertIsNone(cie_marker.pc_interval)
+
+    def test_ehframe_truncated_fde(self):
+        # The CIE of test_ehframe_fde_with_lsda_pointer, followed by an FDE
+        # whose instruction stream is cut short.
+        s = BytesIO(
+            # CIE
+            b'\x1c\x00\x00\x00'       # length
+            b'\x00\x00\x00\x00'       # ID
+            b'\x01'                   # version
+            b'\x7a\x50\x4c\x52\x00'   # augmentation string
+            b'\x01'                   # code alignment
+            b'\x78'                   # data alignment
+            b'\x10'                   # return address register
+            b'\x07'                   # augmentation data length
+            b'\x9b'                   # personality function pointer encoding
+            b'\x3d\x13\x20\x00'       # personality function pointer
+            b'\x1b'                   # LSDA pointer encoding
+            b'\x1b'                   # FDE encoding
+            b'\x0c\x07\x08\x90'       # initial instructions
+            b'\x01\x00\x00'
+            # FDE: declared length 0x24, data ends mid-instructions
+            b'\x24\x00\x00\x00'       # length
+            b'\x24\x00\x00\x00'       # CIE reference pointer
+            b'\x62\xfd\xff\xff'       # pc begin
+            b'\x89\x00\x00\x00'       # pc range
+            b'\x04'                   # augmentation data length
+            b'\xb7\x00\x00\x00'       # LSDA pointer
+            b'\x41\x0e'               # cut off mid-instructions
+            )
+
+        structs = DWARFStructs(little_endian=True, dwarf_format=32,
+                               address_size=8)
+        cfi = CallFrameInfo(s, len(s.getbuffer()), 0, structs,
+                            for_eh_frame=True, section_name='.eh_frame')
+        entries = cfi.get_entries()
+
+        self.assertEqual(len(entries), 2)
+        self.assertIsInstance(entries[0], CIE)
+        marker = entries[1]
+        self.assertIsInstance(marker, TruncatedEntry)
+        self.assertEqual(marker.section_name, '.eh_frame')
+        self.assertEqual(marker.declared_length, 0x24)
+        # The FDE header survived, so the PC interval is known; the range
+        # is the declared 0x89 bytes.
+        self.assertIsNotNone(marker.pc_interval)
+        begin, end = marker.pc_interval
+        self.assertEqual(end - begin, 0x89)
 
 if __name__ == '__main__':
     unittest.main()
