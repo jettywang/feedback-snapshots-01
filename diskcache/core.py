@@ -5,6 +5,7 @@ import codecs
 import contextlib as cl
 import errno
 import functools as ft
+import heapq
 import io
 import json
 import os
@@ -249,7 +250,31 @@ class Disk:
                 for chunk in iterator:
                     size += len(chunk)
                     writer.write(chunk)
-                return size
+                # Flush and fsync so the file's contents are durable
+                # before the database transaction that references the
+                # file commits. Otherwise crash recovery could roll the
+                # index forward to a row whose value file is incomplete.
+                writer.flush()
+                os.fsync(writer.fileno())
+
+            self._fsync_dir(full_dir)
+            return size
+
+    def _fsync_dir(self, full_dir):
+        # Best-effort fsync of the directory so that the new file's
+        # directory entry is durable. Not all platforms permit opening
+        # directories (Windows) so errors are suppressed.
+        try:
+            dir_fd = os.open(full_dir, os.O_RDONLY)
+        except OSError:
+            return
+
+        try:
+            os.fsync(dir_fd)
+        except OSError:
+            pass
+        finally:
+            os.close(dir_fd)
 
     def fetch(self, mode, filename, value, read):
         """Convert fields `mode`, `filename`, and `value` from Cache table to
@@ -442,6 +467,15 @@ class Cache:
         self._local = threading.local()
         self._txn_id = None
 
+        # Deferred file deletion state. Files dereferenced by a committed
+        # transaction are removed by a reaper thread after a short delay so
+        # that readers holding an old view of the index can finish opening
+        # and reading the old value.
+        self._delete_delay = 1.0
+        self._delete_cv = threading.Condition()
+        self._delete_queue = []
+        self._delete_thread = None
+
         if not op.isdir(directory):
             try:
                 os.makedirs(directory, 0o755)
@@ -583,6 +617,11 @@ class Cache:
             self.create_tag_index()
         else:
             self.drop_tag_index()
+
+        # Repair index/file inconsistencies left by an unclean exit and
+        # schedule unreferenced value files for removal.
+
+        self._repair()
 
         # Close and re-open database connection with given timeout.
 
@@ -736,6 +775,10 @@ class Cache:
                 assert self._txn_id == tid
                 self._txn_id = None
                 sql('ROLLBACK')
+                if filename is not None:
+                    # The transaction that would have referenced the new
+                    # file was rolled back so the file is unreferenced.
+                    _disk_remove(filename)
             raise
         else:
             if begin:
@@ -744,7 +787,113 @@ class Cache:
                 sql('COMMIT')
             for name in filenames:
                 if name is not None:
-                    _disk_remove(name)
+                    self._remove_file_later(name)
+
+    def _remove_file_later(self, filename, recheck=False):
+        """Schedule `filename` for removal after a short delay.
+
+        Deferring removal gives readers that fetched an old view of the
+        index a chance to finish opening and reading the old value file.
+        When `recheck` is true, the index is queried again before removal
+        and the file is kept if any row still references it.
+
+        """
+        due = time.time() + self._delete_delay
+
+        with self._delete_cv:
+            heapq.heappush(self._delete_queue, (due, filename, recheck))
+            thread = self._delete_thread
+
+            if thread is None or not thread.is_alive():
+                thread = threading.Thread(
+                    target=self._reap_files,
+                    name='diskcache-file-reaper',
+                )
+                thread.daemon = True
+                thread.start()
+                self._delete_thread = thread
+
+            self._delete_cv.notify()
+
+    def _reap_files(self):
+        """Remove files whose deferred deletion time has passed."""
+        cv = self._delete_cv
+
+        while True:
+            with cv:
+                while True:
+                    if not self._delete_queue:
+                        cv.wait()
+                        continue
+                    due, filename, recheck = self._delete_queue[0]
+                    delay = due - time.time()
+                    if delay > 0:
+                        cv.wait(delay)
+                        continue
+                    heapq.heappop(self._delete_queue)
+                    break
+
+            if recheck and self._is_referenced(filename):
+                continue
+
+            self._disk.remove(filename)
+
+    def _is_referenced(self, filename):
+        """Return True if any Cache row references `filename`."""
+        try:
+            row = self._sql(
+                'SELECT 1 FROM Cache WHERE filename = ?', (filename,)
+            ).fetchone()
+        except sqlite3.Error:
+            # Database unavailable; conservatively keep the file.
+            return True
+        return row is not None
+
+    def _repair(self):
+        """Repair index/file consistency after an unclean exit.
+
+        Rows whose value file is missing or incomplete are dropped so that
+        every confirmed entry corresponds to a content-complete value.
+        Value files that no committed row references (for example, from a
+        write that never committed) are scheduled for removal.
+
+        """
+        sql = self._sql_retry
+
+        try:
+            rows = sql(
+                'SELECT rowid, size, filename FROM Cache'
+                ' WHERE filename IS NOT NULL'
+            ).fetchall()
+        except sqlite3.Error:
+            # Database is damaged; Cache.check may be used for diagnosis.
+            return
+
+        referenced = set()
+
+        for rowid, size, filename in rows:
+            full_path = op.join(self._directory, filename)
+
+            try:
+                file_size = op.getsize(full_path)
+            except OSError:
+                file_size = None
+
+            if file_size == size:
+                referenced.add(filename)
+            else:
+                sql('DELETE FROM Cache WHERE rowid = ?', (rowid,))
+                if file_size is not None:
+                    self._remove_file_later(filename)
+
+        for root, _, names in os.walk(self._directory):
+            for name in names:
+                if not name.endswith('.val'):
+                    continue
+                full_path = op.join(root, name)
+                filename = op.relpath(full_path, self._directory)
+                if filename not in referenced:
+                    self._remove_file_later(filename, recheck=True)
 
     def set(self, key, value, expire=None, read=False, tag=None, retry=False):
         """Set `key` and `value` item in cache.
@@ -1322,7 +1471,7 @@ class Cache:
             return default
         finally:
             if filename is not None:
-                self._disk.remove(filename)
+                self._remove_file_later(filename)
 
         if expire_time and tag:
             return value, db_expire_time, db_tag
@@ -1591,7 +1740,7 @@ class Cache:
                 continue
             finally:
                 if name is not None:
-                    self._disk.remove(name)
+                    self._remove_file_later(name)
             break
 
         if expire_time and tag:
@@ -1962,9 +2111,15 @@ class Cache:
 
                 # Check file system against Cache.filename.
 
+                with self._delete_cv:
+                    pending = {
+                        op.join(self._directory, name)
+                        for _, name, _ in self._delete_queue
+                    }
+
                 for dirpath, _, files in os.walk(self._directory):
                     paths = [op.join(dirpath, filename) for filename in files]
-                    error = set(paths) - filenames
+                    error = set(paths) - filenames - pending
 
                     for full_path in error:
                         if DBNAME in full_path:

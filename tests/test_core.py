@@ -1370,7 +1370,12 @@ def test_cleanup_dirs(cache):
     assert set_count > start_count
     for i in range(10):
         del cache[i]
-    del_count = len(os.listdir(cache.directory))
+    # File removal is deferred briefly to protect concurrent readers.
+    for _ in range(100):
+        del_count = len(os.listdir(cache.directory))
+        if del_count == start_count:
+            break
+        time.sleep(0.1)
     assert start_count == del_count
 
 
@@ -1379,6 +1384,139 @@ def test_disk_write_os_error(cache):
     with mock.patch('diskcache.core.open', func):
         with pytest.raises(OSError):
             cache[0] = '\0' * 2**20
+
+
+def test_file_value_write_fsync(cache):
+    # Value files are flushed and fsynced before the database transaction
+    # that references them commits.
+    with mock.patch.object(os, 'fsync', wraps=os.fsync) as fsync:
+        cache[0] = b'a' * 2**20
+    assert fsync.called
+
+
+def test_file_value_repair_missing():
+    directory = tempfile.mkdtemp()
+    try:
+        with dc.Cache(directory) as cache:
+            cache.set('intact', b'a' * 2**16)
+            cache.set('missing', b'b' * 2**16)
+            ((filename,),) = cache._sql(
+                "SELECT filename FROM Cache WHERE key = 'missing'"
+            ).fetchall()
+        os.remove(op.join(directory, filename))
+        with dc.Cache(directory) as cache:
+            # Row with a missing value file is dropped on open.
+            assert cache.get('missing') is None
+            assert 'missing' not in cache
+            assert cache.get('intact') == b'a' * 2**16
+            assert len(cache.check()) == 0
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_file_value_repair_incomplete():
+    directory = tempfile.mkdtemp()
+    try:
+        with dc.Cache(directory) as cache:
+            cache.set('intact', b'a' * 2**16)
+            cache.set('partial', b'b' * 2**16)
+            ((filename,),) = cache._sql(
+                "SELECT filename FROM Cache WHERE key = 'partial'"
+            ).fetchall()
+        # Simulate a crash that left the value file half-written while the
+        # index rolled forward.
+        with open(op.join(directory, filename), 'r+b') as writer:
+            writer.truncate(2**10)
+        with dc.Cache(directory) as cache:
+            # Row with an incomplete value file is dropped on open.
+            assert cache.get('partial') is None
+            assert 'partial' not in cache
+            assert cache.get('intact') == b'a' * 2**16
+            assert len(cache.check()) == 0
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_file_value_orphan_removed():
+    directory = tempfile.mkdtemp()
+    try:
+        with dc.Cache(directory) as cache:
+            cache.set('key', b'a' * 2**16)
+        # Simulate an uncommitted value file left behind by a crash.
+        orphan_dir = op.join(directory, 'ab', 'cd')
+        os.makedirs(orphan_dir)
+        orphan = op.join(orphan_dir, 'orphan.val')
+        with open(orphan, 'wb') as writer:
+            writer.write(b'x' * 2**16)
+        start = time.time()
+        with dc.Cache(directory) as cache:
+            assert cache.get('key') == b'a' * 2**16
+            while op.exists(orphan):
+                assert time.time() - start < 5
+                time.sleep(0.05)
+            # Unreferenced file removed promptly (well under two seconds
+            # is the requirement; allow scheduling slack here).
+            assert time.time() - start < 2
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_file_value_old_reader():
+    directory = tempfile.mkdtemp()
+    try:
+        with dc.Cache(directory) as cache:
+            old_value = b'a' * 2**16
+            new_value = b'b' * 2**16
+            cache.set('key', old_value)
+            reader = cache.get('key', read=True)
+            # Replace the value while the old reader holds it open.
+            cache.set('key', new_value)
+            assert reader.read() == old_value
+            reader.close()
+            assert cache.get('key') == new_value
+            # Old value file is removed within two seconds of release.
+            deadline = time.time() + 2
+            names = []
+            while time.time() < deadline:
+                names = [
+                    name
+                    for _, _, files in os.walk(directory)
+                    for name in files
+                    if name.endswith('.val')
+                ]
+                if len(names) == 1:
+                    break
+                time.sleep(0.05)
+            assert names != [] and len(names) == 1
+            assert len(cache.check()) == 0
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_file_value_consistency_after_unclean_exit():
+    directory = tempfile.mkdtemp()
+    script = (
+        'import os, sys, diskcache as dc\n'
+        'cache = dc.Cache(sys.argv[1])\n'
+        'for num in range(100):\n'
+        '    cache.set(num, b"x" * 2**16)\n'
+        'os._exit(0)\n'
+    )
+    try:
+        result = sp.run(
+            [os.sys.executable, '-c', script, directory],
+            capture_output=True,
+        )
+        assert result.returncode == 0, result.stderr
+        with dc.Cache(directory) as cache:
+            # Every confirmed entry has a content-complete value.
+            for num in range(100):
+                value = cache.get(num)
+                if value is not None:
+                    assert value == b'x' * 2**16
+            assert len(cache.check()) == 0
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
 
 
 def test_memoize_ignore(cache):
