@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use anyhow::Result;
+use mcap::ChecksumStatus;
 
 use crate::byte_source::{self, ByteSource};
 use crate::cli::DoctorCommand;
@@ -21,6 +22,7 @@ pub fn run(ctx: &CommandContext, args: DoctorCommand) -> Result<()> {
     for error in &diagnosis.errors {
         eprintln!("Error: {error}");
     }
+    print!("{}", render_checksum_report(&diagnosis.checksum_report));
 
     if !diagnosis.errors.is_empty() {
         anyhow::bail!("encountered {} errors", diagnosis.errors.len());
@@ -29,10 +31,85 @@ pub fn run(ctx: &CommandContext, args: DoctorCommand) -> Result<()> {
     Ok(())
 }
 
+/// Per-layer checksum verdicts gathered during the scan. Counts stay small and constant-size:
+/// only three counters per layer plus the section-level states, so a file with millions of
+/// chunks adds no per-chunk retained state.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+struct ChecksumReport {
+    chunk: LayerCounts,
+    data_section: Option<ChecksumStatus>,
+    summary_section: Option<ChecksumStatus>,
+    /// Set when the scan stopped before the file ended. A section whose terminating record was
+    /// never reached cannot be reported as `Valid`.
+    scan_stopped_early: bool,
+}
+
+/// Tallies of chunks seen in each verification state.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+struct LayerCounts {
+    valid: u64,
+    not_provided: u64,
+    failed: u64,
+}
+
+impl LayerCounts {
+    fn record(&mut self, status: ChecksumStatus) {
+        match status {
+            ChecksumStatus::Valid => self.valid += 1,
+            ChecksumStatus::NotProvided => self.not_provided += 1,
+            ChecksumStatus::Failed => self.failed += 1,
+        }
+    }
+
+    fn total(&self) -> u64 {
+        self.valid + self.not_provided + self.failed
+    }
+}
+
+/// Renders the checksum report. Each layer is named explicitly with one of the three states so a
+/// producer that legitimately omits checksums never looks identical to one whose checksums
+/// failed. Section layers that were never reached are reported as not provided rather than
+/// verified.
+fn render_checksum_report(report: &ChecksumReport) -> String {
+    let mut out = String::new();
+    out.push_str("Checksums:\n");
+    out.push_str(&format!(
+        "\tchunks: {} total [{} verified, {} not provided, {} failed]\n",
+        report.chunk.total(),
+        report.chunk.valid,
+        report.chunk.not_provided,
+        report.chunk.failed
+    ));
+    out.push_str(&format!(
+        "\tdata section: {}\n",
+        render_section_status(report.data_section, report.scan_stopped_early)
+    ));
+    out.push_str(&format!(
+        "\tsummary section: {}\n",
+        render_section_status(report.summary_section, report.scan_stopped_early)
+    ));
+    out
+}
+
+fn render_section_status(
+    status: Option<ChecksumStatus>,
+    scan_stopped_early: bool,
+) -> &'static str {
+    match status {
+        // A reached record with a real, matching checksum is the only way a section reads as
+        // verified. If the scan stopped early there is no such record to trust.
+        Some(ChecksumStatus::Valid) if !scan_stopped_early => ChecksumStatus::Valid.label(),
+        Some(ChecksumStatus::Failed) => ChecksumStatus::Failed.label(),
+        // Zero CRC, or a record the truncated scan never reached.
+        _ => ChecksumStatus::NotProvided.label(),
+    }
+}
+
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 struct Diagnosis {
     errors: Vec<String>,
     warnings: Vec<String>,
+    checksum_report: ChecksumReport,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,6 +154,11 @@ struct Doctor {
     statistics: Option<mcap::records::Statistics>,
     duplicate_schema_warning_ids: BTreeSet<u16>,
     duplicate_channel_warning_ids: BTreeSet<u16>,
+    /// A data-section CRC the LinearReader checked and found mismatching. The matching stored
+    /// value is still read from the DataEnd record when it is yielded.
+    data_section_crc_failed: bool,
+    /// A summary-section CRC the LinearReader checked and found mismatching.
+    summary_section_crc_failed: bool,
 }
 
 /// Every failure, including a read that cannot complete, becomes a finding in the diagnosis.
@@ -121,7 +203,35 @@ impl Doctor {
             statistics: None,
             duplicate_schema_warning_ids: BTreeSet::new(),
             duplicate_channel_warning_ids: BTreeSet::new(),
+            data_section_crc_failed: false,
+            summary_section_crc_failed: false,
         }
+    }
+
+    fn record_chunk_checksum(&mut self, status: ChecksumStatus) {
+        self.diagnosis.checksum_report.chunk.record(status);
+    }
+
+    fn record_data_section_checksum(&mut self, stored_crc: u32) {
+        let status = if self.data_section_crc_failed {
+            ChecksumStatus::Failed
+        } else if stored_crc == 0 {
+            ChecksumStatus::NotProvided
+        } else {
+            ChecksumStatus::Valid
+        };
+        self.diagnosis.checksum_report.data_section = Some(status);
+    }
+
+    fn record_summary_section_checksum(&mut self, stored_crc: u32) {
+        let status = if self.summary_section_crc_failed {
+            ChecksumStatus::Failed
+        } else if stored_crc == 0 {
+            ChecksumStatus::NotProvided
+        } else {
+            ChecksumStatus::Valid
+        };
+        self.diagnosis.checksum_report.summary_section = Some(status);
     }
 
     fn warn(&mut self, message: impl Into<String>) {
@@ -151,6 +261,18 @@ impl Doctor {
         while let Some(event) = reader.next_event() {
             match event {
                 Err(err) => {
+                    // Remember section-level CRC failures separately from the generic finding:
+                    // the record the failure is attached to is still yielded afterwards and
+                    // carries the stored CRC that decides Valid/Failed/NotProvided.
+                    match err {
+                        mcap::McapError::BadDataCrc { .. } => {
+                            self.data_section_crc_failed = true;
+                        }
+                        mcap::McapError::BadSummaryCrc { .. } => {
+                            self.summary_section_crc_failed = true;
+                        }
+                        _ => {}
+                    }
                     self.error(format!("Failed to read next token: {err:#}"));
                     // The reader decides whether it can go on. A CRC mismatch is reported once
                     // and reading continues; after an error with no record boundary to resume
@@ -195,6 +317,7 @@ impl Doctor {
             // file.
             self.scan_stopped_early = true;
         }
+        self.diagnosis.checksum_report.scan_stopped_early = self.scan_stopped_early;
     }
 
     fn handle_top_level_record(
@@ -220,8 +343,9 @@ impl Doctor {
                     ));
                 }
             }
-            mcap::records::Record::Footer(_) => {
+            mcap::records::Record::Footer(footer) => {
                 self.saw_footer = true;
+                self.record_summary_section_checksum(footer.summary_crc);
             }
             mcap::records::Record::Schema { header, data } => {
                 self.examine_schema(header, data.as_ref());
@@ -273,9 +397,10 @@ impl Doctor {
                 }
                 self.statistics = Some(statistics);
             }
-            mcap::records::Record::DataEnd(_) => {
+            mcap::records::Record::DataEnd(data_end) => {
                 self.saw_data_end = true;
                 self.in_summary_section = true;
+                self.record_data_section_checksum(data_end.data_section_crc);
             }
             mcap::records::Record::AttachmentIndex(_) => {}
             mcap::records::Record::Attachment { .. } => {}
@@ -475,6 +600,16 @@ impl Doctor {
         let mut max_log_time = None::<u64>;
         let mut chunk_message_count = 0u64;
         let mut unreadable_records = 0u64;
+        // The chunk's checksum verdict. Defaults from the stored CRC: zero means the producer
+        // provided none, so the chunk is readable but never verified. A non-zero CRC starts as
+        // Valid and flips to Failed only if the ChunkReader reports a mismatch; a chunk that
+        // cannot be opened is not verified either, so a stored CRC there is Failed and a zero
+        // CRC stays NotProvided.
+        let mut checksum_status = if header.uncompressed_crc == 0 {
+            ChecksumStatus::NotProvided
+        } else {
+            ChecksumStatus::Valid
+        };
 
         let chunk_reader = match mcap::read::ChunkReader::new(header.clone(), data) {
             Ok(reader) => reader,
@@ -482,6 +617,10 @@ impl Doctor {
                 self.error(format!(
                     "failed to read chunk at offset {start_offset}: {err:#}"
                 ));
+                if header.uncompressed_crc != 0 {
+                    checksum_status = ChecksumStatus::Failed;
+                }
+                self.record_chunk_checksum(checksum_status);
                 return;
             }
         };
@@ -490,6 +629,7 @@ impl Doctor {
             let nested_record = match nested_record {
                 Ok(record) => record,
                 Err(mcap::McapError::BadChunkCrc { saved, calculated }) => {
+                    checksum_status = ChecksumStatus::Failed;
                     // ChunkReader checks the CRC after yielding the last record, so every record
                     // has been examined by now. Parsing only checks framing: a damaged payload
                     // byte parses cleanly, and payloads are most of a chunk, so clean parsing
@@ -582,6 +722,8 @@ impl Doctor {
                 ));
             }
         }
+
+        self.record_chunk_checksum(checksum_status);
 
         self.channels_referenced_in_chunks_by_offset
             .insert(start_offset, referenced_channels);
@@ -809,8 +951,10 @@ mod tests {
     use std::rc::Rc;
 
     use super::diagnose_mcap;
+    use super::render_checksum_report;
     use crate::byte_source::InstrumentedSource;
     use mcap::records::op;
+    use mcap::ChecksumStatus;
 
     fn write_mcap(
         configure: impl FnOnce(mcap::WriteOptions) -> mcap::WriteOptions,
@@ -1376,6 +1520,174 @@ mod tests {
             "{:?}",
             diagnosis.errors
         );
+    }
+
+    #[test]
+    fn a_healthy_file_reports_every_layer_as_verified() {
+        let mcap = uncompressed_single_chunk_mcap();
+        let report = &diagnose_mcap(&mcap, false).checksum_report;
+
+        assert_eq!(report.chunk.total(), 1, "{report:?}");
+        assert_eq!(report.chunk.valid, 1, "{report:?}");
+        assert_eq!(report.chunk.not_provided, 0, "{report:?}");
+        assert_eq!(report.chunk.failed, 0, "{report:?}");
+        assert_eq!(report.data_section, Some(ChecksumStatus::Valid));
+        assert_eq!(report.summary_section, Some(ChecksumStatus::Valid));
+        assert!(!report.scan_stopped_early);
+
+        let rendered = render_checksum_report(report);
+        assert!(rendered.contains("chunks: 1 total [1 verified, 0 not provided, 0 failed]"));
+        assert!(rendered.contains("data section: verified"));
+        assert!(rendered.contains("summary section: verified"));
+    }
+
+    #[test]
+    fn zero_chunk_crcs_are_reported_as_not_provided_but_still_read() {
+        // A producer that never writes chunk checksums is legitimate: the chunk's messages stay
+        // readable, and the layer must read "not provided", not "verified".
+        let mut mcap = uncompressed_single_chunk_mcap();
+        let chunk_offset = first_record_offset(&mcap, op::CHUNK).expect("chunk record");
+        zero_chunk_and_data_section_crcs(&mut mcap, chunk_offset);
+
+        let diagnosis = diagnose_mcap(&mcap, false);
+        let report = &diagnosis.checksum_report;
+        assert_eq!(report.chunk.total(), 1, "{report:?}");
+        assert_eq!(report.chunk.not_provided, 1, "{report:?}");
+        assert_eq!(report.chunk.valid, 0, "{report:?}");
+        assert_eq!(report.chunk.failed, 0, "{report:?}");
+        // With the data section CRC also absent, neither section claims verification.
+        assert_eq!(report.data_section, Some(ChecksumStatus::NotProvided));
+        assert!(
+            !diagnosis
+                .errors
+                .iter()
+                .any(|err| err.contains("CRC")),
+            "a missing checksum is not an error: {:?}",
+            diagnosis.errors
+        );
+        // The chunk's messages were still examined: statistics stay consistent, so no findings.
+        assert!(diagnosis.errors.is_empty(), "{:?}", diagnosis.errors);
+    }
+
+    #[test]
+    fn a_chunk_with_a_real_crc_that_fails_is_reported_as_failed() {
+        let mut mcap = uncompressed_single_chunk_mcap();
+        let chunk_offset = first_record_offset(&mcap, op::CHUNK).expect("chunk record");
+        // Flip a payload byte inside the chunk without touching its stored CRC.
+        let crc_field = chunk_offset + 9 + 24;
+        mcap[crc_field + 4] ^= 0xFF;
+        zero_data_section_crc(&mut mcap);
+
+        let diagnosis = diagnose_mcap(&mcap, false);
+        let report = &diagnosis.checksum_report;
+        assert_eq!(report.chunk.failed, 1, "{report:?}");
+        assert_eq!(report.chunk.valid, 0, "{report:?}");
+        assert_eq!(report.chunk.not_provided, 0, "{report:?}");
+        assert!(
+            diagnosis.errors.iter().any(|err| err.contains("CRC mismatch")),
+            "{:?}",
+            diagnosis.errors
+        );
+    }
+
+    #[test]
+    fn a_failed_data_section_crc_is_distinct_from_a_missing_one() {
+        let mut mcap = uncompressed_single_chunk_mcap();
+        let data_end = first_record_offset(&mcap, op::DATA_END).expect("data end record");
+        mcap[data_end + 9] ^= 0xFF;
+
+        let report = &diagnose_mcap(&mcap, false).checksum_report;
+        assert_eq!(report.data_section, Some(ChecksumStatus::Failed));
+        // The chunk checksums are independent and still verify; the summary is untouched.
+        assert_eq!(report.chunk.valid, 1, "{report:?}");
+        assert_eq!(report.summary_section, Some(ChecksumStatus::Valid));
+    }
+
+    #[test]
+    fn a_zero_data_section_crc_is_reported_as_not_provided() {
+        let mut mcap = uncompressed_single_chunk_mcap();
+        zero_data_section_crc(&mut mcap);
+
+        let report = &diagnose_mcap(&mcap, false).checksum_report;
+        assert_eq!(report.data_section, Some(ChecksumStatus::NotProvided));
+        assert_eq!(report.chunk.valid, 1, "{report:?}");
+        assert_eq!(report.summary_section, Some(ChecksumStatus::Valid));
+    }
+
+    #[test]
+    fn a_failed_summary_crc_is_reported_as_failed() {
+        let mut mcap = uncompressed_single_chunk_mcap();
+        corrupt_summary_crc(&mut mcap);
+
+        let report = &diagnose_mcap(&mcap, false).checksum_report;
+        assert_eq!(report.summary_section, Some(ChecksumStatus::Failed));
+        // The data section is a separate layer and still verifies.
+        assert_eq!(report.data_section, Some(ChecksumStatus::Valid));
+        assert_eq!(report.chunk.valid, 1, "{report:?}");
+    }
+
+    #[test]
+    fn a_truncated_file_never_claims_a_section_is_verified() {
+        let mcap = uncompressed_single_chunk_mcap();
+        let chunk_offset = first_record_offset(&mcap, op::CHUNK).expect("chunk record");
+        let truncated = &mcap[..chunk_offset + 9 + 24];
+
+        let diagnosis = diagnose_mcap(truncated, false);
+        let report = &diagnosis.checksum_report;
+        assert!(report.scan_stopped_early, "{report:?}");
+        // The DataEnd and Footer records were never reached: neither section may read verified.
+        let rendered = render_checksum_report(report);
+        assert!(rendered.contains("data section: not provided"), "{rendered}");
+        assert!(
+            rendered.contains("summary section: not provided"),
+            "{rendered}"
+        );
+        assert!(!rendered.contains("section: verified"), "{rendered}");
+    }
+
+    #[test]
+    fn mixed_verdicts_are_tallied_per_chunk() {
+        // Two chunks: leave the first with its real (valid) CRC, strip the second's CRC.
+        let mut mcap = write_mcap(
+            |opts| opts.compression(None).chunk_size(Some(64)),
+            None,
+            &[10, 20, 30, 40, 50, 60],
+        );
+        let chunk_offsets: Vec<usize> = all_record_offsets(&mcap, op::CHUNK);
+        assert!(chunk_offsets.len() >= 2, "fixture should span chunks");
+        let second_chunk = *chunk_offsets.last().expect("second chunk");
+        let crc_field = second_chunk + 9 + 24;
+        mcap[crc_field..crc_field + 4].copy_from_slice(&[0; 4]);
+        zero_data_section_crc(&mut mcap);
+
+        let report = &diagnose_mcap(&mcap, false).checksum_report;
+        assert_eq!(report.chunk.total(), chunk_offsets.len() as u64, "{report:?}");
+        assert!(report.chunk.valid >= 1, "{report:?}");
+        assert!(report.chunk.not_provided >= 1, "{report:?}");
+        assert_eq!(report.chunk.failed, 0, "{report:?}");
+    }
+
+    /// Overwrites the footer's summary CRC with a non-zero value that does not match the summary
+    /// bytes, so the reader flags it as a failure rather than treating it as absent.
+    fn corrupt_summary_crc(mcap: &mut [u8]) {
+        let footer_offset = mcap.len() - mcap::MAGIC.len() - 9 - 20;
+        assert_eq!(mcap[footer_offset], op::FOOTER);
+        let crc_field = footer_offset + 9 + 16;
+        mcap[crc_field..crc_field + 4].copy_from_slice(&0xDEAD_BEEFu32.to_le_bytes());
+    }
+
+    fn all_record_offsets(mcap: &[u8], opcode: u8) -> Vec<usize> {
+        let mut offsets = Vec::new();
+        let mut offset = mcap::MAGIC.len();
+        let end_magic_start = mcap.len().saturating_sub(mcap::MAGIC.len());
+        while offset + 9 <= end_magic_start {
+            if mcap[offset] == opcode {
+                offsets.push(offset);
+            }
+            let len = read_record_len(mcap, offset) as usize;
+            offset += 9 + len;
+        }
+        offsets
     }
 
     /// Zeroes the data section CRC (zero means "not computed") so a chunk edited by a test is

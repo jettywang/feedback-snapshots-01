@@ -367,6 +367,26 @@ fn exit_code_doctor_non_strict_allows_out_of_order_top_level_messages() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("Error: Message.log_time"));
 }
 
+#[test]
+fn doctor_prints_a_three_state_checksum_report_on_stdout() {
+    // A default writer records real chunk, data-section, and summary CRCs, so every layer the
+    // scan reaches reads as verified rather than silently assumed so.
+    let dir = TempDir::new().unwrap();
+    let path = write_temp(&dir, "healthy.mcap", &build_mcap(3));
+
+    let output = mcap(&["doctor", path_str(&path)]);
+    assert!(
+        output.status.success(),
+        "healthy file should pass doctor; stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let out = stdout(&output);
+    assert!(out.contains("Checksums:"), "stdout: {out}");
+    assert!(out.contains("chunks:"), "stdout: {out}");
+    assert!(out.contains("data section: verified"), "stdout: {out}");
+    assert!(out.contains("summary section: verified"), "stdout: {out}");
+}
+
 // Reading from a non-seekable stdin pipe is only reachable end-to-end; the unit tests use
 // seekable in-memory buffers.
 #[test]

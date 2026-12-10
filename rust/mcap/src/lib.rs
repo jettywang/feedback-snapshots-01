@@ -176,6 +176,34 @@ pub enum Compression {
     Lz4,
 }
 
+/// Outcome of checking one checksummed layer of an MCAP file: a chunk, the data section, or the
+/// summary section.
+///
+/// MCAP signals an absent checksum by storing a zero CRC. The three states keep "the producer did
+/// not provide a checksum" distinct from both "a provided checksum matched" and "a provided
+/// checksum failed", so a consumer never mistakes an unchecked layer for a verified one.
+#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+pub enum ChecksumStatus {
+    /// A non-zero checksum was present and it matched the bytes it covers.
+    Valid,
+    /// The stored checksum was zero. The layer is readable but not integrity-checked; do not
+    /// treat its bytes as verified.
+    NotProvided,
+    /// A non-zero checksum was present but did not match the bytes it covers.
+    Failed,
+}
+
+impl ChecksumStatus {
+    /// The stable, human-readable label used in reports for this status.
+    pub fn label(self) -> &'static str {
+        match self {
+            ChecksumStatus::Valid => "verified",
+            ChecksumStatus::NotProvided => "not provided",
+            ChecksumStatus::Failed => "failed",
+        }
+    }
+}
+
 /// Describes a schema used by one or more [Channel]s in an MCAP file
 ///
 /// The [`CoW`](std::borrow::Cow) can either borrow directly from the mapped file,
