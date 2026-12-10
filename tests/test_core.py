@@ -863,37 +863,37 @@ def test_push_pull_extras(cache):
 
     cache.push('test', expire=10)
     (key, value), expire_time = cache.peek(expire_time=True)
-    assert key == 500000000000000
+    assert key == 500000000000001
     assert value == 'test'
     assert expire_time > time.time()
     assert len(cache) == 1
     (key, value), expire_time = cache.pull(expire_time=True)
-    assert key == 500000000000000
+    assert key == 500000000000001
     assert value == 'test'
     assert expire_time > time.time()
     assert len(cache) == 0
 
     cache.push('test', tag='foo')
     (key, value), tag = cache.peek(tag=True)
-    assert key == 500000000000000
+    assert key == 500000000000002
     assert value == 'test'
     assert tag == 'foo'
     assert len(cache) == 1
     (key, value), tag = cache.pull(tag=True)
-    assert key == 500000000000000
+    assert key == 500000000000002
     assert value == 'test'
     assert tag == 'foo'
     assert len(cache) == 0
 
     cache.push('test')
     (key, value), expire_time, tag = cache.peek(expire_time=True, tag=True)
-    assert key == 500000000000000
+    assert key == 500000000000003
     assert value == 'test'
     assert expire_time is None
     assert tag is None
     assert len(cache) == 1
     (key, value), expire_time, tag = cache.pull(expire_time=True, tag=True)
-    assert key == 500000000000000
+    assert key == 500000000000003
     assert value == 'test'
     assert expire_time is None
     assert tag is None
@@ -902,6 +902,86 @@ def test_push_pull_extras(cache):
     assert cache.pull(default=(0, 1)) == (0, 1)
 
     assert len(cache.check()) == 0
+
+
+def test_push_pull_reopen(cache):
+    first = cache.push('first')
+    second = cache.push('second')
+    assert cache.pull() == (first, 'first')
+    assert cache.pull(side='back') == (second, 'second')
+    assert len(cache) == 0
+
+    cache.close()
+    cache = dc.Cache(cache.directory)
+
+    third = cache.push('third')
+    fourth = cache.push('fourth', side='front')
+    assert third > second
+    assert fourth < first
+
+    assert cache.peek() == (fourth, 'fourth')
+    assert cache.peek(side='back') == (third, 'third')
+
+    cache.close()
+    cache = dc.Cache(cache.directory)
+
+    assert cache.pull() == (fourth, 'fourth')
+    assert cache.pull() == (third, 'third')
+    assert len(cache) == 0
+    assert len(cache.check()) == 0
+
+
+def test_push_pull_reopen_prefix(cache):
+    first = cache.push('first', prefix='jobs')
+    second = cache.push('second', prefix='jobs')
+    assert cache.pull('jobs') == (first, 'first')
+    assert cache.pull('jobs', side='back') == (second, 'second')
+
+    cache.close()
+    cache = dc.Cache(cache.directory)
+
+    third = cache.push('third', prefix='jobs')
+    fourth = cache.push('fourth', prefix='jobs', side='front')
+    assert third > second
+    assert fourth < first
+
+    assert cache.pull('jobs') == (fourth, 'fourth')
+    assert cache.pull('jobs') == (third, 'third')
+    assert len(cache.check()) == 0
+
+
+def test_push_pull_concurrent(cache):
+    barrier = threading.Barrier(4)
+    keys = []
+    lock = threading.Lock()
+
+    def produce(side):
+        barrier.wait()
+        for value in range(25):
+            key = cache.push(value, prefix='concurrent', side=side)
+            with lock:
+                keys.append(key)
+
+    threads = [
+        threading.Thread(target=produce, args=(side,))
+        for side in ('back', 'front', 'back', 'back')
+    ]
+
+    for thread in threads:
+        thread.start()
+
+    for thread in threads:
+        thread.join()
+
+    assert len(keys) == len(set(keys)) == 100
+    assert len(cache) == 100
+
+    pulled = []
+    while len(cache):
+        key, value = cache.pull('concurrent', side='back')
+        pulled.append(key)
+
+    assert pulled == sorted(pulled, reverse=True)
 
 
 def test_push_pull_expire(cache):

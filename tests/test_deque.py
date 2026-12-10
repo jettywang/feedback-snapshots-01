@@ -312,3 +312,26 @@ def test_peek(deque):
     assert len(deque) == 1
     assert deque.peek() == value
     assert len(deque) == 1
+
+
+def test_reopen_claim_order():
+    directory = tempfile.mkdtemp()
+    deque = dc.Deque(range(6), directory)
+    assert [deque.popleft(), deque.pop()] == [0, 5]
+    deque._cache.close()
+    del deque
+
+    deque = dc.Deque(directory=directory)
+    assert list(deque) == [1, 2, 3, 4]
+
+    deque.append(6)
+    deque.appendleft(-1)
+    assert list(deque) == [-1, 1, 2, 3, 4, 6]
+
+    keys = list(deque._cache.iterkeys())
+    assert keys == sorted(keys)
+    assert len(keys) == len(set(keys))
+
+    deque._cache.close()
+    del deque
+    rmdir(directory)

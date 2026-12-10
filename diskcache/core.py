@@ -39,6 +39,11 @@ DBNAME = 'cache.db'
 ENOVAL = Constant('ENOVAL')
 UNKNOWN = Constant('UNKNOWN')
 
+QUEUE_BASE = 500000000000000
+QUEUE_MIN = 0
+QUEUE_MAX = 999999999999999
+QUEUE_PREFIX_NONE = b'\x00'
+
 MODE_NONE = 0
 MODE_RAW = 1
 MODE_BINARY = 2
@@ -527,6 +532,13 @@ class Cache:
         sql(
             'CREATE UNIQUE INDEX IF NOT EXISTS Cache_key_raw ON'
             ' Cache(key, raw)'
+        )
+
+        sql(
+            'CREATE TABLE IF NOT EXISTS Queue ('
+            ' prefix BLOB NOT NULL PRIMARY KEY,'
+            ' low INTEGER NOT NULL,'
+            ' high INTEGER NOT NULL)'
         )
 
         sql(
@@ -1402,6 +1414,11 @@ class Cache:
         Defaults to pushing value on back of queue. Set side to 'front' to push
         value on front of queue. Side must be one of 'back' or 'front'.
 
+        Queue numbers are monotonically assigned and never reused, even after
+        the item is pulled or the cache is reopened. A queue created before
+        persistent numbering was introduced is seeded from its existing rows
+        on first use.
+
         Operation is atomic. Concurrent operations will be serialized.
 
         When `read` is `True`, `value` should be a file-like object opened
@@ -1436,48 +1453,84 @@ class Cache:
         :raises Timeout: if database timeout occurs
 
         """
+        if side not in ('front', 'back'):
+            raise ValueError('side must be either "front" or "back"')
+
         if prefix is None:
-            min_key = 0
-            max_key = 999999999999999
+            min_key = QUEUE_MIN
+            max_key = QUEUE_MAX
+            queue_prefix = QUEUE_PREFIX_NONE
         else:
             min_key = prefix + '-000000000000000'
             max_key = prefix + '-999999999999999'
+            queue_prefix = prefix
 
         now = time.time()
         raw = True
         expire_time = None if expire is None else now + expire
         size, mode, filename, db_value = self._disk.store(value, read)
         columns = (expire_time, tag, size, mode, filename, db_value)
-        order = {'back': 'DESC', 'front': 'ASC'}
-        select = (
-            'SELECT key FROM Cache'
-            ' WHERE ? < key AND key < ? AND raw = ?'
-            ' ORDER BY key %s LIMIT 1'
-        ) % order[side]
 
         with self._transact(retry, filename) as (sql, cleanup):
-            rows = sql(select, (min_key, max_key, raw)).fetchall()
+            # The Queue table stores the lowest and highest number ever
+            # assigned for each prefix. Bounds are persisted separately from
+            # the Cache rows so that pulled items are never reissued the same
+            # key after a reopen. Updating both in this transaction keeps the
+            # order deterministic across concurrent producers at either end.
+
+            rows = sql(
+                'SELECT low, high FROM Queue WHERE prefix = ?',
+                (queue_prefix,),
+            ).fetchall()
 
             if rows:
-                ((key,),) = rows
-
-                if prefix is not None:
-                    num = int(key[(key.rfind('-') + 1) :])
-                else:
-                    num = key
-
-                if side == 'back':
-                    num += 1
-                else:
-                    assert side == 'front'
-                    num -= 1
+                ((low, high),) = rows
+                num = high + 1 if side == 'back' else low - 1
             else:
-                num = 500000000000000
+                # No bounds recorded yet. Seed them from any queue rows that
+                # predate the Queue table, otherwise begin at the sequence
+                # start for either side.
+
+                select = (
+                    'SELECT MIN(key), MAX(key) FROM Cache'
+                    ' WHERE ? < key AND key < ? AND raw = ?'
+                )
+                ((old_low, old_high),) = sql(
+                    select, (min_key, max_key, raw)
+                ).fetchall()
+
+                if old_low is None:
+                    low = high = QUEUE_BASE
+                    num = QUEUE_BASE
+                else:
+                    if prefix is not None:
+                        old_low = int(old_low[(old_low.rfind('-') + 1) :])
+                        old_high = int(old_high[(old_high.rfind('-') + 1) :])
+
+                    low, high = old_low, old_high
+                    num = high + 1 if side == 'back' else low - 1
+
+            if num <= QUEUE_MIN or QUEUE_MAX <= num:
+                if filename is not None:
+                    self._disk.remove(filename)
+                raise ValueError('queue range exhausted: %d' % num)
 
             if prefix is not None:
                 db_key = '{0}-{1:015d}'.format(prefix, num)
             else:
                 db_key = num
+
+            # Keep the bounds durable so pulled keys are never assigned again,
+            # even after a reopen. Extending low/high is idempotent, and the
+            # update occurs inside the same transaction as the key insert.
+
+            low = min(low, num)
+            high = max(high, num)
+            sql(
+                'INSERT OR REPLACE INTO Queue(prefix, low, high)'
+                ' VALUES (?, ?, ?)',
+                (queue_prefix, low, high),
+            )
 
             self._row_insert(db_key, raw, now, columns)
             self._cull(now, sql, cleanup)
