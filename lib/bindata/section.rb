@@ -55,9 +55,16 @@ module BinData
 
     def assign(val)
       @type.assign(val)
+      forget_read_failure
+    end
+
+    def forget_read_failure # :nodoc:
+      @__read_failure = nil
+      @type.forget_read_failure
     end
 
     def snapshot
+      raise_read_failure if read_failure
       @type.snapshot
     end
 
@@ -73,15 +80,22 @@ module BinData
       io.transform(eval_parameter(:transform)) do |transformed_io, _raw_io|
         @type.do_read(transformed_io)
       end
+    rescue StandardError => e
+      record_read_failure(e)
+      raise_located_read_failure(e)
     end
 
     def do_write(io) # :nodoc:
+      raise_read_failure if read_failure
+
       io.transform(eval_parameter(:transform)) do |transformed_io, _raw_io|
         @type.do_write(transformed_io)
       end
     end
 
     def do_num_bytes # :nodoc:
+      raise_read_failure if read_failure
+
       to_binary_s.size
     end
   end

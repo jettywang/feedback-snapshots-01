@@ -73,13 +73,22 @@ module BinData
 
     def assign(val)
       @type.assign(val)
+      forget_read_failure
+    end
+
+    def forget_read_failure # :nodoc:
+      @__read_failure = nil
+      @type.forget_read_failure
     end
 
     def snapshot
+      raise_read_failure if read_failure
       @type.snapshot
     end
 
     def num_bytes
+      raise_read_failure if read_failure
+
       @type.num_bytes
     end
 
@@ -106,13 +115,20 @@ module BinData
 
     def do_read(io) # :nodoc:
       @read_io = io
+    rescue StandardError => e
+      record_read_failure(e)
+      raise_located_read_failure(e)
     end
 
     def do_write(io) # :nodoc:
+      raise_read_failure if read_failure
+
       @write_io = io
     end
 
     def do_num_bytes # :nodoc:
+      raise_read_failure if read_failure
+
       0
     end
 
@@ -130,6 +146,9 @@ module BinData
       start_read do
         @type.do_read(@read_io)
       end
+    rescue StandardError => e
+      record_read_failure(e)
+      raise_located_read_failure(e)
     end
 
     # DelayedIO objects aren't written when #write is called.

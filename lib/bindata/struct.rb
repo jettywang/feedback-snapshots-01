@@ -93,7 +93,13 @@ module BinData
     end
 
     def clear # :nodoc:
+      @__read_failure = nil
       @field_objs.each { |f| f.nil? || f.clear }
+    end
+
+    def forget_read_failure # :nodoc:
+      @__read_failure = nil
+      @field_objs.each { |f| f.nil? || f.forget_read_failure }
     end
 
     def clear? # :nodoc:
@@ -111,6 +117,8 @@ module BinData
         obj = find_obj_for_name(name)
         snapshot[name] = obj.snapshot if include_obj?(obj)
       end
+      raise_read_failure if read_failure
+
       snapshot
     end
 
@@ -140,14 +148,21 @@ module BinData
     def do_read(io) # :nodoc:
       instantiate_all_objs
       @field_objs.each { |f| f.do_read(io) if include_obj_for_io?(f) }
+    rescue StandardError => e
+      record_read_failure(e)
+      raise_located_read_failure(e)
     end
 
     def do_write(io) # :nodoc:
+      raise_read_failure if read_failure
+
       instantiate_all_objs
       @field_objs.each { |f| f.do_write(io) if include_obj_for_io?(f) }
     end
 
     def do_num_bytes # :nodoc:
+      raise_read_failure if read_failure
+
       instantiate_all_objs
       sum_num_bytes_for_all_fields
     end
@@ -316,9 +331,14 @@ module BinData
           nbytes = f.do_num_bytes
           offset = (nbytes.is_a?(Integer) ? offset.ceil : offset) + nbytes
         end
+      rescue StandardError => e
+        record_read_failure(e)
+        raise_located_read_failure(e)
       end
 
       def do_write(io)
+        raise_read_failure if read_failure
+
         offset = 0
         instantiate_all_objs
         @field_objs.each do |f|

@@ -91,6 +91,11 @@ module BinData
       @value = get
     end
 
+    def forget_read_failure # :nodoc:
+      @__read_failure = nil
+      @struct.forget_read_failure
+    end
+
     def debug_name_of(child) # :nodoc:
       debug_name + "-internal-"
     end
@@ -115,6 +120,9 @@ module BinData
     def read_and_return_value(io)
       @struct.do_read(io)
       get
+    rescue StandardError => e
+      record_read_failure(e)
+      raise_located_read_failure(e)
     end
 
     ###########################################################################

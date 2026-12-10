@@ -790,3 +790,137 @@ describe BinData::Record, "derived classes" do
     _(Child2Record.new.field_names).must_equal [:a, :b, :c]
   end
 end
+
+describe BinData::Record, "with a derived primitive field" do
+  class MetricSum < BinData::Primitive
+    uint8 :a
+    uint8 :b
+    uint8 :c
+
+    def get
+      a + b + c
+    end
+
+    def set(val)
+      self.a = val
+      self.b = 0
+      self.c = 0
+    end
+  end
+
+  class DerivedMetricRecord < BinData::Record
+    uint8 :id
+    metric_sum :metric
+    uint8 :tail
+  end
+
+  let(:healthy) { "\x01\x01\x02\x03\x09" }
+
+  it "reads a healthy record" do
+    obj = DerivedMetricRecord.read(healthy)
+    _(obj.snapshot).must_equal({id: 1, metric: 6, tail: 9})
+    _(obj.metric).must_equal 6
+  end
+
+  it "preserves a legitimate zero derived value" do
+    obj = DerivedMetricRecord.read("\x01\x00\x00\x00\x09")
+    _(obj.snapshot).must_equal({id: 1, metric: 0, tail: 9})
+    _(obj.metric).must_equal 0
+  end
+
+  it "fails locatably when the derived primitive is truncated" do
+    obj = DerivedMetricRecord.new
+    _ { obj.read("\x01\x01\x02") }.must_raise EOFError
+
+    ex = _ { obj.snapshot }.must_raise EOFError
+    _(ex.message).must_match(/obj\.metric/)
+  end
+
+  it "fails locatably when the record ends after the derived primitive" do
+    obj = DerivedMetricRecord.new
+    _ { obj.read("\x01\x01\x02\x03") }.must_raise EOFError
+
+    ex = _ { obj.snapshot }.must_raise EOFError
+    _(ex.message).must_match(/obj\.tail/)
+    _ { obj.to_binary_s }.must_raise EOFError
+    _ { obj.num_bytes }.must_raise EOFError
+  end
+
+  it "gives the same failure regardless of access order" do
+    def failures_after_truncated_read(order)
+      obj = DerivedMetricRecord.new
+      _ { obj.read("\x01\x01\x02") }.must_raise EOFError
+
+      order.map do |name|
+        begin
+          name == :snapshot ? obj.snapshot : obj.metric.snapshot
+          nil
+        rescue => e
+          [e.class, e.message]
+        end
+      end
+    end
+
+    by_metric = failures_after_truncated_read([:metric, :snapshot])
+    by_snapshot = failures_after_truncated_read([:snapshot, :metric])
+
+    _(by_metric).must_equal by_snapshot
+    _(by_metric).wont_include nil
+  end
+
+  it "gives the same conclusion regardless of how the stream is chunked" do
+    def read_in_chunks(str, chunk_size)
+      binary = StringIO.new(str)
+      chunked = Object.new
+      chunked.define_singleton_method(:read) do |n = nil|
+        n = [n || chunk_size, chunk_size].min
+        binary.read(n)
+      end
+      chunked.define_singleton_method(:pos) { binary.pos }
+      chunked.define_singleton_method(:seek) { |*args| binary.seek(*args) }
+
+      obj = DerivedMetricRecord.new
+      obj.read(chunked)
+      obj.snapshot
+    end
+
+    (1..healthy.bytesize).each do |chunk_size|
+      _(read_in_chunks(healthy, chunk_size))
+        .must_equal({id: 1, metric: 6, tail: 9})
+    end
+
+    truncated = "\x01\x01\x02\x03"
+    results = (1..truncated.bytesize).map do |chunk_size|
+      _ { read_in_chunks(truncated, chunk_size) }.must_raise EOFError
+      ex = _ { read_in_chunks(truncated, chunk_size) }.must_raise EOFError
+      ex.message
+    end
+    _(results.uniq.length).must_equal 1
+  end
+
+  it "does not let an incomplete record be written" do
+    obj = DerivedMetricRecord.new
+    _ { obj.read("\x01\x01\x02") }.must_raise EOFError
+
+    _ { obj.to_binary_s }.must_raise EOFError
+  end
+
+  it "recovers when read again with complete data" do
+    obj = DerivedMetricRecord.new
+    _ { obj.read("\x01\x01") }.must_raise EOFError
+
+    obj.read(healthy)
+    _(obj.snapshot).must_equal({id: 1, metric: 6, tail: 9})
+  end
+
+  it "keeps later healthy reads working after repeated failures" do
+    500.times do
+      obj = DerivedMetricRecord.new
+      _ { obj.read("\x01\x01\x02") }.must_raise EOFError
+      _ { obj.snapshot }.must_raise EOFError
+    end
+
+    _(DerivedMetricRecord.read(healthy).snapshot)
+      .must_equal({id: 1, metric: 6, tail: 9})
+  end
+end

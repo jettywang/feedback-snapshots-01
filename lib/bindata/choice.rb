@@ -94,12 +94,34 @@ module BinData
       current_choice.__send__(...)
     end
 
-    %w[clear? assign snapshot do_read do_write do_num_bytes].each do |m|
+    %w[clear? assign do_read do_write do_num_bytes].each do |m|
       module_eval <<-END
         def #{m}(*args)
           current_choice.#{m}(*args)
         end
       END
+    end
+
+    def assign(*args)
+      current_choice.assign(*args)
+      forget_read_failure
+    end
+
+    def snapshot(*args)
+      raise_read_failure if read_failure
+      current_choice.snapshot(*args)
+    end
+
+    def forget_read_failure # :nodoc:
+      @__read_failure = nil
+      @choices.each_value(&:forget_read_failure)
+    end
+
+    def do_read(*args)
+      current_choice.do_read(*args)
+    rescue StandardError => e
+      record_read_failure(e)
+      raise_located_read_failure(e)
     end
 
     #---------------

@@ -144,6 +144,7 @@ module BinData
 
     # Resets the internal state to that of a newly created object.
     def clear
+      @__read_failure = nil
       initialize_instance
     end
 
@@ -151,9 +152,15 @@ module BinData
     def read(io, &block)
       io = BinData::IO::Read.new(io) unless BinData::IO::Read === io
 
-      start_read do
-        clear
-        do_read(io)
+      @__read_failure = nil
+      begin
+        start_read do
+          clear
+          do_read(io)
+        end
+      rescue StandardError => e
+        record_read_failure(e)
+        raise
       end
       block.call(self) if block_given?
 
@@ -162,6 +169,8 @@ module BinData
 
     # Writes the value for this data object to +io+.
     def write(io, &block)
+      raise_read_failure if read_failure
+
       io = BinData::IO::Write.new(io) unless BinData::IO::Write === io
 
       do_write(io)
@@ -174,6 +183,8 @@ module BinData
 
     # Returns the number of bytes it will take to write this data object.
     def num_bytes
+      raise_read_failure if read_failure
+
       do_num_bytes.ceil
     end
 
@@ -230,6 +241,38 @@ module BinData
       other == snapshot
     end
 
+    # Details of the failure recorded by a failed #read.  Only the error class
+    # and message are retained so that repeatedly failing reads do not hold on
+    # to exception backtraces.
+    ReadFailure = ::Struct.new(:error_class, :message)
+
+    # Returns the failure recorded by the most recent failed #read on this
+    # object, or nil if this object's last read (if any) completed.  This
+    # allows an incomplete object to report a failure which can be located by
+    # name instead of appearing to hold a valid value.
+    def read_failure
+      @__read_failure
+    end
+
+    # Raises the failure recorded by the most recent failed #read.  Does
+    # nothing if the last read completed or if no read has been attempted.
+    def raise_read_failure
+      failure = read_failure
+      return unless failure
+
+      message = failure.message.to_s
+      unless message.match?(/ for \S+\z/)
+        message = "#{message} for #{read_failure_debug_name}"
+      end
+      raise failure.error_class, message
+    end
+
+    # Clears any recorded read failure on this object.  Containers override
+    # this to also clear failures held by their children.
+    def forget_read_failure # :nodoc:
+      @__read_failure = nil
+    end
+
     # A version of +respond_to?+ used by the lazy evaluator.  It doesn't
     # reinvoke the evaluator so as to avoid infinite evaluation loops.
     def safe_respond_to?(symbol, include_private = false) # :nodoc:
@@ -240,6 +283,28 @@ module BinData
 
     #---------------
     private
+
+    def record_read_failure(exception)
+      @__read_failure = ReadFailure.new(exception.class, exception.message)
+    end
+
+    # Re-raises +exception+ with the location of this object appended, unless
+    # it already carries a location.  Used to make read failures locatable.
+    def raise_located_read_failure(exception)
+      message = exception.message.to_s
+      raise exception if message.match?(/ for \S+\z/)
+
+      error = exception.exception("#{message} for #{read_failure_debug_name}")
+      error.set_backtrace(exception.backtrace)
+      raise error
+    end
+
+    # The name used to locate failures.  Names internal to a Primitive are
+    # reported relative to the Primitive itself so the locator points at a
+    # user-visible field.
+    def read_failure_debug_name
+      debug_name.gsub(/-internal-/, "")
+    end
 
     def extract_args(args)
       self.class.arg_processor.extract_args(self.class, args)

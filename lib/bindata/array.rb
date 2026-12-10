@@ -79,16 +79,19 @@ module BinData
       @elements.nil? || elements.all?(&:clear?)
     end
 
+    def snapshot
+      raise_read_failure if read_failure
+
+      elements.map(&:snapshot)
+    end
+
     def assign(array)
       return if self.equal?(array)  # prevent self assignment
       raise ArgumentError, "can't set a nil value for #{debug_name}" if array.nil?
 
       @elements = []
+      forget_read_failure
       concat(array)
-    end
-
-    def snapshot
-      elements.collect(&:snapshot)
     end
 
     def find_index(obj)
@@ -233,10 +236,14 @@ module BinData
     end
 
     def do_write(io) # :nodoc:
+      raise_read_failure if read_failure
+
       elements.each { |el| el.do_write(io) }
     end
 
     def do_num_bytes # :nodoc:
+      raise_read_failure if read_failure
+
       sum_num_bytes_for_all_elements
     end
 
@@ -289,6 +296,9 @@ module BinData
           variables = { index: self.length - 1, element: self.last, array: self }
           break if eval_parameter(:read_until, variables)
         end
+      rescue StandardError => e
+        record_read_failure(e)
+        raise_located_read_failure(e)
       end
     end
 
@@ -304,6 +314,9 @@ module BinData
             break
           end
         end
+      rescue StandardError => e
+        record_read_failure(e)
+        raise_located_read_failure(e)
       end
     end
 
@@ -311,6 +324,9 @@ module BinData
     module InitialLengthPlugin
       def do_read(io)
         elements.each { |el| el.do_read(io) }
+      rescue StandardError => e
+        record_read_failure(e)
+        raise_located_read_failure(e)
       end
 
       def elements
