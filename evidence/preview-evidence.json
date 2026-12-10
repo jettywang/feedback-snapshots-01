@@ -1,0 +1,256 @@
+[
+  {
+    "path": "/tmp/claude-501/lz4-evidence-samples/preview-sample.lz4",
+    "payload_size": 16777216,
+    "frame_bytes": 16778251,
+    "block_count": 256,
+    "lz4_version": "1.9.4",
+    "kind": "sample"
+  },
+  {
+    "label": "tail-first",
+    "requested_offset": 16577233,
+    "length": 4096,
+    "seek_returned_position": 16577233,
+    "read": {
+      "length": 4096,
+      "sha256": "f13d32c6040eeaae275d27e02ba9d637f06a9d1f9f1570ff4f029c8d5a369f18",
+      "hex_prefix": "3749093fb01aeef910453f50d325c3fc9ec26447e8a0c34cb2f06d3b5ce1950f",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 16581329,
+    "kind": "preview"
+  },
+  {
+    "label": "final-byte-window",
+    "requested_offset": 16711673,
+    "length": 4096,
+    "seek_returned_position": 16711673,
+    "read": {
+      "length": 4096,
+      "sha256": "c10fa032eda37240b52fde4ea54b9cccfc767a38ef1d6fda419207287eb006a4",
+      "hex_prefix": "d05c50cc0f0fa7e71d24b94243d6c594b354c67ffcec852fa002007e6c38cc2e",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 16715769,
+    "kind": "preview"
+  },
+  {
+    "label": "return-to-head",
+    "requested_offset": 0,
+    "length": 8192,
+    "seek_returned_position": 0,
+    "read": {
+      "length": 8192,
+      "sha256": "edd83cfb0ee60448c7e50055038d2072801d94ee35120fb348f99fc8b4ef9a8b",
+      "hex_prefix": "a601a949f6b3a8c47b50bac412c038b40f9ae25fda81116b1f45bcf95e6428ed",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 8192,
+    "kind": "preview"
+  },
+  {
+    "label": "middle",
+    "requested_offset": 12345678,
+    "length": 12000,
+    "seek_returned_position": 12345678,
+    "read": {
+      "length": 12000,
+      "sha256": "fda962cd7bd9e6878fbf95fc66851bb6ec9007ecae0c340652ccfcc6038eafe5",
+      "hex_prefix": "e22a2055093f378fe47e32e22990761478a47ae94fb9df7ffd525e404f4b7234",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 12357678,
+    "kind": "preview"
+  },
+  {
+    "label": "same-tail-again",
+    "requested_offset": 16577233,
+    "length": 4096,
+    "seek_returned_position": 16577233,
+    "read": {
+      "length": 4096,
+      "sha256": "f13d32c6040eeaae275d27e02ba9d637f06a9d1f9f1570ff4f029c8d5a369f18",
+      "hex_prefix": "3749093fb01aeef910453f50d325c3fc9ec26447e8a0c34cb2f06d3b5ce1950f",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 16581329,
+    "kind": "preview"
+  },
+  {
+    "label": "head-again",
+    "requested_offset": 0,
+    "length": 8192,
+    "seek_returned_position": 0,
+    "read": {
+      "length": 8192,
+      "sha256": "edd83cfb0ee60448c7e50055038d2072801d94ee35120fb348f99fc8b4ef9a8b",
+      "hex_prefix": "a601a949f6b3a8c47b50bac412c038b40f9ae25fda81116b1f45bcf95e6428ed",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 8192,
+    "kind": "preview"
+  },
+  {
+    "label": "same-middle-again",
+    "requested_offset": 12345678,
+    "length": 12000,
+    "seek_returned_position": 12345678,
+    "read": {
+      "length": 12000,
+      "sha256": "fda962cd7bd9e6878fbf95fc66851bb6ec9007ecae0c340652ccfcc6038eafe5",
+      "hex_prefix": "e22a2055093f378fe47e32e22990761478a47ae94fb9df7ffd525e404f4b7234",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 12357678,
+    "kind": "preview"
+  },
+  {
+    "matches": true,
+    "length": 16777216,
+    "sha256": "ef3823d75cbd3299c7eafc6de78d0608e9b48aa6527b36b8dd4326576717d8f9",
+    "kind": "sequential_full_read"
+  },
+  {
+    "label": "corrupt-csum-pre-damage",
+    "requested_offset": 8192017,
+    "length": 4096,
+    "seek_returned_position": 8192017,
+    "read": {
+      "length": 4096,
+      "sha256": "73fed311ccc584833e124fa65ef912fcfa1f7ac05bf3eae810b5b9f926894dc8",
+      "hex_prefix": "6bf533fd9a0950321344efc778791441739342930094a74b06b045f4bb8b64c9",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 8196113,
+    "kind": "preview"
+  },
+  {
+    "label": "corrupt-csum-post-damage",
+    "requested_offset": 8585245,
+    "length": 4096,
+    "seek_returned_position": 8585245,
+    "read": {
+      "length": 4096,
+      "sha256": "98ea2624ea90c824781545d877f6b74a22effeb2ec456af3be7be61c504c6fc0",
+      "hex_prefix": "d6561377f56bc23d65594692a360402482ea50b5ee66f457e7dbce40d879c6d1",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 8589341,
+    "kind": "preview"
+  },
+  {
+    "label": "corrupt-csum-damaged-range",
+    "requested_offset": 8388608,
+    "length": 65536,
+    "error": {
+      "type": "LZ4FrameError",
+      "message": "LZ4 block #128 (physical offset 8389639, uncompressed range starting at 8388608) is damaged and cannot be decoded: RuntimeError: LZ4F_decompress failed with code: ERROR_blockChecksum_invalid"
+    },
+    "kind": "preview_error"
+  },
+  {
+    "label": "corrupt-csum-recovery-head",
+    "requested_offset": 0,
+    "length": 4096,
+    "seek_returned_position": 0,
+    "read": {
+      "length": 4096,
+      "sha256": "ebd30ec901fd674898349ca4c3f8d3f69e5fe18483e516eb1349af314ae315bb",
+      "hex_prefix": "a601a949f6b3a8c47b50bac412c038b40f9ae25fda81116b1f45bcf95e6428ed",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 4096,
+    "kind": "preview"
+  },
+  {
+    "label": "corrupt-csum-recovery-late",
+    "requested_offset": 8716288,
+    "length": 4096,
+    "seek_returned_position": 8716288,
+    "read": {
+      "length": 4096,
+      "sha256": "0f69f79e07b810488e42090093779d5395cb52d2e5f28ad70a22463053e8b922",
+      "hex_prefix": "988b1c626613355f2c3948cdfc384fba290f841ad2c7581411fafa2e18ca1023",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 8720384,
+    "kind": "preview"
+  },
+  {
+    "label": "trunc-pre-cut",
+    "requested_offset": 8257636,
+    "length": 4096,
+    "seek_returned_position": 8257636,
+    "read": {
+      "length": 4096,
+      "sha256": "ed6cdd26127ecc79c1e754ec55cb210ff95d3f17840020bbd2d3adefe684e4b2",
+      "hex_prefix": "241f681e1901165a6bb2eb8fedf93dcbb9a5a45417f542b735323056af630583",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 8261732,
+    "kind": "preview"
+  },
+  {
+    "label": "trunc-cut-block",
+    "requested_offset": 8388608,
+    "length": 65536,
+    "error": {
+      "type": "LZ4FrameError",
+      "message": "LZ4 block #128 at physical offset 8389127 declares 65536 payload byte(s), which runs past the end of the container (size 8405515); the block is truncated or its size field is corrupted"
+    },
+    "kind": "preview_error"
+  },
+  {
+    "label": "trunc-adjacent-prior",
+    "requested_offset": 8323072,
+    "length": 4096,
+    "seek_returned_position": 8323072,
+    "read": {
+      "length": 4096,
+      "sha256": "723048b953e7b4e006096402bb780725975c79e6f186c7dc5837ea9b34777602",
+      "hex_prefix": "a8cd8203326bfdd8d950f5b214895662099c3bde7f9ac9bf5c08ce49926e37fb",
+      "hex_full": null
+    },
+    "matches_reference": true,
+    "tell_after_read": 8327168,
+    "kind": "preview"
+  },
+  {
+    "label": "bad-magic-seek",
+    "requested_offset": 0,
+    "length": 16,
+    "error": {
+      "type": "LZ4FrameError",
+      "message": "invalid LZ4 frame magic b'XXXX' at physical offset 0; expected b'\\x04\"M\\x18'"
+    },
+    "kind": "preview_error"
+  },
+  {
+    "baseline_peak_rss_bytes": 24772608,
+    "jump_peak_rss_bytes": 24494080,
+    "extra_rss_mib": -0.265625,
+    "limit_mib": 10,
+    "jumps": 200,
+    "kind": "rss_budget"
+  },
+  {
+    "bytes": 33554432,
+    "seconds": 0.013756167027167976,
+    "mib_per_second": 2326.22938764854,
+    "chunk_bytes": 1048576,
+    "kind": "sequential_throughput"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "requirement": "healthy sequential read throughput retains at least 85% of the original implementation",
+  "method": "Back-to-back runs on the same host with the same 32 MiB deterministic archives and the same bench script (scripts/lz4_throughput_bench.py), comparing the modified lz4/frame/__init__.py against the pristine baseline (git HEAD d7709e7 lz4/frame/__init__.py) with the same compiled _frame extension. Single timed read loops; the sequential hot path is unchanged apart from one position guard and a try/except wrapper per read call.",
+  "cases": [
+    {"case": "random payload, 1024 KiB reads", "baseline_mib_s": 2316.2, "new_mib_s": 2348.8, "ratio": 1.0141, "meets_85pct": true},
+    {"case": "compressible pattern, 1024 KiB reads", "baseline_mib_s": 7082.9, "new_mib_s": 6891.2, "ratio": 0.9729, "meets_85pct": true},
+    {"case": "text-like payload, 1024 KiB reads", "baseline_mib_s": 10361.7, "new_mib_s": 11003.3, "ratio": 1.0619, "meets_85pct": true},
+    {"case": "compressible pattern, 64 KiB reads", "baseline_mib_s": 5262.9, "new_mib_s": 5319.3, "ratio": 1.0107, "meets_85pct": true},
+    {"case": "compressible pattern, 8 KiB reads (most per-call overhead)", "baseline_mib_s": 3111.4, "new_mib_s": 2885.0, "ratio": 0.9272, "meets_85pct": true}
+  ],
+  "minimum_ratio": 0.9272,
+  "all_cases_meet_85pct": true,
+  "note": "The host is a shared run-control machine (load average ~10 during validation) and individual 3-15 ms timings are noisy; a later load-spiked cross-time rerun produced artificially low absolute numbers for both versions. The controlled back-to-back comparison above is the relevant overhead measurement."
+}

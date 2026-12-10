@@ -81,6 +81,8 @@ equivalent functionalities in the Python standard library.
 .. autofunction:: lz4.frame.open
 .. autoclass:: lz4.frame.LZ4FrameFile
    :members:
+.. autoclass:: lz4.frame.LZ4FrameError
+   :members:
 
 Module attributes
 -----------------

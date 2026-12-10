@@ -1,0 +1,23 @@
+python=3.13.7 lz4.frame=/Users/apple/Documents/用户反馈项目/run-control/launch-20261209-0000-system-storage/shared/launch-20261210-0000-system-storage/jobs/76471/workspace/lz4/frame/__init__.py
+building deterministic sample: 16777216 bytes payload, 64KiB blocks, block_linked=False
+[preview] tail-first: seek(16577233) -> 16577233; read 4096B sha=f13d32c6040eeaae match=True tell=16581329
+[preview] final-byte-window: seek(16711673) -> 16711673; read 4096B sha=c10fa032eda37240 match=True tell=16715769
+[preview] return-to-head: seek(0) -> 0; read 8192B sha=edd83cfb0ee60448 match=True tell=8192
+[preview] middle: seek(12345678) -> 12345678; read 12000B sha=fda962cd7bd9e687 match=True tell=12357678
+[preview] same-tail-again: seek(16577233) -> 16577233; read 4096B sha=f13d32c6040eeaae match=True tell=16581329
+[preview] head-again: seek(0) -> 0; read 8192B sha=edd83cfb0ee60448 match=True tell=8192
+[preview] same-middle-again: seek(12345678) -> 12345678; read 12000B sha=fda962cd7bd9e687 match=True tell=12357678
+[sequential] readall 16777216B matches=True
+corrupting checksum-protected block #128 at payload offset 8389651
+[preview] corrupt-csum-pre-damage: seek(8192017) -> 8192017; read 4096B sha=73fed311ccc58483 match=True tell=8196113
+[preview] corrupt-csum-post-damage: seek(8585245) -> 8585245; read 4096B sha=98ea2624ea90c824 match=True tell=8589341
+[preview] corrupt-csum-damaged-range: seek/read at 8388608 RAISED LZ4FrameError: LZ4 block #128 (physical offset 8389639, uncompressed range starting at 8388608) is damaged and cannot be decoded: RuntimeError: LZ4F_decompress failed with code: ERROR_blockChecksum_invalid
+[preview] corrupt-csum-recovery-head: seek(0) -> 0; read 4096B sha=ebd30ec901fd6748 match=True tell=4096
+[preview] corrupt-csum-recovery-late: seek(8716288) -> 8716288; read 4096B sha=0f69f79e07b81048 match=True tell=8720384
+truncating frame inside block #128 to 8405515 bytes
+[preview] trunc-pre-cut: seek(8257636) -> 8257636; read 4096B sha=ed6cdd26127ecc79 match=True tell=8261732
+[preview] trunc-cut-block: seek/read at 8388608 RAISED LZ4FrameError: LZ4 block #128 at physical offset 8389127 declares 65536 payload byte(s), which runs past the end of the container (size 8405515); the block is truncated or its size field is corrupted
+[preview] trunc-adjacent-prior: seek(8323072) -> 8323072; read 4096B sha=723048b953e7b4e0 match=True tell=8327168
+[preview] bad-magic-seek: seek/read at 0 RAISED LZ4FrameError: invalid LZ4 frame magic b'XXXX' at physical offset 0; expected b'\x04"M\x18'
+[rss] baseline_peak=24772608 jump_peak=24494080 extra=-0.266 MiB (limit 10)
+[throughput] sequential read 32 MiB in 0.014s = 2326.2 MiB/s
