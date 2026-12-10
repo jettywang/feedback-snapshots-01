@@ -965,6 +965,45 @@ Examples:
   Specifies custom optimization options for optimizing `input.pdf`.
 
 
+### pages
+
+Synopsis: `pages` \[`OPTIONS`] *FILE*
+
+This command prints the number of pages advertised by the root page tree's `/Count` entry and
+verifies the boundary between that advertised range and the pages that are actually readable.
+
+Each verified page is listed with its one-based number, object and generation numbers and the
+revision and cross-reference offset that supplied it. Page-tree nodes that are legitimately
+reused unchanged from an older incremental-update revision are accepted and annotated with that
+older revision.
+
+If a page-tree child is missing, marked free, unreadable or of an invalid type, or if the
+`/Count` does not match the reachable pages, a `HexaPDF::PageTreeError` diagnostic is written to
+standard error that names the responsible revision (one-based revision number and xref offset)
+and the affected logical page index/range. The command then exits with status 1; objects from
+older revisions or cross-reference reconstruction are never used to fill a missing page slot.
+
+`--json`
+
+: Outputs the audit result (declared and verified page counts, page descriptors and all
+  diagnostics) as JSON instead of the human-readable listing. The exit status is still 1 if the
+  page tree is not fully verifiable.
+
+`--summaries`
+
+: Additionally extracts and prints a short text summary for each verified page.
+
+Examples:
+
+* `hexapdf pages input.pdf`
+
+  Shows the page count and the verified page listing.
+
+* `hexapdf pages --json --summaries input.pdf`
+
+  Outputs machine-readable page-tree audit information including text summaries.
+
+
 ### split
 
 Synopsis: `split` \[`OPTIONS`] *INPUT* \[*OUTPUT_SPEC*]

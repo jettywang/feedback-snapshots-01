@@ -63,6 +63,77 @@ module HexaPDF
   # Raised when a filter encounters a problem during decoding or encoding.
   class FilterError < Error; end
 
+  # Raised when the page tree cannot be mapped to a consistent sequence of readable page
+  # objects.
+  #
+  # A page tree may advertise a /Count while some of its /Kids entries are missing, free,
+  # unreadable or of the wrong type. In such a case the page indices that can be listed must
+  # correspond to actually readable page content; objects inherited from older revisions or
+  # recovered by cross-reference reconstruction must not be used to fill the advertised range.
+  #
+  # The error carries enough information to locate the damaged tree node in its own revision
+  # and the affected logical page range:
+  #
+  # * +reason+ is one of +:missing_object+, +:free_object+, +:unreadable_object+,
+  #   +:invalid_kid+, +:count_mismatch+ or +:cycle+.
+  # * +revision+ is the +HexaPDF::Revision+ that owns the conflicting cross-reference entry.
+  # * +revision_index+ is the zero-based index of that revision in
+  #   +HexaPDF::Document#revisions+ (oldest revision first).
+  # * +xref_offset+ is the byte offset of the revision's cross-reference section or stream,
+  #   when known.
+  # * +node+ is the +HexaPDF::Type::PageTreeNode+ at which the problem was detected.
+  # * +kid_reference+ is the offending +HexaPDF::Reference+, if any.
+  # * +page_index+ is the zero-based logical page index of the first affected page.
+  # * +page_range+ is an inclusive +[first, last]+ pair of logical page indices, when the
+  #   affected subtree span is known.
+  # * +load_error+ is the underlying parsing error, if any.
+  class PageTreeError < Error
+
+    # The machine-readable reason for the page tree failure.
+    attr_reader :reason
+
+    # The revision owning the conflicting cross-reference entry, if known.
+    attr_reader :revision
+
+    # The zero-based index of #revision in the document's revisions.
+    attr_reader :revision_index
+
+    # The byte offset of the revision's cross-reference section/stream.
+    attr_reader :xref_offset
+
+    # The page tree node where the problem was detected.
+    attr_reader :node
+
+    # The offending kid reference.
+    attr_reader :kid_reference
+
+    # The zero-based logical page index of the first affected page.
+    attr_reader :page_index
+
+    # The inclusive logical page index range affected, as +[first, last]+.
+    attr_reader :page_range
+
+    # The underlying loading/parsing error.
+    attr_reader :load_error
+
+    # Creates a new page tree error.
+    def initialize(message, reason:, revision: nil, revision_index: nil, xref_offset: nil,
+                   node: nil, kid_reference: nil, page_index: nil, page_range: nil,
+                   load_error: nil)
+      super(message)
+      @reason = reason
+      @revision = revision
+      @revision_index = revision_index
+      @xref_offset = xref_offset
+      @node = node
+      @kid_reference = kid_reference
+      @page_index = page_index
+      @page_range = page_range
+      @load_error = load_error
+    end
+
+  end
+
   # Raised when a PDF object contains invalid data.
   class InvalidPDFObjectError < Error; end
 

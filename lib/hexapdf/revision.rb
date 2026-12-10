@@ -62,6 +62,12 @@ module HexaPDF
     # The associated XRefSection object.
     attr_reader :xref_section
 
+    # The byte offset of the cross-reference section or stream from which this revision was
+    # loaded, or +nil+ for revisions created in memory or via reconstruction.
+    #
+    # This is used by diagnostics to identify the revision a damaged page tree node belongs to.
+    attr_accessor :xref_offset
+
     # :call-seq:
     #   Revision.new(trailer)                                           -> revision
     #   Revision.new(trailer, xref_section: section, loader: loader)    -> revision
@@ -136,6 +142,32 @@ module HexaPDF
       else
         nil
       end
+    end
+
+    # :call-seq:
+    #   revision.load_entry_strict(xref_entry)    -> obj
+    #
+    # Loads the object identified by the given cross-reference entry using the revision's loader
+    # with whole-file reconstruction recovery disabled, and stores the result in this revision's
+    # object cache.
+    #
+    # This is used by page-tree verification to enforce the revision boundary: an entry claimed
+    # by this revision must be readable from its own location instead of being silently replaced
+    # by a same-numbered object from another revision during recovery. Loaders that do not
+    # support the strict option are called normally.
+    def load_entry_strict(xref_entry)
+      if @objects.entry?(xref_entry.oid, xref_entry.gen)
+        return @objects[xref_entry.oid, xref_entry.gen]
+      end
+
+      obj =
+        begin
+          @loader.call(xref_entry, recover: false)
+        rescue ArgumentError
+          @loader.call(xref_entry)
+        end
+      add_without_check(obj)
+      obj
     end
 
     # :call-seq:

@@ -36,6 +36,7 @@
 
 require 'cmdparse'
 require 'hexapdf/cli/info'
+require 'hexapdf/cli/pages'
 require 'hexapdf/cli/files'
 require 'hexapdf/cli/inspect'
 require 'hexapdf/cli/modify'
@@ -113,6 +114,7 @@ module HexaPDF
         main_command.extend(Command::Extensions)
         main_command.define_singleton_method(:usage_commands) { "COMMAND" }
         add_command(HexaPDF::CLI::Info.new)
+        add_command(HexaPDF::CLI::Pages.new)
         add_command(HexaPDF::CLI::Files.new)
         add_command(HexaPDF::CLI::Images.new)
         add_command(HexaPDF::CLI::Inspect.new)

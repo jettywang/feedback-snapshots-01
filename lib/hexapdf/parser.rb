@@ -92,7 +92,13 @@ module HexaPDF
     #
     # For information about the +xref_entry+ argument, have a look at HexaPDF::XRefSection and
     # HexaPDF::XRefSection::Entry.
-    def load_object(xref_entry)
+    #
+    # If +recover+ is +true+ (the default), a malformed object is handled by trying the
+    # reconstructed cross-reference table and, as a last resort, a null object. Set +recover+ to
+    # +false+ when the caller needs the original loading error, e.g. when verifying a page tree
+    # boundary so that an unreadable child of one revision is not silently replaced by an
+    # same-numbered object from another revision.
+    def load_object(xref_entry, recover: true)
       obj, oid, gen, stream =
         case xref_entry.type
         when :in_use
@@ -132,6 +138,8 @@ module HexaPDF
         @document.wrap(obj, oid: oid, gen: gen, stream: stream)
       end
     rescue HexaPDF::MalformedPDFError
+      raise unless recover
+
       reconstructed_revision.object(xref_entry) ||
         @document.wrap(nil, oid: xref_entry.oid, gen: xref_entry.gen)
     end

@@ -174,8 +174,35 @@ module HexaPDF
       #   pages.each                   -> Enumerator
       #
       # Iterates over all pages inorder.
+      #
+      # A damaged page tree raises HexaPDF::PageTreeError with the responsible revision and page
+      # range instead of yielding invalid or stale pages.
       def each(&block)
         @document.catalog.pages.each_page(&block)
+      end
+
+      # :call-seq:
+      #   pages.each_verified {|page| block }   -> pages
+      #   pages.each_verified                   -> Enumerator
+      #
+      # Verifies the complete page tree boundary (advertised /Count versus actually readable
+      # pages, including revision provenance) and then iterates over the verified pages in order.
+      #
+      # See HexaPDF::Type::PageTreeNode#each_verified_page.
+      def each_verified(&block)
+        @document.catalog.pages.each_verified_page(&block)
+      end
+
+      # Returns all pages after verifying that the advertised page range corresponds to readable
+      # page content. Raises HexaPDF::PageTreeError describing the first damaged revision/range.
+      def verified
+        @document.catalog.pages.verified_pages
+      end
+
+      # Audits the page tree without raising and returns a
+      # HexaPDF::Type::PageTreeAudit with verified page descriptors and structured diagnostics.
+      def audit
+        @document.catalog.pages.audit_page_tree
       end
 
       # Returns the number of pages in the PDF document. May be zero if the document has no pages

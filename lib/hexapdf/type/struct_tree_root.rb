@@ -35,6 +35,8 @@
 #++
 
 require 'hexapdf/dictionary'
+require 'hexapdf/name_tree_node'
+require 'hexapdf/number_tree_node'
 
 module HexaPDF
   module Type

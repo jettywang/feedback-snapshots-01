@@ -68,9 +68,10 @@ module HexaPDF
         return new(document) if io.nil?
 
         parser = Parser.new(io, document)
-        object_loader = lambda {|xref_entry| parser.load_object(xref_entry) }
+        object_loader = lambda {|xref_entry, **options| parser.load_object(xref_entry, **options) }
 
         revisions = []
+        current_offset = nil
         begin
           offset = parser.startxref_offset
           seen_xref_offsets = {}
@@ -78,6 +79,7 @@ module HexaPDF
           while offset && !seen_xref_offsets.key?(offset)
             # PDF2.0 s7.5.5 states that :Prev needs to be indirect, Adobe's reference 3.4.4 says it
             # should be direct. Adobe's POV is followed here. Same with :XRefStm.
+            current_offset = offset
             xref_section, trailer = parser.load_revision(offset)
             seen_xref_offsets[offset] = true
 
@@ -107,10 +109,13 @@ module HexaPDF
             end
 
             revisions.unshift(Revision.new(document.wrap(trailer, type: :XXTrailer),
-                                           xref_section: xref_section, loader: object_loader))
+                                           xref_section: xref_section, loader: object_loader).tap do |rev|
+              rev.xref_offset = current_offset
+            end)
           end
         rescue HexaPDF::MalformedPDFError
           raise unless (reconstructed_revision = parser.reconstructed_revision)
+          reconstructed_revision.xref_offset ||= current_offset
           unless revisions.empty?
             reconstructed_revision.trailer.data.value = revisions.last.trailer.data.value
           end
