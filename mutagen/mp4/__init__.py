@@ -22,6 +22,7 @@ c041828_ISO_IEC_14496-12_2005(E).zip
 were all consulted.
 """
 
+import os
 import struct
 import sys
 from io import BytesIO
@@ -33,7 +34,8 @@ from mutagen._constants import GENRES
 from mutagen._util import cdata, insert_bytes, DictProxy, MutagenError, \
     hashable, enum, get_size, resize_bytes, loadfile, convert_error, bchr, \
     reraise
-from ._atom import Atoms, Atom, AtomError
+from ._atom import Atoms, Atom, AtomError, AtomBoundaryError, \
+    verify_rewrite_bounds
 from ._util import parse_full_atom
 from ._as_entry import AudioSampleEntry, ASEntryError
 
@@ -44,6 +46,16 @@ class error(MutagenError):
 
 class MP4MetadataError(error):
     pass
+
+
+class MP4BoundaryError(MP4MetadataError):
+    """A neighboring atom/track boundary cannot be verified.
+
+    Raised before a tag rewrite when the parsed atom layout contains an
+    atom whose declared range is not fully backed by the file bytes
+    (for example a track whose data is truncated). The save is aborted
+    without writing, so the original file stays byte-for-byte intact.
+    """
 
 
 class MP4StreamInfoError(error):
@@ -58,7 +70,113 @@ class MP4MetadataValueError(ValueError, MP4MetadataError):
     pass
 
 
-__all__ = ['MP4', 'Open', 'delete', 'MP4Cover', 'MP4FreeForm', 'AtomDataType']
+#: The default metadata leaf: the movie-level ``moov/udta/meta/ilst``.
+MOVIE_ILST_PATH = (b"moov", b"udta", b"meta", b"ilst")
+
+
+class _TrakRef(object):
+    """Select one ``moov/trak`` child by stable track id and/or ordinal."""
+
+    __slots__ = ("track_id", "index")
+
+    def __init__(self, track_id=None, index=None):
+        self.track_id = track_id
+        self.index = index
+
+    def __repr__(self):
+        return "_TrakRef(track_id=%r, index=%r)" % (
+            self.track_id, self.index)
+
+
+def _file_size(fileobj):
+    try:
+        return os.fstat(fileobj.fileno()).st_size
+    except OSError:
+        current = fileobj.tell()
+        fileobj.seek(0, os.SEEK_END)
+        size = fileobj.tell()
+        fileobj.seek(current, os.SEEK_SET)
+        return size
+
+
+def _read_trak_track_id(trak, fileobj):
+    """Return the tkhd track_ID of a trak atom, or None if unavailable."""
+    try:
+        tkhd = trak[(b"tkhd",)]
+    except KeyError:
+        return None
+    try:
+        ok, data = tkhd.read(fileobj)
+    except (IOError, AtomError):
+        return None
+    if not ok or len(data) < 4:
+        return None
+    version = data[0]
+    if version == 0 and len(data) >= 16:
+        track_id = struct.unpack(">I", data[12:16])[0]
+    elif version == 1 and len(data) >= 24:
+        track_id = struct.unpack(">I", data[20:24])[0]
+    else:
+        return None
+    return track_id or None
+
+
+def _track_ilst_spec(index=None, track_id=None):
+    """Path spec for a track-private ``trak/udta/meta/ilst`` list."""
+    return (b"moov", _TrakRef(track_id=track_id, index=index),
+            b"udta", b"meta", b"ilst")
+
+
+def _resolve_path(atoms, spec, fileobj=None):
+    """Resolve a metadata path spec against parsed root atoms.
+
+    Plain bytes steps name atoms; a :class:`_TrakRef` step selects one
+    ``moov/trak`` box by its stable tkhd track id (falling back to the
+    ordinal among the trak children). Returns the list of resolved Atom
+    objects. Raises KeyError when a step does not exist.
+    """
+    node = atoms
+    resolved = []
+    for step in spec:
+        if isinstance(step, _TrakRef):
+            moov = node[b"moov"] if isinstance(node, Atoms) else node
+            traks = list(moov.findall(b"trak"))
+            chosen = None
+            if step.track_id is not None and fileobj is not None:
+                matches = [
+                    pos for pos, trak in enumerate(traks)
+                    if _read_trak_track_id(trak, fileobj) == step.track_id]
+                if len(matches) == 1:
+                    chosen = traks[matches[0]]
+                elif step.index is not None and step.index < len(traks):
+                    chosen = traks[step.index]
+            if chosen is None and step.index is not None \
+                    and step.index < len(traks):
+                chosen = traks[step.index]
+            if chosen is None:
+                raise KeyError("trak track_id=%r index=%r not found" % (
+                    step.track_id, step.index))
+            node = chosen
+        elif isinstance(node, Atoms):
+            node = node[step]
+        else:
+            node = node[(step,)]
+        resolved.append(node)
+    return resolved
+
+
+def _verify_writable_layout(atoms, fileobj):
+    """Fail with MP4BoundaryError if a rewrite-relevant boundary is bad."""
+    file_size = _file_size(fileobj)
+    try:
+        verify_rewrite_bounds(atoms, file_size)
+    except AtomBoundaryError as err:
+        reraise(MP4BoundaryError, err, sys.exc_info()[2])
+
+
+__all__ = ['MP4', 'Open', 'delete', 'MP4Cover', 'MP4FreeForm',
+           'AtomDataType', 'MP4Track', 'MP4BoundaryError',
+           'MP4MetadataError']
 
 
 @enum
@@ -334,15 +452,19 @@ class MP4Tags(DictProxy, Tags):
     back as is.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, path=None, **kwargs):
         self._failed_atoms = {}
+        # The ilst list this tag set is bound to. Defaults to the
+        # movie-level moov/udta/meta/ilst; track-private lists pass a
+        # spec containing a _TrakRef.
+        self._path_spec = path if path is not None else MOVIE_ILST_PATH
         super(MP4Tags, self).__init__()
         if args or kwargs:
             self.load(*args, **kwargs)
 
     def load(self, atoms, fileobj):
         try:
-            path = atoms.path(b"moov", b"udta", b"meta", b"ilst")
+            path = _resolve_path(atoms, self._path_spec, fileobj)
         except KeyError as key:
             raise MP4MetadataError(key)
 
@@ -418,15 +540,111 @@ class MP4Tags(DictProxy, Tags):
         except AtomError as err:
             reraise(error, err, sys.exc_info()[2])
 
+        # Verify the whole layout -- including every neighbouring track
+        # -- before touching the file. A truncated adjacent boundary
+        # must abort the update instead of being framed as this list's
+        # payload; no write has happened yet, so the original bytes
+        # are preserved.
+        _verify_writable_layout(atoms, filething.fileobj)
+
         self.__save(filething.fileobj, atoms, data, padding)
 
     def __save(self, fileobj, atoms, data, padding):
         try:
-            path = atoms.path(b"moov", b"udta", b"meta", b"ilst")
+            path = _resolve_path(atoms, self._path_spec, fileobj)
         except KeyError:
-            self.__save_new(fileobj, atoms, data, padding)
+            if self._path_spec == MOVIE_ILST_PATH:
+                self.__save_new(fileobj, atoms, data, padding)
+            else:
+                self.__save_new_track(fileobj, atoms, data, padding)
         else:
             self.__save_existing(fileobj, atoms, path, data, padding)
+
+    def __save_new_track(self, fileobj, atoms, ilst_data, padding_func):
+        """Create a missing ``trak/udta/meta/ilst`` chain.
+
+        The target trak always exists (the track was enumerated from
+        it); missing udta/meta/ilst boxes are wrapped and inserted at
+        the right container payload offset, and every ancestor size is
+        updated.
+        """
+        spec = self._path_spec
+        trak_ref = spec[1]
+        try:
+            traks = list(atoms[b"moov"].findall(b"trak"))
+        except KeyError:
+            raise MP4MetadataError("no moov/trak for track metadata")
+        trak = None
+        if trak_ref.track_id is not None:
+            for candidate in traks:
+                if _read_trak_track_id(candidate, fileobj) == trak_ref.track_id:
+                    trak = candidate
+                    break
+        if trak is None and trak_ref.index is not None \
+                and trak_ref.index < len(traks):
+            trak = traks[trak_ref.index]
+        if trak is None:
+            raise MP4MetadataError("target track not found")
+
+        hdlr = Atom.render(b"hdlr", b"\x00" * 8 + b"mdirappl" + b"\x00" * 9)
+        meta_payload = b"\x00\x00\x00\x00" + hdlr + ilst_data
+
+        try:
+            udta = trak[(b"udta",)]
+        except KeyError:
+            # Create udta(meta(ilst)) and insert it at the trak payload
+            # start; update moov and trak declared sizes.
+            content_size = get_size(fileobj) - trak._dataoffset
+            padding_size = -len(meta_payload)
+            info = PaddingInfo(padding_size, content_size)
+            new_padding = min(0xFFFFFFFF, info._get_padding(padding_func))
+            free = Atom.render(b"free", b"\x00" * new_padding)
+            meta = Atom.render(b"meta", meta_payload + free)
+            new_udta = Atom.render(b"udta", meta)
+            offset = trak._dataoffset
+            insert_bytes(fileobj, len(new_udta), offset)
+            fileobj.seek(offset)
+            fileobj.write(new_udta)
+            self.__update_parents(fileobj, [atoms[b"moov"], trak],
+                                  len(new_udta))
+            self.__update_offsets(fileobj, atoms, len(new_udta), offset)
+            return
+
+        # udta exists: create meta(ilst) inside it unless meta exists.
+        try:
+            meta = udta[(b"meta",)]
+        except KeyError:
+            content_size = get_size(fileobj) - udta._dataoffset
+            padding_size = -len(meta_payload)
+            info = PaddingInfo(padding_size, content_size)
+            new_padding = min(0xFFFFFFFF, info._get_padding(padding_func))
+            free = Atom.render(b"free", b"\x00" * new_padding)
+            new_meta = Atom.render(b"meta", meta_payload + free)
+            offset = udta._dataoffset
+            insert_bytes(fileobj, len(new_meta), offset)
+            fileobj.seek(offset)
+            fileobj.write(new_meta)
+            self.__update_parents(
+                fileobj, [atoms[b"moov"], trak, udta], len(new_meta))
+            self.__update_offsets(fileobj, atoms, len(new_meta), offset)
+            return
+
+        # meta exists but ilst does not: insert the ilst (plus a small
+        # padding free) right after the meta FullBox header.
+        padding_overhead = len(Atom.render(b"free", b""))
+        offset = meta._dataoffset + 4
+        content_size = get_size(fileobj) - (offset + meta.datalength - 4)
+        padding_size = meta.length - 16 - (len(ilst_data) + padding_overhead)
+        info = PaddingInfo(padding_size, content_size)
+        new_padding = min(0xFFFFFFFF, info._get_padding(padding_func))
+        payload = ilst_data + Atom.render(b"free", b"\x00" * new_padding)
+        resize_bytes(fileobj, 0, len(payload), offset)
+        fileobj.seek(offset)
+        fileobj.write(payload)
+        delta = len(payload)
+        self.__update_parents(
+            fileobj, [atoms[b"moov"], trak, udta, meta], delta)
+        self.__update_offsets(fileobj, atoms, delta, offset)
 
     def __save_new(self, fileobj, atoms, ilst_data, padding_func):
         hdlr = Atom.render(b"hdlr", b"\x00" * 8 + b"mdirappl" + b"\x00" * 9)
@@ -894,6 +1112,118 @@ class MP4Tags(DictProxy, Tags):
         return u"\n".join(values)
 
 
+class MP4Track(object):
+    """A single track (``trak`` atom) of an MP4 file.
+
+    Tracks in a multi-track file can carry their own
+    ``moov/trak/udta/meta/ilst`` metadata lists, including descriptions
+    that share the same four-character key (for example ``desc``).
+
+    Identity is stable across reads and rewrites: :attr:`track_id` is
+    the identifier stored in the track header (``tkhd``), falling back
+    to the zero-based ordinal of the ``trak`` box among ``moov``'s
+    tracks. Saving :attr:`tags` only rewrites that track's own list;
+    the global pre-write boundary check still verifies every sibling
+    track first.
+
+    Attributes:
+        index (int): zero-based ordinal of the trak box
+        track_id (int | None): tkhd track identifier, if readable
+        identity (int): track_id when known, otherwise index
+        tags (`MP4Tags` | None): this track's metadata list
+        tags_error (`Exception` | None): parse error for the list
+        filename (str | None): backing filename when opened by path
+    """
+
+    def __init__(self, atoms, trak, index, fileobj, tags_cls,
+                 filename=None):
+        self._trak = trak
+        self._tags_cls = tags_cls
+        self.index = index
+        self.filename = filename
+        self.track_id = _read_trak_track_id(trak, fileobj)
+        self.identity = self.track_id \
+            if self.track_id is not None else index
+        self.path = _track_ilst_spec(index=index,
+                                     track_id=self.track_id)
+        self.tags = None
+        self.tags_error = None
+
+        try:
+            _resolve_path(atoms, self.path, fileobj)
+        except KeyError:
+            # This track has no private udta/meta/ilst list yet.
+            return
+
+        try:
+            tags = tags_cls(path=self.path)
+            tags.load(atoms, fileobj)
+        except Exception as err:
+            # Keep the track enumerable and the other tracks readable;
+            # a save attempt still runs the global boundary verification
+            # and fails loudly for an unverifiable layout.
+            self.tags_error = err
+            return
+        self.tags = tags
+
+    @property
+    def name(self):
+        """Stable terminal-facing identity, e.g. ``track-2``."""
+        return "track-%s" % self.identity
+
+    def ensure_tags(self):
+        """Return this track's `MP4Tags`, creating an empty list if needed.
+
+        The new list is only persisted when :meth:`save` is called.
+        """
+        if self.tags is None:
+            self.tags = self._tags_cls(path=self.path)
+            self.tags_error = None
+        return self.tags
+
+    def update(self, key, value, padding=None):
+        """Set one metadata item on this track and save the file."""
+        self.ensure_tags()[key] = value
+        return self.save(padding=padding)
+
+    def save(self, padding=None):
+        """Save this track's metadata list to the backing filename.
+
+        Raises `MP4BoundaryError` (a `mutagen.MutagenError`) when the
+        layout contains an unverifiable neighbouring boundary; in that
+        case no byte of the original file is modified.
+        """
+        if self.tags is None:
+            raise error("track %s has no writable metadata list" % self.name)
+        if not self.filename:
+            raise error(
+                "saving a track requires opening the file by filename")
+        return self.tags.save(self.filename, padding=padding)
+
+    def pprint(self):
+        if self.tags is None:
+            return u""
+        return self.tags.pprint()
+
+    def __repr__(self):
+        return "<MP4Track name=%r index=%r track_id=%r tags=%s>" % (
+            self.name, self.index, self.track_id, self.tags is not None)
+
+
+def _load_tracks(atoms, fileobj, tags_cls, filename=None):
+    """Build the stable :class:`MP4Track` list for a parsed ``moov``."""
+    try:
+        moov = atoms[b"moov"]
+    except KeyError:
+        return []
+
+    tracks = []
+    for index, trak in enumerate(moov.findall(b"trak")):
+        tracks.append(MP4Track(
+            atoms, trak, index, fileobj, tags_cls, filename))
+    return tracks
+
+
 class Chapter(object):
     """Chapter()
 
@@ -1179,7 +1509,15 @@ class MP4(FileType):
     An MPEG-4 audio file, probably containing AAC.
 
     If more than one track is present in the file, the first is used.
-    Only audio ('soun') tracks will be read.
+    Only audio ('soun') tracks will be read for :attr:`info`.
+
+    Movie-level iTunes metadata is available as :attr:`tags`
+    (``moov/udta/meta/ilst``). Track-private metadata lists in
+    ``moov/trak/udta/meta/ilst`` are exposed through :attr:`tracks`,
+    each with a stable :class:`MP4Track.identity` and its own
+    :class:`MP4Tags`; saving a track's tags rewrites only that track's
+    list after verifying the whole atom layout, including adjacent
+    tracks.
 
     Arguments:
         filething (filething)
@@ -1187,12 +1525,33 @@ class MP4(FileType):
     Attributes:
         info (`MP4Info`)
         tags (`MP4Tags`)
+        tracks (list of `MP4Track`)
     """
 
     MP4Tags = MP4Tags
     MP4Chapters = MP4Chapters
+    MP4Track = MP4Track
 
     _mimes = ["audio/mp4", "audio/x-m4a", "audio/mpeg4", "audio/aac"]
+
+    _tracks_cache = None
+
+    @property
+    def tracks(self):
+        """Stable :class:`MP4Track` list for this file.
+
+        Built lazily on first access so movie-level tag operations do
+        not pay for track enumeration. For filename-backed files the
+        atom tree is re-parsed from disk; file-like inputs were built
+        eagerly during :meth:`load`.
+        """
+        if self._tracks_cache is None:
+            filename = self.filename
+            with open(filename, "rb") as handle:
+                atoms = Atoms(handle)
+                self._tracks_cache = _load_tracks(
+                    atoms, handle, self.MP4Tags, filename)
+        return self._tracks_cache
 
     @loadfile()
     def load(self, filething):
@@ -1233,6 +1592,51 @@ class MP4(FileType):
             except Exception as err:
                 reraise(MP4MetadataError, err, sys.exc_info()[2])
 
+        # Filename-backed files enumerate tracks lazily (see the
+        # ``tracks`` property); file-like inputs are built now while the
+        # stream is still available.
+        if self.filename and os.path.isfile(self.filename):
+            self._tracks_cache = None
+        else:
+            self._tracks_cache = _load_tracks(
+                atoms, fileobj, self.MP4Tags, self.filename)
+
+    def track_by_id(self, track_id):
+        """Return the `MP4Track` whose tkhd track id equals ``track_id``."""
+        for track in self.tracks:
+            if track.track_id == track_id:
+                return track
+        raise KeyError("no MP4 track with track_id=%r" % (track_id,))
+
+    def get_track(self, identity):
+        """Select a track by tkhd track id or zero-based ordinal.
+
+        Integer identities first match a tkhd track id, then fall back
+        to the ordinal among ``moov`` tracks.
+        """
+        if isinstance(identity, int):
+            for track in self.tracks:
+                if track.track_id == identity:
+                    return track
+            if 0 <= identity < len(self.tracks):
+                return self.tracks[identity]
+        for track in self.tracks:
+            if track.identity == identity:
+                return track
+        raise KeyError("no MP4 track matching %r" % (identity,))
+
+    def update_track(self, identity, key, value, padding=None):
+        """Update one metadata item of the track identified by ``identity``.
+
+        ``identity`` is the tkhd track id or the zero-based track
+        ordinal. Only that track's ``udta/meta/ilst`` list is rewritten;
+        the full atom layout (including adjacent tracks) is verified
+        before writing. Returns the updated `MP4Track`.
+        """
+        track = self.get_track(identity)
+        track.update(key, value, padding=padding)
+        return track
+
     @property
     def _padding(self):
         if self.tags is None:
@@ -1264,6 +1668,19 @@ class MP4(FileType):
             pass
         else:
             stream += "\n" + chapters
+
+        for track in getattr(self, "tracks", ()):
+            if track.tags is None:
+                continue
+            try:
+                track_text = track.tags.pprint()
+            except Exception:
+                continue
+            if track_text:
+                heading = "Track %d" % track.index
+                if track.track_id is not None:
+                    heading += " (track_id=%d)" % track.track_id
+                stream += "\n%s\n%s" % (heading, track_text)
 
         return stream
 

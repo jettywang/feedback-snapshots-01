@@ -20,6 +20,34 @@ class AtomError(Exception):
     pass
 
 
+class AtomBoundaryError(AtomError):
+    """An atom declares a range that cannot be verified against the file.
+
+    Raised by :func:`verify_bounds` when an atom's declared end lies
+    beyond the available file bytes (for example a truncated track or
+    media atom). Such a layout must not be rewritten locally, because
+    seek/resize operations could frame a neighbouring track's bytes as
+    part of the atom being edited.
+
+    Attributes:
+        path -- human readable atom path from the root, e.g.
+            ``moov/trak[1]/udta/meta/ilst``
+        offset -- atom start offset in the file
+        length -- declared atom length (including the header)
+        declared_end -- ``offset + length``
+        file_size -- actual number of bytes available
+    """
+
+    def __init__(self, message, path=b"", offset=0, length=0,
+                 file_size=0):
+        super(AtomBoundaryError, self).__init__(message)
+        self.path = path
+        self.offset = offset
+        self.length = length
+        self.declared_end = offset + length
+        self.file_size = file_size
+
+
 class Atom(object):
     """An individual atom.
 
@@ -78,6 +106,11 @@ class Atom(object):
     @property
     def datalength(self):
         return self.length - (self._dataoffset - self.offset)
+
+    @property
+    def declared_end(self):
+        """Offset one past the atom's declared extent."""
+        return self.offset + self.length
 
     def read(self, fileobj):
         """Return if all data could be read and the atom payload"""
@@ -189,3 +222,101 @@ class Atoms(object):
 
     def __repr__(self):
         return "\n".join([repr(child) for child in self.atoms])
+
+
+def _format_path(parts):
+    # parts is a list of (name, same_name_index, same_name_count).
+    segments = []
+    for name, index, count in parts:
+        text = name.decode("latin-1", "replace")
+        if count > 1:
+            text += "[%d]" % index
+        segments.append(text)
+    return "/".join(segments)
+
+
+def _verify_atom_tree(roots, file_size):
+    """Check declared ranges of the given root atoms and descendants."""
+
+    def check(atom, parts):
+        if atom.declared_end > file_size:
+            path = _format_path(parts)
+            raise AtomBoundaryError(
+                "atom %r at %d declares %d bytes ending at %d but the "
+                "file only has %d bytes; neighbour boundary is not "
+                "verifiable (path %s)" % (
+                    atom.name, atom.offset, atom.length,
+                    atom.declared_end, file_size, path),
+                path=path.encode("latin-1", "replace"),
+                offset=atom.offset, length=atom.length,
+                file_size=file_size)
+        if atom.children is not None:
+            counts = {}
+            for child in atom.children:
+                counts[child.name] = counts.get(child.name, 0) + 1
+            seen = {}
+            for child in atom.children:
+                index = seen.get(child.name, 0)
+                seen[child.name] = index + 1
+                check(child, parts + [(child.name, index,
+                                       counts[child.name])])
+
+    root_counts = {}
+    for atom in roots:
+        root_counts[atom.name] = root_counts.get(atom.name, 0) + 1
+    seen = {}
+    for atom in roots:
+        index = seen.get(atom.name, 0)
+        seen[atom.name] = index + 1
+        check(atom, [(atom.name, index, root_counts[atom.name])])
+
+
+def verify_bounds(atoms, file_size):
+    """Verify that every parsed top-level atom and descendant fits.
+
+    The parser trusts the length fields while walking the tree and can
+    therefore leave an atom whose declared end is beyond EOF (a
+    truncated track or media box) in the tree. This strict whole-file
+    check is useful for callers that need the complete layout to be
+    trustworthy. Tag saves use :func:`verify_rewrite_bounds` instead,
+    which only covers the structural boxes the rewrite touches.
+
+    Args:
+        atoms (`Atoms`): the parsed root atoms
+        file_size (int): actual size of the backing file/stream
+
+    Raises:
+        AtomBoundaryError: on the first atom whose declared end exceeds
+            ``file_size``
+    """
+    _verify_atom_tree(atoms.atoms, file_size)
+
+
+#: Top-level containers whose trees a metadata rewrite resolves, resizes
+#: or updates offset tables inside.
+_REWRITE_CONTAINERS = (b"moov", b"moof")
+
+
+def verify_rewrite_bounds(atoms, file_size):
+    """Verify the structural ranges a tag rewrite depends on.
+
+    A metadata edit lives inside ``moov``: parent sizes along the ilst
+    chain are updated and every ``stco``/``co64``/``tfhd`` offset table
+    (in all tracks, including adjacent ones) is rewritten. The check
+    therefore verifies the complete ``moov`` tree and any ``moof``
+    tree against the available bytes, so a truncated neighbouring
+    track metadata/structure box aborts the write.
+
+    Opaque top-level media boxes such as a trailing ``mdat`` are not
+    part of this structural tree: a short media payload is preserved
+    byte-for-byte by the tail move and does not make a metadata-only
+    rewrite unsafe, matching Mutagen's historical tolerance of partial
+    media files.
+
+    Raises:
+        AtomBoundaryError: on the first unverifiable atom range.
+    """
+    roots = [atom for atom in atoms.atoms
+             if atom.name in _REWRITE_CONTAINERS]
+    if roots:
+        _verify_atom_tree(roots, file_size)
