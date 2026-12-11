@@ -1,5 +1,23 @@
 # News
 
+## Unreleased
+
+### Fixes
+
+  * DRb: Load limits are now resolved from each `DRbServer` instance's
+    live configuration instead of being captured as a scalar in
+    `DRbMessage` at connection setup, and the TCP server shares the
+    caller's configuration hash with its listener and accepted sessions.
+    This makes a runtime adjustment scoped to one server via the new
+    `DRbServer#load_limit` / `DRbServer#load_limit=` accessors (or
+    `DRbServer#config[:load_limit]=`) take effect on its existing
+    connections without affecting other `DRbServer` instances in the
+    same process, such as a second service on another port.  The
+    class-wide `DRbServer.default_load_limit` remains a default for
+    servers created afterwards and never changes a running server.  A
+    packet whose length header was accepted under the previous limit is
+    still read to completion when the limit is tightened.
+
 ## 2.3.0 - 2026-12-08
 
 ### Improvements

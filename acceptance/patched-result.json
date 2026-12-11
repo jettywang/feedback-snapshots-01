@@ -1,0 +1,266 @@
+{
+  "question": "R096-drb-load-limit-scoping",
+  "lib_dir": "/work/lib",
+  "ruby": "3.3.14",
+  "drb_version": "2.3.0",
+  "concurrency": 16,
+  "total_checks": 21,
+  "passed_checks": 21,
+  "failed_checks": [],
+  "call_records": 101,
+  "counts": {
+    "ops_success": 35,
+    "report_small_success": 34,
+    "report_overlimit_failure": 32
+  },
+  "rss": {
+    "ready_kb": 12236,
+    "final_kb": 15836,
+    "hwm_kb": 18756
+  },
+  "fatal": null,
+  "checks": [
+    {
+      "name": "server_pid_reported",
+      "passed": true,
+      "detail": {
+        "server_pid": 8,
+        "event_pid": 8
+      }
+    },
+    {
+      "name": "two_distinct_ports",
+      "passed": true,
+      "detail": {
+        "report_port": 38815,
+        "ops_port": 38797
+      }
+    },
+    {
+      "name": "initial_limits_per_instance",
+      "passed": true,
+      "detail": {
+        "report_limit": 16777216,
+        "ops_limit": 4194304,
+        "class_default": 4294967295
+      }
+    },
+    {
+      "name": "instance_scoped_accessor_present",
+      "passed": true,
+      "detail": {
+        "accessor_available": true
+      }
+    },
+    {
+      "name": "baseline_report_identity",
+      "passed": true,
+      "detail": {
+        "service": "report",
+        "port": 38815,
+        "pid": 8
+      }
+    },
+    {
+      "name": "baseline_ops_identity",
+      "passed": true,
+      "detail": {
+        "service": "ops",
+        "port": 38797,
+        "pid": 8
+      }
+    },
+    {
+      "name": "big_report_admitted_before_adjustment",
+      "passed": true,
+      "detail": {
+        "bytes": 2097152,
+        "pid": 8
+      }
+    },
+    {
+      "name": "global_default_does_not_move_live_instances",
+      "passed": true,
+      "detail": {
+        "event": "global-applied",
+        "pid": 8,
+        "class_default": 64,
+        "report_limit": 16777216,
+        "ops_limit": 4194304
+      }
+    },
+    {
+      "name": "other_port_survives_global_default_change",
+      "passed": true,
+      "detail": {
+        "peer": -1,
+        "route": "ops",
+        "port": 38797,
+        "kind": "global-probe",
+        "call": "echo_bytes",
+        "arg_bytes": 64,
+        "ok": true,
+        "ms": 0.372,
+        "identity": {
+          "service": "ops",
+          "port": 38797,
+          "pid": 8
+        },
+        "seq": 2
+      }
+    },
+    {
+      "name": "target_limit_scoped_to_report_instance",
+      "passed": true,
+      "detail": {
+        "event": "target-adjusted",
+        "pid": 8,
+        "target": "report",
+        "limit": 2048,
+        "accessor_available": true,
+        "report_limit": 2048,
+        "ops_limit": 4194304
+      }
+    },
+    {
+      "name": "pre_admission_big_report_completes_full",
+      "passed": true,
+      "detail": {
+        "ok": true,
+        "error": null,
+        "bytes": 2097152,
+        "checksum": 138412032,
+        "expected_checksum": 138412032
+      }
+    },
+    {
+      "name": "old_segmented_stream_completes_across_tightening",
+      "passed": true,
+      "detail": {
+        "error": null,
+        "succ": true,
+        "reply": {
+          "bytes": 1048576,
+          "checksum": 87031808
+        }
+      }
+    },
+    {
+      "name": "six_calls_per_peer_16_peers",
+      "passed": true,
+      "detail": {
+        "records": 96,
+        "phase_ms": 74.3
+      }
+    },
+    {
+      "name": "all_other_route_small_calls_have_results",
+      "passed": true,
+      "detail": {
+        "count": 32,
+        "failed": []
+      }
+    },
+    {
+      "name": "target_small_calls_still_succeed_under_scoped_limit",
+      "passed": true,
+      "detail": {
+        "count": 32,
+        "failed": []
+      }
+    },
+    {
+      "name": "overlimit_items_fail_explicitly",
+      "passed": true,
+      "detail": {
+        "count": 32,
+        "samples": [
+          [
+            "DRb::DRbConnError",
+            "too large packet 8204"
+          ],
+          [
+            "DRb::DRbConnError",
+            "too large packet 8204"
+          ],
+          [
+            "DRb::DRbConnError",
+            "too large packet 8204"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "identity_log_covers_every_concurrent_call",
+      "passed": true,
+      "detail": {
+        "peers": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      }
+    },
+    {
+      "name": "both_services_alive_same_pid_after_workload",
+      "passed": true,
+      "detail": {
+        "ops": {
+          "service": "ops",
+          "port": 38797,
+          "pid": 8
+        },
+        "report": {
+          "service": "report",
+          "port": 38815,
+          "pid": 8
+        },
+        "pid_alive": true
+      }
+    },
+    {
+      "name": "rss_growth_within_20mib",
+      "passed": true,
+      "detail": {
+        "rss_ready_kb": 12236,
+        "rss_warm_kb": 12332,
+        "rss_heavy_kb": 18588,
+        "rss_final_kb": 15836,
+        "rss_hwm_final_kb": 18756,
+        "delta_bytes": 3686400,
+        "budget_bytes": 20971520
+      }
+    },
+    {
+      "name": "pid_unchanged_for_entire_session",
+      "passed": true,
+      "detail": {
+        "event_pids": [
+          8
+        ],
+        "spawn_pid": 8
+      }
+    },
+    {
+      "name": "server_process_exited_cleanly",
+      "passed": true,
+      "detail": {
+        "exitstatus": 0,
+        "shutting_pid": 8
+      }
+    }
+  ]
+}

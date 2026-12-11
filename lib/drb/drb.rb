@@ -577,8 +577,26 @@ module DRb
   # normal use.
   class DRbMessage
     def initialize(config) # :nodoc:
+      @config = config
       @load_limit = config[:load_limit]
       @argc_limit = config[:argc_limit]
+    end
+
+    # The maximum packet size enforced for the current message.
+    #
+    # The limit is resolved from the live per-server configuration rather
+    # than cached at connection setup, so a runtime adjustment scoped to a
+    # single DRbServer is also observed by connections that were already
+    # accepted.  Each server owns its configuration hash and therefore its
+    # own scope; changing the process-wide default never reaches another
+    # server's messages.
+    def load_limit
+      @config ? @config[:load_limit] : @load_limit
+    end
+
+    # The maximum argument count enforced for the current request.
+    def argc_limit
+      @config ? @config[:argc_limit] : @argc_limit
     end
 
     def dump(obj, error=false)  # :nodoc:
@@ -607,7 +625,7 @@ module DRb
       raise(DRbConnError, 'connection closed') if sz.nil?
       raise(DRbConnError, 'premature header') if sz.size < 4
       sz = sz.unpack('N')[0]
-      raise(DRbConnError, "too large packet #{sz}") if @load_limit < sz
+      raise(DRbConnError, "too large packet #{sz}") if load_limit < sz
       begin
         str = soc.read(sz)
       rescue
@@ -643,7 +661,7 @@ module DRb
       ro = DRb.to_obj(ref)
       msg = load(stream)
       argc = load(stream)
-      raise(DRbConnError, "too many arguments") if @argc_limit < argc
+      raise(DRbConnError, "too many arguments") if argc_limit < argc
       argv = Array.new(argc, nil)
       argc.times do |n|
         argv[n] = load(stream)
@@ -898,7 +916,13 @@ module DRb
     def self.open_server(uri, config)
       uri = 'druby://:0' unless uri
       host, port, _ = parse_uri(uri)
-      config = {:tcp_original_host => host}.update(config)
+      # Keep the caller's configuration hash as the single live config
+      # shared by the listener, accepted sessions and their DRbMessage
+      # instances.  A runtime change made through the owning DRbServer
+      # (for example DRbServer#load_limit=) must be visible to the
+      # connections this socket accepts, while each server keeps its own
+      # hash and therefore its own limit scope.
+      config[:tcp_original_host] = host unless config.key?(:tcp_original_host)
       if host.size == 0
         host = getservername
         soc = open_server_inaddr_any(host, port)
@@ -1386,7 +1410,11 @@ module DRb
 
     # Set the default value for the :load_limit option.
     #
-    # See #new().  The initial default value is 25 MB.
+    # See #new().  The initial default value is 0xffffffff.  This is a
+    # class-wide default for servers created after the call; it does not
+    # change the limit of DRbServer instances that are already running.
+    # To adjust one live server without polluting other servers in the
+    # same process, use DRbServer#load_limit=.
     def self.default_load_limit(sz)
       @@load_limit = sz
     end
@@ -1452,15 +1480,24 @@ module DRb
     #             by default.
     # :tcp_acl :: the access control list for this server.  See
     #             the ACL class from the main dRuby distribution.
-    # :load_limit :: the maximum message size in bytes accepted by
-    #                the server.  Defaults to 25 MB (26214400).
+    # :load_limit :: the maximum size in bytes of each length-prefixed
+    #                marshal packet accepted by the server.  Each server
+    #                keeps its own value, so several DRbServer instances in
+    #                one process (for example services on different ports)
+    #                do not share a limit.  The limit of a running server
+    #                can be changed in place with #load_limit=.  The
+    #                class-wide default is 0xffffffff and applies only to
+    #                servers created afterwards.
     # :argc_limit :: the maximum number of arguments to a remote
     #                method accepted by the server.  Defaults to
     #                256.
     # The default values of these options can be modified on
     # a class-wide basis by the class methods #default_argc_limit,
     # #default_load_limit, #default_acl, #default_id_conv,
-    # and #verbose=
+    # and #verbose=.  Changing a class-wide default never alters the
+    # configuration of servers that are already running; use the
+    # per-instance accessors (such as #load_limit=) to adjust one live
+    # entry point without affecting the other servers in the process.
     #
     # If +config_or_acl+ is not a hash, but is not nil, it is
     # assumed to be the access control list for this server.
@@ -1523,6 +1560,30 @@ module DRb
     #
     # In verbose mode, failed calls are logged to stdout.
     def verbose; @config[:verbose]; end
+
+    # Get the maximum message size in bytes accepted by this server.
+    #
+    # This is the per-server value from the +:load_limit+ configuration
+    # option.  It is independent of the class-wide default
+    # DRbServer.default_load_limit, which only seeds servers created later.
+    def load_limit
+      @config[:load_limit]
+    end
+
+    # Adjust the maximum request message size accepted by THIS server
+    # while it keeps running, without restarting it or changing its URI.
+    #
+    # The new limit is scoped to this DRbServer instance: other DRbServer
+    # objects in the same Ruby process (for example a second service on
+    # another port) keep enforcing their own +:load_limit+.  It takes
+    # effect for subsequently read packets on both new and already
+    # accepted connections.  A large packet whose length header was
+    # accepted under the previous limit is still read completely; the
+    # limit is checked once per length-prefixed packet before its body is
+    # read.
+    def load_limit=(size)
+      @config[:load_limit] = size
+    end
 
     # Is this server alive?
     def alive?

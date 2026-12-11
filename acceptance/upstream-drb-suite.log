@@ -1,0 +1,8 @@
+Loaded suite test/drb/test_drb
+Started
+Finished in 4.738849248 seconds.
+-------------------------------------------------------------------------------
+58 tests, 305 assertions, 0 failures, 0 errors, 0 pendings, 0 omissions, 0 notifications
+100% passed
+-------------------------------------------------------------------------------
+12.24 tests/s, 64.36 assertions/s

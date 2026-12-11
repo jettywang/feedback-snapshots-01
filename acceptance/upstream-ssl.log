@@ -1,0 +1,8 @@
+Loaded suite test/drb/test_drbssl
+Started
+Finished in 5.963658506 seconds.
+-------------------------------------------------------------------------------
+26 tests, 63 assertions, 0 failures, 0 errors, 0 pendings, 0 omissions, 0 notifications
+100% passed
+-------------------------------------------------------------------------------
+4.36 tests/s, 10.56 assertions/s
