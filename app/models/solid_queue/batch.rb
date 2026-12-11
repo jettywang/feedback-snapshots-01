@@ -11,10 +11,12 @@ module SolidQueue
     end
 
     include Callbacks, Status
+    include Receipt
     include Clearable, Sweepable
 
     has_many :jobs
     has_many :batch_executions, dependent: :destroy
+    has_many :batch_members, dependent: :destroy
 
     store :metadata, coder: JSON
 
@@ -34,11 +36,26 @@ module SolidQueue
         @migrated ||= table_exists? && BatchExecution.table_exists? && Job.column_names.include?("batch_id")
       end
 
-      def enqueue(description: nil, on_success: nil, on_failure: nil, on_finish: nil, metadata: nil, **extra_metadata, &block)
+      def enqueue(description: nil, on_success: nil, on_failure: nil, on_finish: nil, metadata: nil, batch_key: nil, **extra_metadata, &block)
         raise PendingMigrations unless migrated?
 
+        # A stable business credential lets a retried admission or a post-reload
+        # refill find the *same* batch row in this database instead of creating a
+        # second local batch whose integer id collides with another batch.
+        if batch_key.present? && (existing = find_by(batch_key: batch_key))
+          existing.enqueue(&block)
+          return existing
+        end
+
         new.tap do |batch|
-          batch.assign_attributes(description:, on_success:, on_failure:, on_finish:, metadata: (metadata || {}).merge(extra_metadata))
+          attributes = {
+            description: description, on_success: on_success, on_failure: on_failure,
+            on_finish: on_finish, metadata: (metadata || {}).merge(extra_metadata)
+          }
+          # The business credential column ships with the member-reconciliation
+          # migration; keep enqueue working on the original batches-only schema.
+          attributes[:batch_key] = batch_key if batch_key.present? && batch.column_names.include?("batch_key")
+          batch.assign_attributes(attributes)
           batch.enqueue(&block)
         end
       end
@@ -117,6 +134,13 @@ module SolidQueue
         # inserting their executions. MySQL doesn't need this: it reads DML
         # subqueries from the latest committed data, so its CAS can't win wrongly.
         raise ActiveRecord::Rollback if batch_executions.exists?
+
+        # A declared manifest member that was rejected (for example by a target
+        # constraint failure) has no job and therefore no tracking row. Without
+        # this check the batch would finalize on the accepted members alone and
+        # its receipt would claim a full set. Keep the batch open until the
+        # original business credential is refilled.
+        raise ActiveRecord::Rollback unless manifest_complete?
 
         SolidQueue.instrument(:finish_batch, batch_id: id) do |payload|
           failed_jobs = jobs.failed.count

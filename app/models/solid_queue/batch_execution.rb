@@ -18,6 +18,7 @@ module SolidQueue
           # the batch row, then incrementing can deadlock concurrent MySQL adders.
           if attempt_to_update_total_jobs(batch_id, jobs_in_batch)
             super jobs_in_batch
+            link_batch_members(jobs_in_batch)
           else
             raise Batch::AlreadyFinished, "Can't add jobs into an already finished batch"
           end
@@ -25,6 +26,16 @@ module SolidQueue
       end
 
       private
+
+        def link_batch_members(jobs)
+          return unless Batch.respond_to?(:members_migrated?) && Batch.members_migrated?
+
+          jobs.each { |job| BatchMember.link_for_job(job) }
+        rescue ActiveRecord::ActiveRecordError => error
+          # Member linkage is reporting bookkeeping; never block enqueue on it.
+          SolidQueue.instrument(:batch_progress_error, error: error)
+        end
+
         def attempt_to_update_total_jobs(batch_id, jobs)
           new_jobs_count = count_new_jobs_among(jobs)
           updated = SolidQueue::Batch.where(id: batch_id).unfinished.update_all([ "total_jobs = total_jobs + ?", new_jobs_count ])

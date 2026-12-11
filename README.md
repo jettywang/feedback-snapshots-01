@@ -777,6 +777,42 @@ Batches track `total_jobs`, `completed_jobs`, `failed_jobs` and `pending_jobs`, 
 - Jobs discarded via `discard_on`, concurrency's `on_conflict: :discard`, or manual discarding count as completed, not failed.
 - Manually retrying a failed job (via `SolidQueue::FailedExecution#retry`) doesn't re-add it to its batch: if the batch already finished as failed, a successful manual retry won't change the batch's status.
 
+### Batch member reconciliation
+
+Counters answer how many attempts are outstanding, but they cannot prove that the *expected set* of business members is present. This matters when the same business batch is written to two independent databases whose local integer ids and per-batch member numbers restart: another batch's same-numbered member can otherwise be mistaken for the missing one, and equal aggregate counts do not prove the member sets match or that the receipt is timely.
+
+For batches that carry a business credential, give the batch a stable `batch_key` and declare its expected members with a stable `member_key` per member (usually the job's `active_job_id`):
+
+```ruby
+batch = SolidQueue::Batch.create!(batch_key: "order-42", on_success: OrderBatchReceiptJob)
+batch.declare_members([
+  { key: "order-42:item-1", no: 1 },
+  { key: "order-42:item-2", no: 2 }
+])
+
+batch.enqueue do
+  item_job = OrderItemJob.new("item-2")
+  item_job.job_id = "order-42:item-2" # the same business credential held in the manifest
+  item_job.enqueue
+end
+```
+
+The manifest is scoped to the batch: `member_key` (and the optional `member_no`) is unique within a batch, while the same number in another batch, or the same business batch in another database with its own local sequence, remains a distinct member.
+
+A batch with a manifest only finishes—and fires its success/finish callbacks—once every declared member has a job and all tracking rows have drained. If the target rejects one member with a constraint failure, the batch stays open and `batch.receipt` reports the exact gap instead of a false full receipt:
+
+```ruby
+batch.receipt
+# => { status: "enqueued", expected_member_count: 2,
+#      missing_member_keys: ["order-42:item-2"], receipt_complete: false,
+#      members: [{ member_key: "order-42:item-1", state: "completed" },
+#                { member_key: "order-42:item-2", state: "missing" }] }
+```
+
+After recovery, refill the *same* batch with the same business credential. The batch stays unfinished until the manifest is complete, so the original row can be topped up; `SolidQueue::Batch.enqueue(batch_key: "order-42")` reuses an existing batch row with that credential instead of creating a colliding local batch. `batch.member_digest` returns a deterministic `[member_key, state]` list and `SolidQueue::Batch.member_digest_for("order-42")` produces it for one business batch in the current database, which lets you compare member summaries and final receipts across the old and new databases one business batch at a time.
+
+Batches without a manifest keep the historical counter-only completion behavior. The manifest columns and table are added by the `add_batch_members_to_solid_queue` migration that `bin/rails solid_queue:update` copies alongside the batches migration.
+
 ### Batch maintenance
 
 Batch completion is normally detected as jobs finish, without ever locking the batch row outside a single once-per-batch moment. A few edge cases can't trigger that detection: jobs removed via bulk discards (which delete jobs without callbacks), a process that crashed after enqueueing jobs but before starting its batch, or a completion whose callback enqueueing failed and rolled back.
@@ -807,6 +843,8 @@ If you installed Solid Queue before batches existed, copy the migration that add
 bin/rails solid_queue:update
 bin/rails db:migrate
 ```
+
+The update generator copies every migration template it ships, including `add_batches_to_solid_queue` and the `add_batch_members_to_solid_queue` manifest migration; each statement skips objects that already exist, so the copy is safe to rerun.
 
 Until you do, Solid Queue works exactly as before—jobs enqueue and run without any batch bookkeeping, trying to start a batch raises, and the dispatcher logs a deprecation warning to remind you the migration is pending. It becomes part of the base schema in Solid Queue 2.0.
 

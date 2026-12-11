@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "../../../lib/generators/solid_queue/update/templates/db/add_batches_to_solid_queue"
+require_relative "../../../lib/generators/solid_queue/update/templates/db/add_batch_members_to_solid_queue"
 
 class BatchPendingMigrationsTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
@@ -57,12 +58,30 @@ class BatchPendingMigrationsTest < ActiveSupport::TestCase
     def migrate(direction)
       ActiveRecord::Migration.suppress_messages do
         SolidQueue::Record.connection_pool.with_connection do |connection|
-          AddBatchesToSolidQueue.new.exec_migration(connection, direction)
+          if direction == :down
+            # The member-manifest migration references the batches table, so its
+            # objects must go first for the original batches migration to revert.
+            if connection.table_exists?("solid_queue_batch_members")
+              connection.drop_table("solid_queue_batch_members")
+            end
+            if connection.table_exists?("solid_queue_batches") &&
+               connection.columns("solid_queue_batches").map(&:name).include?("batch_key")
+              index = connection.indexes("solid_queue_batches").find { |item| item.name == "index_solid_queue_batches_on_batch_key" }
+              connection.remove_index("solid_queue_batches", name: index.name) if index
+              connection.remove_column("solid_queue_batches", "batch_key")
+            end
+            AddBatchesToSolidQueue.new.exec_migration(connection, :down)
+          else
+            AddBatchesToSolidQueue.new.exec_migration(connection, :up)
+            AddBatchMembersToSolidQueue.new.exec_migration(connection, :up)
+          end
         end
       end
 
       SolidQueue::Job.reset_column_information
+      SolidQueue::Batch.reset_column_information
       SolidQueue::Batch.instance_variable_set(:@migrated, nil)
+      SolidQueue::Batch.instance_variable_set(:@members_migrated, nil)
 
       # Changing the jobs table's shape invalidates cached prepared statements
       # whose SQL text didn't change (like SELECT "solid_queue_jobs".*), which
