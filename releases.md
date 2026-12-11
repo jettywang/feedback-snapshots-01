@@ -1,5 +1,9 @@
 # Releases
 
+## Unreleased
+
+  - Fixed `Async::Semaphore` hanging or losing wake-ups when the waiting list contains fibers that can no longer be resumed (e.g. dead fibers). `Semaphore#release` and `Semaphore#limit=` now discard such waiting nodes instead of looping on them forever or consuming the available capacity, so remaining waiters are resumed correctly.
+
 ## v2.46.0
 
   - Fixed `Thread#kill` raising a `TypeError` while shutting down a thread with an active `Async::Reactor`.

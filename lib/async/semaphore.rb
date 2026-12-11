@@ -37,12 +37,23 @@ module Async
 			difference = limit - @limit
 			@limit = limit
 			
-			# We can't suspend 
+			# We can't suspend
 			if difference > 0
 				difference.times do
 					break unless node = @waiting.first
 					
-					node.resume
+					if node.resume
+						# If the node is still in the list, the fiber is still
+						# blocking (e.g. the semaphore is over-committed), so
+						# there is no capacity to hand out to later waiters:
+						break if node.head
+					else
+						# The fiber could not be resumed (e.g. it is dead), so we
+						# discard the node and try the next one, without
+						# consuming any of the difference:
+						@waiting.shift
+						redo
+					end
 				end
 			end
 		end
@@ -95,7 +106,16 @@ module Async
 			@count -= 1
 			
 			while (@limit - @count) > 0 and node = @waiting.first
-				node.resume
+				if node.resume
+					# If the node is still in the list, the fiber is still
+					# blocking, so there is no capacity to hand out:
+					break if node.head
+				else
+					# The fiber could not be resumed (e.g. it is dead), so we
+					# discard the node and move on to the next one, otherwise
+					# we would loop forever on a node that can never be woken:
+					@waiting.shift
+				end
 			end
 		end
 		
@@ -106,10 +126,24 @@ module Async
 				@fiber = fiber
 			end
 			
+			# Resume the waiting fiber, if it can be resumed.
+			#
+			# @returns [Boolean] Whether the fiber was resumed.
 			def resume
-				if @fiber.alive?
-					Fiber.scheduler.resume(@fiber)
+				if @fiber.alive? and scheduler = Fiber.scheduler
+					begin
+						scheduler.resume(@fiber)
+					rescue FiberError
+						# The fiber cannot be resumed (e.g. it belongs to a
+						# different thread or a closed scheduler), so we treat
+						# it as if it was dead:
+						return false
+					end
+					
+					return true
 				end
+				
+				return false
 			end
 		end
 		
@@ -119,8 +153,15 @@ module Async
 		def wait
 			return unless blocking?
 			
-			@waiting.stack(FiberNode.new(Fiber.current)) do
+			node = @waiting.append(FiberNode.new(Fiber.current))
+			
+			begin
 				Fiber.scheduler.transfer while blocking?
+			ensure
+				# The node may have already been removed (e.g. discarded by
+				# `release`/`limit=` if the fiber could not be resumed), so we
+				# only remove it if it is still in the list:
+				@waiting.remove?(node)
 			end
 		end
 	end

@@ -198,5 +198,64 @@ describe Async::Semaphore do
 		end
 	end
 	
+	with "dead waiting fibers" do
+		let(:semaphore) {Async::Semaphore.new(1)}
+		
+		# Insert a node with a dead fiber at the head of the waiting list.
+		def insert_dead_node(semaphore)
+			dead = Fiber.new{}
+			dead.resume
+			
+			node_class = semaphore.waiting.first.class
+			semaphore.waiting.prepend(node_class.new(dead))
+		end
+		
+		it "skips dead fibers when releasing" do
+			semaphore.acquire
+			
+			acquired = false
+			task = Async do
+				semaphore.acquire do
+					acquired = true
+				end
+			end
+			
+			# The task is now waiting on the semaphore:
+			expect(semaphore.waiting.size).to be == 1
+			insert_dead_node(semaphore)
+			expect(semaphore.waiting.size).to be == 2
+			
+			# This would previously loop forever on the dead fiber:
+			semaphore.release
+			
+			task.wait
+			
+			expect(acquired).to be == true
+			expect(semaphore.waiting).to be(:empty?)
+		end
+		
+		it "skips dead fibers when increasing the limit" do
+			semaphore.acquire
+			
+			acquired = false
+			task = Async do
+				semaphore.acquire do
+					acquired = true
+				end
+			end
+			
+			expect(semaphore.waiting.size).to be == 1
+			insert_dead_node(semaphore)
+			
+			# The dead fiber must not consume the increased capacity:
+			semaphore.limit = 2
+			
+			task.wait
+			
+			expect(acquired).to be == true
+			expect(semaphore.waiting).to be(:empty?)
+		end
+	end
+	
 	it_behaves_like Async::ChainableAsync
 end
