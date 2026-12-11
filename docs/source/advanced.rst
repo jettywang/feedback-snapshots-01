@@ -398,6 +398,35 @@ The following metrics are exported:
   A *histogram* for the time spent processing messages.
 
 All metrics define labels for ``queue_name`` and ``actor_name``.
+Delayed messages are counted against their canonical queue name (for
+example ``default``), not the delay queue (``default.DQ``) they are
+consumed from, so the in-progress gauge returns to zero once the
+message's eta is reached or the consumer is shut down.
+
+High-cardinality detail
+~~~~~~~~~~~~~~~~~~~~~~~
+
+The metrics above only ever hold one series per queue/actor label pair.
+If you need to attribute a delay-queue backlog to individual business
+ids, enable optional per-message detail::
+
+  from dramatiq.middleware.prometheus import Prometheus
+
+  prometheus = Prometheus(detail_limit=1_000, detail_ttl=15 * 60 * 1_000)
+
+  # At runtime, from any thread:
+  prometheus.enable_detail()
+  ...
+  # Withdrawing the detail drops every tracked id in place.
+  prometheus.disable_detail()
+
+Detail entries are evicted oldest-first once ``detail_limit`` ids are
+tracked or after ``detail_ttl`` milliseconds, and they are never used
+to account for completed work.  A message that is already being
+processed when detail is withdrawn is still counted exactly once when
+it reaches its terminal state, so the completion counters remain
+checked against the work that actually finished.  ``detail_snapshot()``
+returns the current detail and gauge state for diagnostics.
 
 Grafana Dashboard
 ~~~~~~~~~~~~~~~~~

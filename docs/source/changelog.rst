@@ -8,9 +8,32 @@ All notable changes to this project will be documented in this file.
 `Unreleased`_
 -------------
 
+Added
+^^^^^
+
+* The |Prometheus| middleware now supports optional per-message-id
+  detail for the in-memory delay queue, with ``enable_detail()``,
+  ``disable_detail()`` and ``clear_detail()`` for toggling it at
+  runtime.  Detail is bounded by ``detail_limit`` and ``detail_ttl``
+  and is dropped in place when withdrawn; the aggregate metrics keep
+  accounting for work that is still in flight.
+
 Fixed
 ^^^^^
 
+* The |Prometheus| middleware counted delayed messages against their
+  ``.DQ`` queue but decremented the in-progress gauge against the
+  canonical queue, leaving permanently positive and negative series.
+  Both operations now use the canonical queue, and the decrement
+  happens when the message leaves the delay queue (including on
+  consumer shutdown/requeue) rather than when a worker picks it up.
+* The |Prometheus| middleware no longer records skipped messages as
+  completed and no longer decrements an in-progress gauge for a
+  message that never started.
+* The ``dramatiq_delayed_messages_inprogress`` gauge now uses
+  ``livesum`` multiprocess mode, matching
+  ``dramatiq_messages_inprogress``, so values from dead worker
+  processes are removed by ``mark_process_dead``.
 * Treat ``redis.TimeoutError`` like ``redis.ConnectionError`` in the Redis
   broker, so a socket timeout while fetching, acking or nacking is reported
   as a closed connection instead of an unexpected error.

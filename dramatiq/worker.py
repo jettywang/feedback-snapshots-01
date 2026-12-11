@@ -324,7 +324,7 @@ class ConsumerThread(Thread):
 
             except BrokerConnectionError as e:
                 self.logger.critical("Consumer encountered a connection error: %s", e)
-                self.delay_queue = PriorityQueue()
+                self._discard_delay_queue()
 
             except Exception:
                 self.logger.critical("Consumer encountered an unexpected error.", exc_info=True)
@@ -357,9 +357,15 @@ class ConsumerThread(Thread):
             new_message = message.copy(queue_name=queue_name)
             del new_message.options["eta"]
 
-            self.broker.enqueue(new_message)
-            self.post_process_message(message)
-            self.delay_queue.task_done()
+            try:
+                self.broker.enqueue(new_message)
+                self.post_process_message(message)
+            finally:
+                # The message is no longer in the in-memory delay
+                # queue, whether it was re-enqueued successfully or
+                # dropped while the broker was failing.
+                self.broker.emit_after("delay_message", message)
+                self.delay_queue.task_done()
 
     def handle_message(self, message: MessageProxy) -> None:
         """Handle a message received off of the underlying consumer.
@@ -483,10 +489,35 @@ class ConsumerThread(Thread):
         """Close this consumer thread and its underlying connection."""
         try:
             if self.consumer:
-                self.requeue_messages(item.message for item in iter_queue(self.delay_queue))
+                delayed_messages = self._discard_delay_queue()
+                try:
+                    self.requeue_messages(delayed_messages)
+                except BrokerConnectionError:
+                    # This consumer is going away, so the broker will
+                    # redeliver these messages once its lease expires.
+                    pass
                 self.consumer.close()
         except BrokerConnectionError:
             pass
+
+    def _discard_delay_queue(self) -> list[MessageProxy]:
+        """Drain the in-memory delay queue and emit the leave signal.
+
+        Every delayed message that leaves the queue must emit
+        ``after_delay_message`` exactly once so accounting middleware
+        can balance its delayed-message gauge.  This includes messages
+        that are dropped because the consumer is shutting down or its
+        connection failed.
+
+        Returns:
+          The messages so callers may requeue them when the broker
+          connection is still usable.
+        """
+        messages = [item.message for item in iter_queue(self.delay_queue)]
+        self.delay_queue = PriorityQueue()
+        for message in messages:
+            self.broker.emit_after("delay_message", message)
+        return messages
 
 
 class WorkerThread(Thread):

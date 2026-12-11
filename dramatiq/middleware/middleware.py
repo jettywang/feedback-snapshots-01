@@ -98,6 +98,14 @@ class Middleware:
     def before_delay_message(self, broker: Broker, message: MessageProxy) -> None:
         """Called before a message has been delayed in worker memory."""
 
+    def after_delay_message(self, broker: Broker, message: MessageProxy) -> None:
+        """Called after a message has left the in-memory delay queue.
+
+        This is emitted when the message's eta is reached and it is
+        re-enqueued on its canonical queue, and also when it is
+        requeued because the consumer is shutting down.
+        """
+
     def before_process_message(self, broker: Broker, message: MessageProxy) -> None:
         """Called before a message is processed.
 

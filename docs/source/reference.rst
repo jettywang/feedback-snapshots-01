@@ -303,6 +303,15 @@ These are the environment variables that dramatiq reads
    * - ``dramatiq_prom_port``
      - 9191
      - See :ref:`prometheus-metrics`.
+   * - ``dramatiq_prom_detail``
+     - unset
+     - Set to a truthy value to start with per-message-id detail sampling enabled. See :ref:`prometheus-metrics`.
+   * - ``dramatiq_prom_detail_limit``
+     - 1000
+     - The maximum number of message ids tracked by detail sampling.
+   * - ``dramatiq_prom_detail_ttl``
+     - 900000 (15 minutes)
+     - The number of milliseconds a detail entry may stay idle before it is evicted.
    * - ``dramatiq_worker_timeout``
      - 1000
      - The number of milliseconds workers should wake up after if the queue is idle.
