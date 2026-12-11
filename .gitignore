@@ -25,3 +25,4 @@ deploy.docs.sh
 spec/tls/*.pem
 spec/tls/*.pem~
 spec/tls/*.p12
+incident/var/
