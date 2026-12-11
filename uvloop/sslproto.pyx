@@ -980,6 +980,12 @@ cdef class SSLProtocol:
         self._ssl_writing_paused = False
 
         if self._state == WRAPPED:
+            # The low-level transport is writable again.  Pump any app data
+            # that accumulated in the write backlog while writes to the SSL
+            # socket were paused, otherwise an empty outgoing BIO combined
+            # with a non-empty backlog would leave the app paused forever.
+            if self._write_backlog:
+                self._do_write()
             self._process_outgoing()
             self._control_app_writing()
 

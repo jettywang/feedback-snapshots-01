@@ -3383,6 +3383,136 @@ class _TestSSL(tb.SSLTestCase):
 
         self.loop.run_until_complete(test())
 
+    def test_ssl_resume_writing_pumps_backlog(self):
+        # Regression test: when the low-level transport paused while an SSL
+        # record was still buffered in the outgoing BIO, the backlog could be
+        # stranded.  On resume_writing() the BIO was flushed but the write
+        # backlog was never re-pumped through SSL, leaving the application
+        # paused forever while the peer kept reading (memory growth on a slow
+        # reader).  See SSLProtocol.resume_writing().
+        if self.implementation != 'uvloop':
+            raise unittest.SkipTest('uvloop-specific internals')
+
+        sslctx = self._create_server_ssl_context(self.ONLYCERT, self.ONLYKEY)
+        client_sslctx = self._create_client_ssl_context()
+
+        handshook = threading.Event()
+        start_draining = threading.Event()
+        stop = threading.Event()
+        received = {'n': 0}
+        client_error = []
+
+        def client(raw_sock):
+            try:
+                sock = client_sslctx.wrap_socket(
+                    raw_sock, server_hostname=None)
+                handshook.set()
+                # Hold all data in the kernel receive buffer until the server
+                # side has accumulated its write backlog.
+                start_draining.wait(10)
+                sock.settimeout(0.1)
+                while not stop.is_set():
+                    try:
+                        data = sock.recv(65536)
+                    except (socket.timeout, ssl.SSLWantReadError):
+                        continue
+                    except OSError:
+                        break
+                    if not data:
+                        break
+                    received['n'] += len(data)
+                sock.close()
+            except Exception as exc:
+                client_error.append(exc)
+                handshook.set()
+
+        class FlowControlProto(asyncio.Protocol):
+            def __init__(self):
+                self.paused = False
+                self.transport = None
+                self.pauses = 0
+                self.resumes = 0
+
+            def connection_made(self, transport):
+                self.transport = transport
+
+            def pause_writing(self):
+                self.paused = True
+                self.pauses += 1
+
+            def resume_writing(self):
+                self.paused = False
+                self.resumes += 1
+
+            def data_received(self, data):
+                pass
+
+            def connection_lost(self, exc):
+                pass
+
+        async def test():
+            proto = FlowControlProto()
+            srv = await self.loop.create_server(
+                lambda: proto, '127.0.0.1', 0, ssl=sslctx)
+            addr = srv.sockets[0].getsockname()
+
+            thread = threading.Thread(target=client,
+                                      args=(socket.create_connection(addr),))
+            thread.start()
+            try:
+                # Pump the running loop so both sides finish the TLS handshake.
+                for _ in range(300):
+                    if handshook.is_set() and proto.transport is not None:
+                        break
+                    await asyncio.sleep(0.02)
+                self.assertTrue(handshook.is_set())
+                self.assertEqual(client_error, [])
+                self.assertIsNotNone(proto.transport)
+
+                transport = proto.transport
+                transport.set_write_buffer_limits(high=4096, low=1024)
+
+                # Drive the app into the paused state, then accumulate a
+                # sizable backlog without issuing any new real app writes
+                # once it is paused.
+                while not proto.paused:
+                    transport.write(b'x' * 4096)
+                    await asyncio.sleep(0)
+
+                backlog = 16 * 4096
+                for _ in range(16):
+                    transport._test__append_write_backlog(b'q' * 4096)
+                self.assertGreaterEqual(
+                    transport.get_write_buffer_size(), backlog)
+
+                # The peer now drains.  A correct implementation must flush
+                # the whole backlog and resume the application on its own.
+                start_draining.set()
+                deadline = self.loop.time() + 10
+                while self.loop.time() < deadline:
+                    await asyncio.sleep(0.02)
+                    if (not proto.paused and
+                            transport.get_write_buffer_size() == 0):
+                        break
+
+                self.assertFalse(
+                    proto.paused,
+                    'app stayed paused after the low-level transport resumed')
+                self.assertEqual(transport.get_write_buffer_size(), 0)
+                self.assertGreaterEqual(proto.resumes, 1)
+                self.assertGreater(received['n'], backlog)
+
+                transport.close()
+            finally:
+                start_draining.set()
+                stop.set()
+                thread.join(5)
+                srv.close()
+                await srv.wait_closed()
+
+        with self._silence_eof_received_warning():
+            self.loop.run_until_complete(test())
+
 
 class Test_UV_TCPSSL(_TestSSL, tb.UVTestCase):
     pass
