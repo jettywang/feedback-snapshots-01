@@ -70,6 +70,13 @@ async def send_websocket_stream(
             reading data from socket concurrently, as it can lead to data loss
         warn_on_data_discard: If ``True`` and ``listen_for_disconnect=True``, warn if during listening for client
             disconnects, data is received from the socket
+
+    The ``stream`` asynchronous generator is always closed via ``aclose`` before this coroutine returns, whether it
+    was exhausted, the client disconnected, sending failed or the surrounding task was cancelled. The close is run in
+    a shielded cancel scope so an outer cancellation cannot interrupt finalization. Its ``finally`` cleanup therefore
+    runs as part of connection teardown (releasing subscriptions and execution slots and cancelling work owned by the
+    generator generation) instead of being deferred to garbage collection and the event loop's async-generator
+    finalization hook, which would leave work detached from the connection.
     """
     if send_handler is None:
         send_handler = functools.partial(type(socket).send_data, mode=mode)
@@ -82,47 +89,51 @@ async def send_websocket_stream(
         except StopAsyncIteration:
             pass
 
-    if listen_for_disconnect:
-        # wrap 'send_stream' and disconnect listener, so they'll cancel the other once
-        # one of the finishes
-        async def wrapped_stream() -> None:
-            await send_stream()
-            # stream exhausted, we can stop listening for a disconnect
-            tg.cancel_scope.cancel()
-
-        async def disconnect_listener() -> None:
-            try:
-                # run this in a loop - we might receive other data than disconnects.
-                # listen_for_disconnect is explicitly not safe when consuming WS data
-                # in other places, so discarding that data here is fine
-                while True:
-                    await socket.receive_data("text")
-                    if warn_on_data_discard:
-                        warnings.warn(
-                            "received data from websocket while listening for client "
-                            "disconnect in a websocket_stream. listen_for_disconnect "
-                            "is not safe to use when attempting to receive data from "
-                            "the same socket concurrently with a websocket_stream. set "
-                            "listen_for_disconnect=False if you're attempting to "
-                            "receive data from this socket or set "
-                            "warn_on_data_discard=False to disable this warning",
-                            stacklevel=2,
-                            category=LitestarWarning,
-                        )
-
-            except WebSocketDisconnect:
-                # client disconnected, we can stop streaming
+    try:
+        if listen_for_disconnect:
+            # wrap 'send_stream' and disconnect listener, so they'll cancel the other once
+            # one of the finishes
+            async def wrapped_stream() -> None:
+                await send_stream()
+                # stream exhausted, we can stop listening for a disconnect
                 tg.cancel_scope.cancel()
 
-        async with anyio.create_task_group() as tg:
-            tg.start_soon(wrapped_stream)
-            tg.start_soon(disconnect_listener)
+            async def disconnect_listener() -> None:
+                try:
+                    # run this in a loop - we might receive other data than disconnects.
+                    # listen_for_disconnect is explicitly not safe when consuming WS data
+                    # in other places, so discarding that data here is fine
+                    while True:
+                        await socket.receive_data("text")
+                        if warn_on_data_discard:
+                            warnings.warn(
+                                "received data from websocket while listening for client "
+                                "disconnect in a websocket_stream. listen_for_disconnect "
+                                "is not safe to use when attempting to receive data from "
+                                "the same socket concurrently with a websocket_stream. set "
+                                "listen_for_disconnect=False if you're attempting to "
+                                "receive data from this socket or set "
+                                "warn_on_data_discard=False to disable this warning",
+                                stacklevel=2,
+                                category=LitestarWarning,
+                            )
 
-    else:
-        await send_stream()
+                except WebSocketDisconnect:
+                    # client disconnected, we can stop streaming
+                    tg.cancel_scope.cancel()
 
-    if close and socket.connection_state != "disconnect":
-        await socket.close()
+            async with anyio.create_task_group() as tg:
+                tg.start_soon(wrapped_stream)
+                tg.start_soon(disconnect_listener)
+
+        else:
+            await send_stream()
+
+        if close and socket.connection_state != "disconnect":
+            await socket.close()
+    finally:
+        with anyio.CancelScope(shield=True):
+            await stream.aclose()
 
 
 def websocket_stream(

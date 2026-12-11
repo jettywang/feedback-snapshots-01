@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import dataclasses
 from collections.abc import AsyncGenerator, Generator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import MagicMock
 
 import pytest
@@ -11,8 +12,9 @@ import pytest
 from litestar import Controller, Litestar, WebSocket
 from litestar.di import NamedDependency
 from litestar.dto import DataclassDTO, dto_field
-from litestar.exceptions import ImproperlyConfiguredException
+from litestar.exceptions import ImproperlyConfiguredException, WebSocketDisconnect
 from litestar.handlers.websocket_handlers import websocket_stream
+from litestar.handlers.websocket_handlers.stream import send_websocket_stream
 from litestar.params import FromQuery
 from litestar.testing import create_test_client
 
@@ -208,3 +210,168 @@ def test_websocket_stream_applies_guards() -> None:
         assert ws.receive_json(timeout=0.1) == {"Urfaust": "Gespinnst"}
         assert ws.receive_json(timeout=0.1) == {"Des": "Verderbens"}
         assert guard_called is True
+
+
+class _FakeStreamSocket:
+    """Minimal WebSocket stand-in that makes send backpressure/disconnect deterministic."""
+
+    connection_state = "connect"
+
+    def __init__(self, *, block_send: bool = True) -> None:
+        self.sent: list[Any] = []
+        self.send_entered = asyncio.Event()
+        self.release_send = asyncio.Event()
+        self.disconnect_requested = asyncio.Event()
+        self._block_send = block_send
+
+    async def send_data(self, data: Any, mode: str = "text") -> None:
+        self.sent.append(data)
+        self.send_entered.set()
+        if self._block_send:
+            await self.release_send.wait()
+
+    async def receive_data(self, mode: str) -> str:
+        await self.disconnect_requested.wait()
+        self.connection_state = "disconnect"
+        raise WebSocketDisconnect(detail="disconnect event", code=1000)
+
+    async def close(self, code: int = 1000, reason: str | None = None) -> None:
+        return None
+
+
+async def _finite_paced_stream(closed: list[int], *, delay: float = 0.01) -> AsyncGenerator[int, None]:
+    try:
+        sequence = 0
+        while True:
+            sequence += 1
+            yield sequence
+            await asyncio.sleep(delay)
+    finally:
+        closed[0] += 1
+
+
+def test_send_websocket_stream_closes_generator_after_disconnect_during_backpressure() -> None:
+    async def scenario() -> None:
+        closed = [0]
+        socket = _FakeStreamSocket()
+        runner = asyncio.create_task(
+            send_websocket_stream(
+                socket,  # type: ignore[arg-type]
+                _finite_paced_stream(closed),
+                listen_for_disconnect=True,
+                send_handler=lambda connection, data: connection.send_data(data),  # type: ignore[arg-type]
+            )
+        )
+        await asyncio.wait_for(socket.send_entered.wait(), timeout=1)
+        # Let the sender park on the backpressured send with the generator stopped at ``yield``.
+        await asyncio.sleep(0.05)
+
+        socket.disconnect_requested.set()
+        await asyncio.wait_for(runner, timeout=2)
+
+        assert closed[0] == 1
+
+    asyncio.run(scenario())
+
+
+def test_send_websocket_stream_closes_generator_when_handler_task_cancelled() -> None:
+    async def scenario() -> None:
+        closed = [0]
+        socket = _FakeStreamSocket()
+        runner = asyncio.create_task(
+            send_websocket_stream(
+                socket,  # type: ignore[arg-type]
+                _finite_paced_stream(closed),
+                listen_for_disconnect=True,
+                send_handler=lambda connection, data: connection.send_data(data),  # type: ignore[arg-type]
+            )
+        )
+        await asyncio.wait_for(socket.send_entered.wait(), timeout=1)
+        await asyncio.sleep(0.05)
+
+        runner.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.wait_for(runner, timeout=2)
+
+        assert closed[0] == 1
+
+    asyncio.run(scenario())
+
+
+def test_send_websocket_stream_cancellation_isolated_between_subscriptions() -> None:
+    async def scenario() -> None:
+        closed_one = [0]
+        closed_two = [0]
+        socket_one = _FakeStreamSocket(block_send=False)
+        socket_two = _FakeStreamSocket(block_send=False)
+
+        async def send_handler(connection: _FakeStreamSocket, data: Any) -> None:
+            await connection.send_data(data)
+
+        runner_one = asyncio.create_task(
+            send_websocket_stream(
+                socket_one,  # type: ignore[arg-type]
+                _finite_paced_stream(closed_one),
+                listen_for_disconnect=True,
+                send_handler=send_handler,  # type: ignore[arg-type]
+            )
+        )
+        runner_two = asyncio.create_task(
+            send_websocket_stream(
+                socket_two,  # type: ignore[arg-type]
+                _finite_paced_stream(closed_two),
+                listen_for_disconnect=True,
+                send_handler=send_handler,  # type: ignore[arg-type]
+            )
+        )
+
+        await asyncio.wait_for(_wait_until(lambda: len(socket_one.sent) >= 3), timeout=2)
+        await asyncio.wait_for(_wait_until(lambda: len(socket_two.sent) >= 3), timeout=2)
+        messages_two_before = len(socket_two.sent)
+
+        socket_one.disconnect_requested.set()
+        await asyncio.wait_for(runner_one, timeout=2)
+        assert closed_one[0] == 1
+
+        await asyncio.sleep(0.15)
+        assert len(socket_two.sent) > messages_two_before + 3
+        assert not runner_two.done()
+        assert closed_two[0] == 0
+
+        socket_two.disconnect_requested.set()
+        await asyncio.wait_for(runner_two, timeout=2)
+        assert closed_two[0] == 1
+
+    asyncio.run(scenario())
+
+
+async def _wait_until(predicate: Any) -> None:
+    while not predicate():
+        await asyncio.sleep(0.005)
+
+
+def test_websocket_stream_generator_cleanup_and_reconnect_sequence() -> None:
+    finalized: set[str] = set()
+
+    @websocket_stream("/state")
+    async def handler(socket: WebSocket) -> AsyncGenerator[dict[str, Any], None]:
+        subscription = socket.query_params.get("sub", "default")
+        sequence = 0
+        try:
+            while True:
+                sequence += 1
+                yield {"sub": subscription, "seq": sequence}
+                await asyncio.sleep(0.01)
+        finally:
+            finalized.add(subscription)
+
+    with create_test_client([handler]) as client:
+        with client.websocket_connect("/state?sub=A") as ws:
+            assert ws.receive_json(timeout=0.2) == {"sub": "A", "seq": 1}
+            assert ws.receive_json(timeout=0.2) == {"sub": "A", "seq": 2}
+
+        assert "A" in finalized
+
+        with client.websocket_connect("/state?sub=A") as reconnect_ws:
+            assert reconnect_ws.receive_json(timeout=0.2) == {"sub": "A", "seq": 1}
+            assert reconnect_ws.receive_json(timeout=0.2) == {"sub": "A", "seq": 2}
