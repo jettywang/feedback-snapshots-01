@@ -640,16 +640,30 @@ cdef class Loop:
 
         cdef:
             UVStream stream
+            set streams
+            int waves = 0
 
-        streams = self._queued_streams
-        self._queued_streams = self._executing_streams
-        self._executing_streams = streams
-        try:
-            for pystream in streams:
-                stream = <UVStream>pystream
-                stream._exec_write()
-        finally:
-            streams.clear()
+        # A flush can resume a protocol whose resume_writing() enqueues more
+        # writes (or a write callback can queue another stream).  The set
+        # swap routes those arrivals into the opposite set, so drain the
+        # resulting waves in this same wakeup instead of leaving the restored
+        # write policy to propagate one loop iteration at a time.  The budget
+        # keeps a single wakeup bounded; leftover waves keep the check handle
+        # armed and are flushed on the next iteration.
+        while len(self._queued_streams):
+            streams = self._queued_streams
+            self._queued_streams = self._executing_streams
+            self._executing_streams = streams
+            try:
+                for pystream in streams:
+                    stream = <UVStream>pystream
+                    stream._exec_write()
+            finally:
+                streams.clear()
+
+            waves += 1
+            if waves >= 32:
+                break
 
         if self.handler_check__exec_writes.running:
             if len(self._queued_streams) == 0:

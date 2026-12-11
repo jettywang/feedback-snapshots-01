@@ -1,5 +1,6 @@
 import asyncio
 import asyncio.sslproto
+import contextlib
 import gc
 import os
 import select
@@ -737,6 +738,108 @@ class _TestTCP:
 
         with s1, s2:
             loop.run_until_complete(test())
+
+    def test_queued_small_writes_recover_with_digest_and_cancel_terminal(self):
+        # R092 regression: many tiny frames written through the queued-write
+        # path behind a slow reader must converge once the reader drains, the
+        # byte stream must be complete, and an aborted stream must have exactly
+        # one terminal connection_lost notification.
+        import hashlib
+
+        frame = bytes((i * 7 + 1) & 0xFF for i in range(128))
+        total = 256 * 1024
+        frame_count = total // len(frame)
+        self.assertEqual(total, frame_count * len(frame))
+        expected_digest = hashlib.sha256(frame * frame_count).hexdigest()
+
+        server_state = {'writer': None, 'server_terminals': 0}
+
+        class CancelProtocol(asyncio.Protocol):
+            def __init__(self):
+                self.lost = 0
+                self.lost_event = asyncio.Event()
+
+            def connection_made(self, transport):
+                self.transport = transport
+
+            def data_received(self, data):
+                pass
+
+            def connection_lost(self, exc):
+                self.lost += 1
+                self.lost_event.set()
+
+        async def stream_handler(reader, writer):
+            server_state['writer'] = writer
+            sent = 0
+            seq = 0
+            try:
+                while sent < total:
+                    # One write per frame: the shortened-batch pattern.
+                    writer.write(frame)
+                    sent += len(frame)
+                    seq += 1
+                    if seq % 16 == 0:
+                        await writer.drain()
+                await writer.drain()
+            except (ConnectionError, BrokenPipeError, RuntimeError):
+                server_state['server_terminals'] += 1
+            finally:
+                writer.close()
+                with contextlib.suppress(Exception):
+                    await writer.wait_closed()
+
+        async def main():
+            server = await asyncio.start_server(
+                stream_handler, '127.0.0.1', 0)
+            addr = server.sockets[0].getsockname()
+            try:
+                reader, writer = await asyncio.open_connection(*addr)
+                hasher = hashlib.sha256()
+                received = 0
+                slow_until = time.monotonic() + 0.6
+                while True:
+                    chunk = await asyncio.wait_for(
+                        reader.read(65536), timeout=10)
+                    if not chunk:
+                        break
+                    hasher.update(chunk)
+                    received += len(chunk)
+                    if time.monotonic() < slow_until:
+                        await asyncio.sleep(0.005)
+                self.assertEqual(received, total)
+                self.assertEqual(hasher.hexdigest(), expected_digest)
+
+                # The server-side extra write queue must be fully converged
+                # after the slow reader opened up.
+                sw = server_state['writer']
+                converged = False
+                for _ in range(500):
+                    if sw.transport.get_write_buffer_size() == 0:
+                        converged = True
+                        break
+                    await asyncio.sleep(0.01)
+                self.assertTrue(converged)
+                writer.close()
+                with contextlib.suppress(Exception):
+                    await writer.wait_closed()
+
+                # A cancelled/aborted stream reaches exactly one terminal.
+                cancel_proto = CancelProtocol()
+                ct, _ = await self.loop.create_connection(
+                    lambda: cancel_proto, *addr)
+                ct.write(b'x' * 4096)
+                await asyncio.sleep(0.1)
+                ct.abort()
+                await asyncio.wait_for(cancel_proto.lost_event.wait(), 5)
+                await asyncio.sleep(0.2)
+                self.assertEqual(cancel_proto.lost, 1)
+            finally:
+                server.close()
+                await server.wait_closed()
+                await asyncio.sleep(0.1)
+
+        self.loop.run_until_complete(main())
 
     def test_create_connection_sock_cancel_detaches(self):
         async def client(addr):
