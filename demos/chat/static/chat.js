@@ -81,11 +81,10 @@ jQuery.fn.enable = function(opt_enable) {
 
 var updater = {
     errorSleepTime: 500,
-    cursor: null,
+    cursor: 0,
 
     poll: function() {
-        var args = {};
-        if (updater.cursor) args.cursor = updater.cursor;
+        var args = {cursor: updater.cursor};
         $.ajax({url: "/a/message/updates", type: "POST", dataType: "text",
                 data: $.param(args), success: updater.onSuccess,
                 error: updater.onError});
@@ -111,7 +110,7 @@ var updater = {
     newMessages: function(response) {
         if (!response.messages) return;
         var messages = response.messages;
-        updater.cursor = messages[messages.length - 1].id;
+        updater.cursor = response.cursor;
         console.log(messages.length, "new messages, cursor:", updater.cursor);
         for (var i = 0; i < messages.length; i++) {
             updater.showMessage(messages[i]);

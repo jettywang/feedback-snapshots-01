@@ -44,6 +44,7 @@ __all__ = [
     "locale",
     "locks",
     "log",
+    "longpoll",
     "netutil",
     "options",
     "platform",

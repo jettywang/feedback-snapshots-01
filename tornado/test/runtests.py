@@ -37,6 +37,8 @@ TEST_MODULES = [
     "tornado.test.iostream_test",
     "tornado.test.locale_test",
     "tornado.test.locks_test",
+    "tornado.test.longpoll_test",
+    "tornado.test.longpoll_web_test",
     "tornado.test.netutil_test",
     "tornado.test.log_test",
     "tornado.test.options_test",

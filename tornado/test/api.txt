@@ -545,6 +545,17 @@ tornado.log.define_logging_options: function(options=None)
 tornado.log.enable_pretty_logging: function(options=None, logger=None)
 tornado.log.gen_log: data
 
+[tornado.longpoll]
+tornado.longpoll.ResultBus: class(typing.Generic)
+tornado.longpoll.ResultBus.__init__: method(self, max_size=1000)
+tornado.longpoll.ResultBus.max_size: attribute
+tornado.longpoll.ResultBus.poll: method(self, cursor)
+tornado.longpoll.ResultBus.publish: method(self, result)
+tornado.longpoll.ResultBus.publish_many: method(self, results)
+tornado.longpoll.ResultBus.qsize: method(self)
+tornado.longpoll.ResultBus.take: method(self, cursor)
+tornado.longpoll.ResultBus.wait: method(self, cursor)
+
 [tornado.netutil]
 tornado.netutil.BlockingResolver: class(tornado.netutil.ExecutorResolver)
 tornado.netutil.BlockingResolver.initialize: method(self)

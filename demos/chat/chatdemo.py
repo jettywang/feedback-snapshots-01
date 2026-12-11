@@ -41,29 +41,13 @@ def is_local_url(url):
 
 class MessageBuffer:
     def __init__(self):
-        # cond is notified whenever the message cache is updated
-        self.cond = tornado.locks.Condition()
-        self.cache = []
-        self.cache_size = 200
-
-    def get_messages_since(self, cursor):
-        """Returns a list of messages newer than the given cursor.
-
-        ``cursor`` should be the ``id`` of the last message received.
-        """
-        results = []
-        for msg in reversed(self.cache):
-            if msg["id"] == cursor:
-                break
-            results.append(msg)
-        results.reverse()
-        return results
+        # Event-driven bus: a parked long-poll request is woken exactly
+        # once, the moment a message it has not seen is published. There
+        # is no periodic wake-up timer, so an idle chat costs no CPU.
+        self.bus = tornado.longpoll.ResultBus(max_size=200)
 
     def add_message(self, message):
-        self.cache.append(message)
-        if len(self.cache) > self.cache_size:
-            self.cache = self.cache[-self.cache_size :]
-        self.cond.notify_all()
+        return self.bus.publish(message)
 
 
 # Making this a non-singleton is left as an exercise for the reader.
@@ -72,7 +56,8 @@ global_message_buffer = MessageBuffer()
 
 class MainHandler(tornado.web.RequestHandler):
     def get(self):
-        self.render("index.html", messages=global_message_buffer.cache)
+        _, messages = global_message_buffer.bus.take(0)
+        self.render("index.html", messages=messages)
 
 
 class MessageNewHandler(tornado.web.RequestHandler):
@@ -101,23 +86,28 @@ class MessageUpdatesHandler(tornado.web.RequestHandler):
     """
 
     async def post(self):
-        cursor = self.get_argument("cursor", None)
-        messages = global_message_buffer.get_messages_since(cursor)
-        while not messages:
-            # Save the Future returned here so we can cancel it in
-            # on_connection_close.
-            self.wait_future = global_message_buffer.cond.wait()
-            try:
-                await self.wait_future
-            except asyncio.CancelledError:
-                return
-            messages = global_message_buffer.get_messages_since(cursor)
+        # The cursor is the sequence number of the last message the
+        # client rendered; 0 means it has seen nothing yet.
+        try:
+            cursor = int(self.get_argument("cursor", "0"))
+        except ValueError:
+            cursor = 0
+        # Resolves immediately if messages are buffered, otherwise parks
+        # the request until a newer one is published. The bus wakes this
+        # request exactly once.
+        self.wait_future = global_message_buffer.bus.poll(cursor)
+        try:
+            cursor, messages = await self.wait_future
+        except asyncio.CancelledError:
+            return
         if self.request.connection.stream.closed():
             return
-        self.write(dict(messages=messages))
+        self.write(dict(messages=messages, cursor=cursor))
 
     def on_connection_close(self):
-        self.wait_future.cancel()
+        wait_future = getattr(self, "wait_future", None)
+        if wait_future is not None:
+            wait_future.cancel()
 
 
 async def main():
