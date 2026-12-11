@@ -428,6 +428,9 @@ class MongoDBDataStore(BaseExternalDataStore):
         requests: list[UpdateOne | DeleteOne] = []
         for result in results:
             filters = {"_id": result.schedule_id, "acquired_by": scheduler_id}
+            token = result.acquired_next_fire_time
+            if token is not None:
+                filters["next_fire_time"] = int(token.timestamp() * 1_000_000)
             try:
                 serialized_trigger = self.serializer.serialize(result.trigger)
             except SerializationError:

@@ -51,6 +51,17 @@ APScheduler, see the :doc:`migration section <migration>`.
   scheduler wake up past a deadline that had already passed and process schedules in a
   tight loop
   (`#1158 <https://github.com/agronholm/apscheduler/pull/1158>`_; PR by @feiiiiii5)
+- Fixed a schedule's processing result overwriting a schedule that was replaced while
+  its processing round was in flight (such as an online timezone change and rollback),
+  which could replay a DST repeated-clock-face window or leave the trigger state and
+  the stored next fire time inconsistent; data stores now commit a release only when
+  the acquired schedule generation is still current, and the scheduler stops enqueuing
+  the previous generation's remaining fire times
+- Fixed misfire deadlines and jitter being calculated with wall-clock timedelta
+  arithmetic that reset ``fold`` for the second occurrence of an ambiguous DST hour,
+  which could make the repeated window appear overdue and be discarded; deadlines are
+  now computed on the UTC timeline and ``Job.original_scheduled_time`` preserves the
+  true UTC instant of fold=1 fire times
 
 **4.0.0a6**
 

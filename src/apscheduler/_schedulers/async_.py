@@ -1000,7 +1000,38 @@ class AsyncScheduler:
                             if schedule.max_jitter
                             else 0
                         )
+                        acquired_next_fire_time = schedule.next_fire_time
+                        last_enqueued_fire_time = fire_times[0]
                         for i, fire_time in enumerate(fire_times):
+                            # The schedule may have been replaced while this round
+                            # was in flight (e.g. its timezone was changed online).
+                            # Once the generation changes, the remaining fire times
+                            # belong to the previous schedule and must not be queued
+                            # on top of the replacement's own windows. Jobs already
+                            # added keep their original scheduled fire times.
+                            current_schedules = await self.data_store.get_schedules(
+                                {schedule.id}
+                            )
+                            current_next_fire_time = (
+                                current_schedules[0].next_fire_time
+                                if current_schedules
+                                else None
+                            )
+                            if current_next_fire_time != acquired_next_fire_time:
+                                self.logger.info(
+                                    "Schedule %r was updated while its due fire "
+                                    "times were being processed; the replacement "
+                                    "schedule will govern the remaining windows",
+                                    schedule.id,
+                                )
+                                break
+
+                            nominal_fire_time = fire_time
+                            # Work on the absolute UTC instant first: adding a
+                            # timedelta directly to a fold=1 local datetime resets
+                            # fold to 0, which would shift a repeated DST clock face
+                            # back by the fallback offset.
+                            fire_instant = fire_time.astimezone(UTC)
                             # Calculate a jitter if max_jitter > 0
                             jitter = _zero_timedelta
                             if max_jitter:
@@ -1026,12 +1057,20 @@ class AsyncScheduler:
                                 jitter = timedelta(
                                     seconds=random.uniform(0, max_jitter)
                                 )
-                                fire_time += jitter
+                                fire_time = (fire_instant + jitter).astimezone(
+                                    fire_time.tzinfo
+                                )
 
                             if schedule.misfire_grace_time is None:
                                 start_deadline: datetime | None = None
                             else:
-                                start_deadline = fire_time + schedule.misfire_grace_time
+                                # A start deadline is an absolute instant, so calculate
+                                # it in UTC to preserve the true fire time of an
+                                # ambiguous (repeated) local clock face.
+                                start_deadline = (
+                                    fire_time.astimezone(UTC)
+                                    + schedule.misfire_grace_time
+                                )
 
                             job = Job(
                                 task_id=schedule.task_id,
@@ -1046,14 +1085,16 @@ class AsyncScheduler:
                                 metadata=schedule.metadata.copy(),
                             )
                             await self.data_store.add_job(job)
+                            last_enqueued_fire_time = nominal_fire_time
 
                         results.append(
                             ScheduleResult(
                                 schedule_id=schedule.id,
                                 task_id=schedule.task_id,
                                 trigger=schedule.trigger,
-                                last_fire_time=fire_times[-1],
+                                last_fire_time=last_enqueued_fire_time,
                                 next_fire_time=next_fire_time,
+                                acquired_next_fire_time=acquired_next_fire_time,
                             )
                         )
 

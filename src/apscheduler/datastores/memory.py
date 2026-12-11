@@ -179,6 +179,31 @@ class MemoryDataStore(BaseDataStore):
         for result in results:
             # Remove the schedule
             schedule = self._schedules_by_id[result.schedule_id]
+
+            # A schedule may have been replaced (e.g. its timezone changed online)
+            # while this processing round was calculating fire times and enqueuing
+            # jobs. The result then belongs to the previous generation and must not
+            # overwrite the replacement's trigger and next fire time. The jobs that
+            # were already added keep their own immutable scheduled fire times.
+            acquired_next_fire_time = result.acquired_next_fire_time
+            superseded = (
+                acquired_next_fire_time is not None
+                and schedule.next_fire_time != acquired_next_fire_time
+            )
+            if superseded:
+                # Release the claim inherited by the replacement schedule and
+                # announce its current state, but leave its trigger and fire times
+                # untouched.
+                schedule.acquired_by = None
+                schedule.acquired_until = None
+                event = ScheduleUpdated(
+                    schedule_id=result.schedule_id,
+                    task_id=result.task_id,
+                    next_fire_time=schedule.next_fire_time,
+                )
+                await self._event_broker.publish(event)
+                continue
+
             index = self._find_schedule_index(schedule)
             del self._schedules[index]
 

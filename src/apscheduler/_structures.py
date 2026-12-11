@@ -256,6 +256,9 @@ class ScheduleResult:
     trigger: Trigger
     last_fire_time: datetime
     next_fire_time: datetime | None
+    acquired_next_fire_time: datetime | None = attrs.field(
+        converter=as_aware_datetime, default=None
+    )
 
 
 @attrs.define(kw_only=True, order=False)
@@ -324,7 +327,13 @@ class Job:
         if self.scheduled_fire_time is None:
             return None
 
-        return self.scheduled_fire_time - self.jitter
+        # Subtracting a timedelta from an ambiguous (fold=1) local datetime resets
+        # ``fold`` and can shift the instant back by the DST offset. Do the
+        # arithmetic on the UTC timeline and convert back to the original zone so
+        # that each repeated clock face keeps its true UTC meaning.
+        return (self.scheduled_fire_time.astimezone(UTC) - self.jitter).astimezone(
+            self.scheduled_fire_time.tzinfo
+        )
 
     def marshal(self, serializer: Serializer) -> dict[str, Any]:
         marshalled = attrs.asdict(self, recurse=False, value_serializer=serialize)

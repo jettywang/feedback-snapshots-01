@@ -702,15 +702,12 @@ class SQLAlchemyDataStore(BaseExternalDataStore):
         self, scheduler_id: str, results: Sequence[ScheduleResult]
     ) -> None:
         task_ids = {result.schedule_id: result.task_id for result in results}
-        next_fire_times = {
-            result.schedule_id: result.next_fire_time for result in results
-        }
         async for attempt in self._retry():
             with attempt:
                 async with self._begin_transaction() as conn:
                     update_events: list[ScheduleUpdated] = []
                     finished_schedule_ids: list[str] = []
-                    update_args: list[dict[str, Any]] = []
+                    superseded_events: list[ScheduleUpdated] = []
                     for result in results:
                         try:
                             serialized_trigger = self.serializer.serialize(
@@ -725,72 +722,118 @@ class SQLAlchemyDataStore(BaseExternalDataStore):
                             finished_schedule_ids.append(result.schedule_id)
                             continue
 
+                        values: dict[str, Any] = {
+                            "trigger": serialized_trigger,
+                            "acquired_by": None,
+                            "acquired_until": None,
+                        }
                         if self._supports_tzaware_timestamps:
-                            update_args.append(
-                                {
-                                    "p_id": result.schedule_id,
-                                    "p_trigger": serialized_trigger,
-                                    "p_last_fire_time": result.last_fire_time,
-                                    "p_next_fire_time": result.next_fire_time,
-                                }
-                            )
+                            values["last_fire_time"] = result.last_fire_time
+                            values["next_fire_time"] = result.next_fire_time
                         else:
-                            update_args.append(
-                                {
-                                    "p_id": result.schedule_id,
-                                    "p_trigger": serialized_trigger,
-                                    **marshal_timestamp(
-                                        result.last_fire_time, "p_last_fire_time"
-                                    ),
-                                    **marshal_timestamp(
-                                        result.next_fire_time, "p_next_fire_time"
-                                    ),
-                                }
+                            values.update(
+                                marshal_timestamp(
+                                    result.last_fire_time, "last_fire_time"
+                                )
                             )
-
-                    # Update schedules
-                    if update_args:
-                        extra_values: dict[str, BindParameter] = {}
-                        p_id: BindParameter = bindparam("p_id")
-                        p_trigger: BindParameter = bindparam("p_trigger")
-                        p_last_fire_time: BindParameter = bindparam("p_last_fire_time")
-                        p_next_fire_time: BindParameter = bindparam("p_next_fire_time")
-                        if not self._supports_tzaware_timestamps:
-                            extra_values["last_fire_time_utcoffset"] = bindparam(
-                                "p_last_fire_time_utcoffset"
-                            )
-                            extra_values["next_fire_time_utcoffset"] = bindparam(
-                                "p_next_fire_time_utcoffset"
+                            values.update(
+                                marshal_timestamp(
+                                    result.next_fire_time, "next_fire_time"
+                                )
                             )
 
                         update = (
                             self._t_schedules.update()
                             .where(
                                 and_(
-                                    self._t_schedules.c.id == p_id,
+                                    self._t_schedules.c.id == result.schedule_id,
                                     self._t_schedules.c.acquired_by == scheduler_id,
                                 )
                             )
-                            .values(
-                                trigger=p_trigger,
-                                last_fire_time=p_last_fire_time,
-                                next_fire_time=p_next_fire_time,
-                                acquired_by=None,
-                                acquired_until=None,
-                                **extra_values,
-                            )
+                            .values(**values)
                         )
-                        # TODO: actually check which rows were updated?
-                        await self._execute(conn, update, update_args)
-                        updated_ids = list(next_fire_times)
 
-                        for schedule_id in updated_ids:
-                            event = ScheduleUpdated(
-                                schedule_id=schedule_id,
-                                task_id=task_ids[schedule_id],
-                                next_fire_time=next_fire_times[schedule_id],
+                        # Optimistic generation guard: only commit this processing
+                        # result if the schedule still has the fire time it had when
+                        # it was acquired. An online replacement (e.g. a timezone
+                        # change) updates next_fire_time and must win over the stale
+                        # result of the in-flight processing round.
+                        token = result.acquired_next_fire_time
+                        if token is not None:
+                            if self._supports_tzaware_timestamps:
+                                guard = self._t_schedules.c.next_fire_time == token
+                            else:
+                                # Emulated timestamp columns store integer
+                                # microseconds plus an offset; the token was decoded
+                                # from such a value, so allow a one-microsecond
+                                # round-tripping margin in the equality guard.
+                                token_micros = int(token.timestamp() * 1_000_000)
+                                next_fire_column = self._t_schedules.c.next_fire_time
+                                guard = and_(
+                                    next_fire_column >= token_micros - 1,
+                                    next_fire_column <= token_micros + 1,
+                                )
+                            update = update.where(guard)
+
+                        cursor = await self._execute(conn, update)
+                        if token is not None and cursor.rowcount == 0:
+                            # The schedule was replaced while being processed. Release
+                            # the claim inherited by the new generation without
+                            # overwriting its trigger or fire times, and report its
+                            # current next fire time.
+                            clear_claim = (
+                                self._t_schedules.update()
+                                .where(
+                                    and_(
+                                        self._t_schedules.c.id == result.schedule_id,
+                                        self._t_schedules.c.acquired_by == scheduler_id,
+                                    )
+                                )
+                                .values(
+                                    acquired_by=None,
+                                    acquired_until=None,
+                                )
                             )
-                            update_events.append(event)
+                            await self._execute(conn, clear_claim)
+
+                            columns = [self._t_schedules.c.next_fire_time]
+                            if not self._supports_tzaware_timestamps:
+                                columns.append(
+                                    self._t_schedules.c.next_fire_time_utcoffset
+                                )
+                            row = (
+                                await self._execute(
+                                    conn,
+                                    select(*columns).where(
+                                        self._t_schedules.c.id == result.schedule_id
+                                    ),
+                                )
+                            ).first()
+                            current_next_fire_time: datetime | None = None
+                            if row is not None:
+                                if self._supports_tzaware_timestamps:
+                                    current_next_fire_time = row[0]
+                                elif row[0] is not None:
+                                    tz = timezone(timedelta(minutes=row[1] or 0))
+                                    current_next_fire_time = datetime.fromtimestamp(
+                                        row[0] / 1_000_000, tz=tz
+                                    )
+
+                            superseded_events.append(
+                                ScheduleUpdated(
+                                    schedule_id=result.schedule_id,
+                                    task_id=task_ids[result.schedule_id],
+                                    next_fire_time=current_next_fire_time,
+                                )
+                            )
+                        else:
+                            update_events.append(
+                                ScheduleUpdated(
+                                    schedule_id=result.schedule_id,
+                                    task_id=task_ids[result.schedule_id],
+                                    next_fire_time=result.next_fire_time,
+                                )
+                            )
 
                     # Remove schedules that failed to serialize
                     if finished_schedule_ids:
@@ -799,7 +842,7 @@ class SQLAlchemyDataStore(BaseExternalDataStore):
                         )
                         await self._execute(conn, delete)
 
-        for event in update_events:
+        for event in (*update_events, *superseded_events):
             await self._event_broker.publish(event)
 
         for schedule_id in finished_schedule_ids:
