@@ -12,6 +12,15 @@ LOGIN_METHOD_CONFIG_KEY = 'LOGIN_METHOD'
 MAX_WORKERS_CONFIG_KEY = 'max_workers'
 PARENT_CALLS_CONFIG_KEY = 'parent_calls_tracked'
 
+WORKER_POOL_SIZES_CONFIG_KEY = 'worker_pool_sizes'
+WORKER_POOL_QUEUE_LIMITS_CONFIG_KEY = 'worker_pool_queue_limits'
+
+# pool key used by the shared (default) worker pool
+DEFAULT_WORKER_POOL_KEY = 'default'
+# pool key used by http entrypoints, keeping web workers isolated from
+# internal (e.g. rpc, messaging, timer) entrypoints
+HTTP_WORKER_POOL_KEY = 'http'
+
 DEFAULT_MAX_WORKERS = 10
 DEFAULT_PARENT_CALLS_TRACKED = 10
 DEFAULT_SERIALIZER = 'json'

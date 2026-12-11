@@ -5,6 +5,28 @@ Here you can see the full list of changes between nameko versions. Versions
 are in form of *headline.major.minor* numbers. Backwards-compatible changes
 increment the minor version number only.
 
+Unreleased
+----------
+
+* Isolate HTTP workers from internal entrypoints: HTTP entrypoints now spawn
+  into a dedicated worker pool (``worker_pool_sizes`` config), so hot-tuning
+  or draining web capacity never starves rpc/messaging/timer workers.
+  Pools can be resized at runtime with
+  ``ServiceContainer.resize_worker_pool`` without disturbing in-flight
+  workers.
+* Bound worker queueing per pool with ``worker_pool_queue_limits`` (and
+  ``ServiceContainer.set_worker_pool_queue_limit``); HTTP requests beyond
+  the limit fail fast with ``503`` instead of queueing unboundedly.
+* Detect HTTP clients that disconnect mid-request (including while queued):
+  their workers are killed promptly, freeing the slot, and the connection
+  is answered ``499 Client Closed Request``.
+* Per-entrypoint worker metrics with completion receipts:
+  ``ServiceContainer.worker_metrics`` tracks active/started/completed
+  counts, queue delay and duration percentiles, and records a receipt for
+  every exited worker (``completed``, ``error``, ``killed`` or
+  ``client_disconnected``). ``ServiceContainer.worker_stats()`` exposes a
+  snapshot for dashboards.
+
 Version 2.14.1
 --------------
 

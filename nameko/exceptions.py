@@ -38,6 +38,22 @@ class ContainerBeingKilled(Exception):
     """
 
 
+class WorkerQueueFull(Exception):
+    """Raised by :meth:`Container.spawn_worker` when the worker pool for the
+    entrypoint's pool key has reached its configured queue limit.
+
+    Entrypoints should translate this into backpressure for their caller,
+    e.g. an HTTP ``503`` response, rather than queueing unboundedly.
+    """
+
+
+class ClientDisconnected(Exception):
+    """The client of a request-driven entrypoint went away before its worker
+    completed. Used to release the worker slot and settle metrics instead of
+    counting the request as still active.
+    """
+
+
 registry = {}
 
 

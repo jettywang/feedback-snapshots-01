@@ -33,6 +33,13 @@ and providing a simple YAML configuration file:
     max_workers: 10
     parent_calls_tracked: 10
 
+    # optional: isolate entrypoint groups into their own worker pools and
+    # bound how many requests may queue for a worker before failing fast
+    worker_pool_sizes:
+        http: 10
+    worker_pool_queue_limits:
+        http: 32
+
     LOGGING:
         version: 1
         handlers:

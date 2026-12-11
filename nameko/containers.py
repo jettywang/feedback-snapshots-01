@@ -3,7 +3,7 @@ from __future__ import absolute_import, unicode_literals
 import inspect
 import sys
 import uuid
-from collections import deque
+from collections import defaultdict, deque
 from logging import getLogger
 
 import eventlet
@@ -16,13 +16,17 @@ from nameko import serialization
 from nameko.constants import (
     CALL_ID_STACK_CONTEXT_KEY, DEFAULT_MAX_WORKERS,
     DEFAULT_PARENT_CALLS_TRACKED, MAX_WORKERS_CONFIG_KEY,
-    PARENT_CALLS_CONFIG_KEY
+    PARENT_CALLS_CONFIG_KEY, WORKER_POOL_QUEUE_LIMITS_CONFIG_KEY,
+    WORKER_POOL_SIZES_CONFIG_KEY
 )
-from nameko.exceptions import ConfigurationError, ContainerBeingKilled
+from nameko.exceptions import (
+    ConfigurationError, ContainerBeingKilled, WorkerQueueFull
+)
 from nameko.extensions import (
     ENTRYPOINT_EXTENSIONS_ATTR, is_dependency, iter_extensions
 )
 from nameko.log_helpers import make_timing_logger
+from nameko.metrics import WorkerMetrics
 from nameko.utils import import_from_path
 from nameko.utils.concurrency import SpawningSet
 
@@ -81,6 +85,14 @@ class WorkerContext(object):
         self._parent_call_id_stack = self.data.pop(
             CALL_ID_STACK_CONTEXT_KEY, []
         )
+
+        # worker lifecycle bookkeeping, populated by the container
+        self.queued_at = None
+        self.started_at = None
+        self.finished_at = None
+        self.pool_key = None
+        self.kill_reason = None
+        self.error_type = None
 
     @property
     def call_id_stack(self):
@@ -162,6 +174,17 @@ class ServiceContainer(object):
         self.started = False
         self._worker_pool = GreenPool(size=self.max_workers)
 
+        # additional worker pools, keyed by entrypoint `worker_pool_key`,
+        # isolating e.g. http workers from internal entrypoints
+        self._worker_pools = {}
+        self._worker_pool_sizes = (
+            config.get(WORKER_POOL_SIZES_CONFIG_KEY) or {})
+        self._worker_pool_queue_limits = dict(
+            config.get(WORKER_POOL_QUEUE_LIMITS_CONFIG_KEY) or {})
+        self._pool_queued = defaultdict(int)
+
+        self.worker_metrics = WorkerMetrics()
+
         self._worker_threads = {}
         self._managed_threads = {}
         self._being_killed = False
@@ -234,6 +257,8 @@ class ServiceContainer(object):
             # there might still be some running workers, which we have to
             # wait for to complete before we can stop dependencies
             self._worker_pool.waitall()
+            for pool in self._worker_pools.values():
+                pool.waitall()
 
             # it should be safe now to stop any dependency as there is no
             # active worker which could be using it
@@ -340,14 +365,123 @@ class ServiceContainer(object):
             self, service, entrypoint, args, kwargs, data=context_data
         )
 
+        pool_key = getattr(entrypoint, 'worker_pool_key', None)
+        pool = self._get_worker_pool(pool_key)
+
+        queue_limit = self._worker_pool_queue_limits.get(pool_key)
+        if queue_limit is not None and self._pool_queued[pool_key] >= \
+                queue_limit:
+            raise WorkerQueueFull(
+                "Worker pool `{}` queue limit {} reached".format(
+                    pool_key or 'default', queue_limit))
+
         _log.debug('spawning %s', worker_ctx)
-        gt = self._worker_pool.spawn(
-            self._run_worker, worker_ctx, handle_result
-        )
+        self._pool_queued[pool_key] += 1
+        self.worker_metrics.worker_queued(worker_ctx, pool_key)
+        try:
+            gt = pool.spawn(
+                self._run_worker, worker_ctx, handle_result
+            )
+        except Exception:
+            self.worker_metrics.worker_exited(worker_ctx, 'spawn_failed')
+            raise
+        finally:
+            self._pool_queued[pool_key] -= 1
         gt.link(self._handle_worker_thread_exited, worker_ctx)
 
         self._worker_threads[worker_ctx] = gt
         return worker_ctx
+
+    def _get_worker_pool(self, pool_key):
+        """ Get the :class:`GreenPool` for `pool_key`, creating it on first
+        use. ``None`` maps to the container's shared default pool.
+        """
+        if pool_key is None:
+            return self._worker_pool
+        try:
+            return self._worker_pools[pool_key]
+        except KeyError:
+            size = self._worker_pool_sizes.get(pool_key) or self.max_workers
+            pool = self._worker_pools[pool_key] = GreenPool(size=size)
+            _log.info('created worker pool `%s` with size %s', pool_key, size)
+            return pool
+
+    def resize_worker_pool(self, pool_key, size):
+        """ Hot-resize the worker pool for `pool_key` to `size` workers.
+
+        In-flight workers are unaffected; the new size only constrains
+        workers spawned afterwards. Queued spawns are released as soon as
+        capacity allows.
+        """
+        if not size or size < 1:
+            raise ConfigurationError(
+                "Worker pool size must be a positive integer")
+        pool = self._get_worker_pool(pool_key)
+        delta = size - pool.size
+        if delta > 0:
+            # grow: release wakes any queued spawners immediately, whereas
+            # GreenPool.resize would leave them blocked until a running
+            # worker completes
+            for _ in range(delta):
+                pool.sem.release()
+        else:
+            # shrink: in-flight workers are unaffected and drain naturally
+            pool.sem.counter += delta
+        pool.size = size
+        self._worker_pool_sizes[pool_key] = size
+        _log.info('resized worker pool `%s` to %s', pool_key, size)
+
+    def set_worker_pool_queue_limit(self, pool_key, limit):
+        """ Hot-tune the queue limit for the worker pool of `pool_key`.
+
+        Spawns that would queue beyond `limit` waiting workers fail fast
+        with :class:`WorkerQueueFull`. ``None`` removes the limit.
+        """
+        if limit is None:
+            self._worker_pool_queue_limits.pop(pool_key, None)
+        else:
+            self._worker_pool_queue_limits[pool_key] = limit
+        _log.info(
+            'worker pool `%s` queue limit set to %s', pool_key, limit)
+
+    def kill_worker(self, worker_ctx, reason=None):
+        """ Kill a single in-flight worker, e.g. one whose client has gone
+        away. Other workers, including others in the same pool, are
+        unaffected. The worker's completion receipt records `reason` as its
+        outcome.
+        """
+        gt = self._worker_threads.get(worker_ctx)
+        if gt is None or gt.dead:
+            return False
+        worker_ctx.kill_reason = reason
+        _log.debug('killing worker for %s: %s', worker_ctx, reason)
+        gt.kill()
+        return True
+
+    def worker_pool_stats(self):
+        """ Snapshot of size, utilization and queue depth per worker pool.
+        """
+        pools = {None: self._worker_pool}
+        pools.update(self._worker_pools)
+        stats = {}
+        for pool_key, pool in pools.items():
+            stats[pool_key or 'default'] = {
+                'size': pool.size,
+                'running': pool.running(),
+                'free': pool.free(),
+                'queued': self._pool_queued[pool_key],
+                'queue_limit': self._worker_pool_queue_limits.get(pool_key),
+            }
+        return stats
+
+    def worker_stats(self):
+        """ Snapshot of worker pools and per-entrypoint metrics, including
+        the most recent worker completion receipts.
+        """
+        return {
+            'pools': self.worker_pool_stats(),
+            'entrypoints': self.worker_metrics.snapshot(),
+        }
 
     def spawn_managed_thread(self, fn, identifier=None):
         """ Spawn a managed thread to run ``fn`` on behalf of an extension.
@@ -372,6 +506,8 @@ class ServiceContainer(object):
 
     def _run_worker(self, worker_ctx, handle_result):
         _log.debug('setting up %s', worker_ctx)
+
+        self.worker_metrics.worker_started(worker_ctx)
 
         _log.debug('call stack for %s: %s',
                    worker_ctx, '->'.join(worker_ctx.call_id_stack))
@@ -406,6 +542,9 @@ class ServiceContainer(object):
                 with _log_time('handled result for %s', worker_ctx):
                     result, exc_info = handle_result(
                         worker_ctx, result, exc_info)
+
+            if exc_info is not None:
+                worker_ctx.error_type = exc_info[0].__name__
 
             with _log_time('tore down worker %s', worker_ctx):
 
@@ -464,7 +603,26 @@ class ServiceContainer(object):
 
     def _handle_worker_thread_exited(self, gt, worker_ctx):
         self._worker_threads.pop(worker_ctx, None)
+        self.worker_metrics.worker_exited(
+            worker_ctx,
+            self._worker_exit_outcome(gt, worker_ctx),
+            exc_type=worker_ctx.error_type,
+        )
         self._handle_thread_exited(gt)
+
+    @staticmethod
+    def _worker_exit_outcome(gt, worker_ctx):
+        if worker_ctx.kill_reason is not None:
+            return worker_ctx.kill_reason
+        try:
+            gt.wait()
+        except GreenletExit:
+            return 'killed'
+        except Exception:
+            return 'error'
+        if worker_ctx.error_type is not None:
+            return 'error'
+        return 'completed'
 
     def _handle_managed_thread_exited(self, gt, extension):
         self._managed_threads.pop(gt, None)

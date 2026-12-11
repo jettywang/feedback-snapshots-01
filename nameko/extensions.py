@@ -260,6 +260,12 @@ class Entrypoint(Extension):
 
     method_name = None
 
+    #: Key of the container worker pool that workers for this entrypoint
+    #: are spawned into. Entrypoints sharing a key share a pool, so
+    #: distinct keys isolate entrypoint groups from each other. ``None``
+    #: uses the container's default (shared) pool.
+    worker_pool_key = None
+
     def __init__(
         self, expected_exceptions=(), sensitive_arguments=(), **kwargs
     ):

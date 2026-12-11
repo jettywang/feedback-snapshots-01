@@ -8,6 +8,7 @@ import eventlet
 from eventlet import wsgi
 from eventlet.support import get_errno
 from eventlet.wsgi import BROKEN_SOCK, BaseHTTPServer, HttpProtocol
+from greenlet import getcurrent
 from werkzeug.exceptions import HTTPException
 from werkzeug.routing import Map
 from werkzeug.wrappers import Request
@@ -72,6 +73,9 @@ class WebServer(ProviderCollector, SharedExtension):
         self._serv = None
         self._starting = False
         self._is_accepting = True
+        # client sockets of in-flight requests, keyed by the greenlet
+        # running the request
+        self._client_sockets = {}
 
     @property
     def bind_addr(self):
@@ -88,6 +92,7 @@ class WebServer(ProviderCollector, SharedExtension):
             )
 
     def process_request(self, sock, address):
+        self._client_sockets[getcurrent()] = sock
         try:
             if STATE_IDLE:  # pragma: no cover
                 # eventlet >= 0.22
@@ -103,7 +108,19 @@ class WebServer(ProviderCollector, SharedExtension):
             # See https://github.com/onefinestay/nameko/issues/368
             if "raw readinto() returned invalid length" in str(exc):
                 return
+            if get_errno(exc) in BROKEN_SOCK:
+                # the client went away while we were writing the response;
+                # nothing left to do on this connection
+                return
             raise
+        finally:
+            self._client_sockets.pop(getcurrent(), None)
+
+    def get_client_socket(self):
+        """ The client socket of the request being handled by the current
+        greenlet, or ``None`` if there isn't one.
+        """
+        return self._client_sockets.get(getcurrent())
 
     def start(self):
         if not self._starting:
