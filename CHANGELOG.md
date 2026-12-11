@@ -1,5 +1,12 @@
 # Unreleased
 
+- Fix a soft timeout racing `env["pitchfork.timeout"].extend_deadline`: the
+  watcher now re-checks the deadline under the request lock before invoking
+  the timeout callback, so an extended request can no longer be reported as
+  timed out (and its worker replaced) after it was accepted. Extending the
+  worker's hard deadline is now atomic with extending the request, so the
+  monitor never observes a half-applied extension.
+
 # 0.19.0
 
 - Add `after_child_ready` hook.

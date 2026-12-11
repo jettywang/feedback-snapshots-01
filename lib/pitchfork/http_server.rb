@@ -77,8 +77,13 @@ module Pitchfork
 
       def extend_deadline(extra_time)
         extra_time = Integer(extra_time)
-        @worker.deadline += extra_time
-        @timeout_request.extend_deadline(extra_time)
+        @timeout_request.extend_deadline(extra_time) do
+          # Keep the monitor's hard timeout in step with the request. Doing it
+          # inside the request mutex guarantees that once the extension is
+          # accepted, the monitor can't see a stale deadline and classify the
+          # worker as needing replacement.
+          @worker.deadline += extra_time
+        end
         self
       end
     end
@@ -1397,6 +1402,13 @@ module Pitchfork
     end
 
     def prepare_timeout(worker)
+      # The worker only refreshes its shared deadline right before it blocks in
+      # the waiter, so when a request is accepted the monitor's hard deadline
+      # can be up to `timeout / 2` old. A request that starts late in that
+      # window can therefore be SIGKILLed before its own soft timeout fires.
+      # Give every request a full hard budget; this also keeps `Info` from
+      # briefly reporting the busy worker as unavailable.
+      worker.update_deadline(@timeout)
       handler = TimeoutHandler.new(self, worker, @after_worker_timeout)
       handler.timeout_request = SoftTimeout.request(@soft_timeout, handler)
       handler

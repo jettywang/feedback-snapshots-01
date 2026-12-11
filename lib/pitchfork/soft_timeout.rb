@@ -24,10 +24,25 @@ module Pitchfork
         @done = false # protected by @mutex
       end
 
+      # Extending a request racing with its expiry must have a single outcome.
+      # The deadline and the done flag are updated under the same mutex so an
+      # extension is either applied before the timeout fires, or ignored once
+      # the request is finished/timed out. The block runs under that mutex so
+      # callers can update related state (e.g. the worker's hard deadline)
+      # atomically with this request's deadline.
       def extend_deadline(timeout)
-        @deadline += timeout
-        QUEUE_MUTEX.synchronize do
-          CONDVAR.signal
+        extended = @mutex.synchronize do
+          next false if @done
+
+          yield if block_given?
+          @deadline += timeout
+          true
+        end
+
+        if extended
+          QUEUE_MUTEX.synchronize do
+            CONDVAR.signal
+          end
         end
         self
       end
@@ -42,15 +57,22 @@ module Pitchfork
         now >= @deadline
       end
 
+      # Returns true when the timeout callback was invoked. The deadline is
+      # re-checked under the same mutex as #extend_deadline so a concurrent
+      # extension can't be overridden by a decision taken from a stale read.
+      # The callback runs under the mutex, so #finished only returns once the
+      # handler has observed the timeout and recorded it.
       def interrupt
         @mutex.synchronize do
-          unless @done
-            begin
-              @block.call(@thread)
-            ensure
-              @done = true
-            end
+          return false if @done
+          return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) < @deadline
+
+          begin
+            @block.call(@thread)
+          ensure
+            @done = true
           end
+          true
         end
       end
 
@@ -83,13 +105,16 @@ module Pitchfork
           end
           closest_deadline = requests.min_by(&:deadline).deadline
 
-          now = 0.0
           QUEUE_MUTEX.synchronize do
             while (now = Process.clock_gettime(Process::CLOCK_MONOTONIC)) < closest_deadline and QUEUE.empty?
               CONDVAR.wait(QUEUE_MUTEX, closest_deadline - now)
             end
           end
 
+          # Recompute the time now: the watcher may have slept past the
+          # deadline. `#interrupt` re-checks the deadline under the request
+          # lock, so an extension applied after this read still wins.
+          now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           requests.each do |req|
             req.interrupt if req.expired?(now)
           end
