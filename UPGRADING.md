@@ -1,3 +1,15 @@
+# Upgrading to version 1.7.3
+Ready and blocked executions are now ordered inside one priority by the execution row's own `id` instead of the job's `id`. Job ids are assigned by each database's own sequence, so they no longer preserve first-in-first-out order when queue data is replicated between independently sequenced stores during a cutover; the execution row id is assigned where the row lives and keeps that order local to each store.
+
+Existing installations need to rebuild the covering polling and blocked-release indexes so the new ordering stays index-backed:
+
+```bash
+bin/rails solid_queue:update
+bin/rails db:migrate
+```
+
+Fresh installs get the updated indexes from the base schema and need no migration. Job data itself is unchanged.
+
 # Upgrading to version 1.7.2
 Jobs with [concurrency controls](README.md#concurrency-controls) now remember which semaphore they got their slot from, in their serialized job data, and give the slot back only to that semaphore. Before, a job that ran past its `duration` gave its slot back to the semaphore a later job had created after the job's own one expired, so one more job than the limit allowed could run at the same time, and keep doing so until the jobs waiting for that key ran out.
 

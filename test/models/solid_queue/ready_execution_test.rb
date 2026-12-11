@@ -203,6 +203,68 @@ class SolidQueue::ReadyExecutionTest < ActiveSupport::TestCase
     assert_equal 1, SolidQueue::ReadyExecution.aggregated_count_across(%w[ queue_b* queue_b1 ])
   end
 
+  test "same-priority jobs are claimed by ready execution row id, not job id" do
+    # Job ids are assigned by each database's own sequence. When queue data is
+    # replicated between independently sequenced stores, a job that arrived
+    # earlier can carry a larger local job id than a later one. The ready
+    # execution row is created where the job becomes ready, so its own id keeps
+    # the first-in-first-out order stable across the cutover.
+    reset_ready_state!
+    time = Time.current
+    # Cutover shape with the two ordering keys pointing in opposite directions:
+    # the older item became ready first, so its ready execution row id (201) is
+    # smaller, but replication into a store whose sequence restarted gave it a
+    # larger job id (301) than the newer item written locally (job id 300).
+    # Ordering by job id runs the newer item first; ordering by the ready row id
+    # keeps the business arrival order.
+    older_job = insert_ready_job!(job_id: 301, ready_id: 201, queue: "machining",
+      business_number: 8, at: time - 2.seconds)
+    newer_job = insert_ready_job!(job_id: 300, ready_id: 202, queue: "machining",
+      business_number: 9, at: time - 1.second)
+
+    claimed = SolidQueue::ReadyExecution.claim("machining", 2, 42)
+
+    assert_equal [ older_job.id, newer_job.id ], claimed.map(&:job_id)
+  end
+
+  test "priority still takes precedence over ready execution row id" do
+    reset_ready_state!
+    time = Time.current
+    low_priority = insert_ready_job!(job_id: 101, ready_id: 101, queue: "machining",
+      business_number: 40, priority: 5, at: time - 3.seconds)
+    high_priority_a = insert_ready_job!(job_id: 102, ready_id: 102, queue: "machining",
+      business_number: 41, at: time - 2.seconds)
+    high_priority_b = insert_ready_job!(job_id: 103, ready_id: 103, queue: "machining",
+      business_number: 42, at: time - 1.second)
+
+    claimed = SolidQueue::ReadyExecution.claim("machining", 3, 42)
+
+    assert_equal [ high_priority_a.id, high_priority_b.id, low_priority.id ], claimed.map(&:job_id)
+  end
+
+  test "pause rows in an independent store control wildcard claims there" do
+    # The pause is its own table, not a job attribute, so a cutover that only
+    # copies job rows leaves the workshop claimable in the new store until the
+    # pause row is replicated too.
+    reset_ready_state!
+    enqueue_cutover_workload = -> {
+      3.times { |i| AddToBufferJob.set(queue: "workshop-a", priority: i).perform_later(100 + i) }
+      2.times { |i| AddToBufferJob.set(queue: "urgent").perform_later(200 + i) }
+    }
+
+    enqueue_cutover_workload.call
+    assert_equal 5, SolidQueue::ReadyExecution.claim("*", 10, 42).size
+    SolidQueue::ClaimedExecution.delete_all
+
+    # Re-create the workload and apply the pause row replicated from the old store.
+    enqueue_cutover_workload.call
+    SolidQueue::Queue.find_by_name("workshop-a").pause
+
+    claimed = SolidQueue::ReadyExecution.claim("*", 10, 42)
+    assert_equal %w[ urgent urgent ], claimed.map { |execution| execution.job.queue_name }
+    assert_equal 3, SolidQueue::ReadyExecution.queued_as("workshop-a").count
+  end
+
   test "distinct_values_of returns all distinct queue names" do
     AddToBufferJob.perform_later("hey") # goes to background queue
 
@@ -292,6 +354,50 @@ class SolidQueue::ReadyExecutionTest < ActiveSupport::TestCase
   end
 
   private
+    # Removes the records the class-level setup enqueues so the cutover tests
+    # start from a known, empty state with explicit primary keys.
+    def reset_ready_state!
+      SolidQueue::ReadyExecution.delete_all
+      SolidQueue::ClaimedExecution.delete_all
+      SolidQueue::Pause.delete_all
+      SolidQueue::Job.delete_all
+
+      connection = SolidQueue::ReadyExecution.connection
+      if connection.adapter_name == "SQLite"
+        %w[ solid_queue_ready_executions solid_queue_jobs ].each do |table|
+          connection.execute("DELETE FROM sqlite_sequence WHERE name = '#{table}'")
+        rescue ActiveRecord::StatementInvalid
+          # No autoincrement sequence has been created for this table yet.
+        end
+      end
+    end
+
+    # Builds the shape a dual-write cutover can leave behind: the local job id
+    # sequence is independent of arrival order, while the ready execution row
+    # keeps the id the source store assigned when the job became ready.
+    def insert_ready_job!(job_id:, ready_id:, queue:, business_number:, priority: 0, at:)
+      SolidQueue::Job.insert_all!([
+        {
+          id: job_id,
+          queue_name: queue,
+          class_name: AddToBufferJob.name,
+          arguments: { "job_class" => AddToBufferJob.name, "job_id" => "biz-#{business_number}",
+                       "provider_job_id" => nil, "priority" => priority,
+                       "arguments" => [ business_number ], "executions" => 0,
+                       "exception_executions" => {}, "locale" => "en" }.to_json,
+          priority: priority,
+          active_job_id: "biz-#{business_number}",
+          scheduled_at: at,
+          created_at: at,
+          updated_at: at
+        }
+      ])
+      SolidQueue::ReadyExecution.insert_all!([
+        { id: ready_id, job_id: job_id, queue_name: queue, priority: priority, created_at: at }
+      ])
+      SolidQueue::Job.find(job_id)
+    end
+
     def assert_claimed_jobs(count, &block)
       assert_difference -> { SolidQueue::ClaimedExecution.count } => +count, -> { SolidQueue::ReadyExecution.count } => -count do
         block.call

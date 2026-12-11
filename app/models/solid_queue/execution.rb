@@ -8,7 +8,13 @@ module SolidQueue
 
     self.abstract_class = true
 
-    scope :ordered, -> { order(priority: :asc, job_id: :asc) }
+    # The ready execution's own row id, not the job id, breaks ties inside one
+    # priority. Job ids are assigned by each database's own sequence, so they
+    # collide and reorder relative to each other when queue data is replicated
+    # between independently sequenced stores during a cutover. The ready
+    # execution row is created when the job becomes ready, so its id preserves
+    # the local first-in-first-out order inside this database.
+    scope :ordered, -> { order(priority: :asc, id: :asc) }
 
     belongs_to :job
 

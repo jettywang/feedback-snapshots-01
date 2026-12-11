@@ -326,7 +326,7 @@ To keep polling performant and ensure a covering index is always used, Solid Que
 -- No filtering by queue
 SELECT job_id
 FROM solid_queue_ready_executions
-ORDER BY priority ASC, job_id ASC
+ORDER BY priority ASC, id ASC
 LIMIT ?
 FOR UPDATE SKIP LOCKED;
 
@@ -334,10 +334,17 @@ FOR UPDATE SKIP LOCKED;
 SELECT job_id
 FROM solid_queue_ready_executions
 WHERE queue_name = ?
-ORDER BY priority ASC, job_id ASC
+ORDER BY priority ASC, id ASC
 LIMIT ?
 FOR UPDATE SKIP LOCKED;
 ```
+
+The tie-breaker inside one priority is the ready execution row's own `id`, not
+the `job_id`. Each database assigns job ids from its own sequence, so those ids
+collide and stop reflecting arrival order when queue data is replicated between
+independently sequenced stores during a cutover. The ready execution row is
+created where the job becomes ready, so its `id` keeps the first-in-first-out
+order stable within each store.
 
 The first one (no filtering by queue) is used when you specify
 ```yml
