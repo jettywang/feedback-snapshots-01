@@ -1,0 +1,5 @@
+Added runtime-switchable outbound request sampling (``RequestSampler`` and
+``SamplingTraceConfig``) with a bounded, backpressure-free event queue,
+exactly-once terminal correlation and level toggling that never changes
+responses or holds pooled connections
+-- by :user:`jettywang`.

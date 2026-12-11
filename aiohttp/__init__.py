@@ -90,6 +90,21 @@ from .payload import (
     payload_type,
 )
 from .resolver import AsyncResolver, DefaultResolver, ThreadedResolver
+from .sampling import (
+    SAMPLE_FULL,
+    SAMPLE_OFF,
+    SAMPLE_PARTIAL,
+    BoundedSampleQueue,
+    CallbackSampleExporter,
+    InMemorySampleExporter,
+    RequestSampler,
+    SampleEvent,
+    SampleExporter,
+    SampleLevel,
+    SampleStats,
+    SamplingTraceConfig,
+    SamplingTraceContext,
+)
 from .streams import EMPTY_PAYLOAD, DataQueue, EofStream, StreamReader
 from .tracing import (
     TraceConfig,
@@ -211,6 +226,20 @@ __all__: tuple[str, ...] = (
     "AsyncResolver",
     "DefaultResolver",
     "ThreadedResolver",
+    # sampling
+    "SAMPLE_FULL",
+    "SAMPLE_OFF",
+    "SAMPLE_PARTIAL",
+    "BoundedSampleQueue",
+    "CallbackSampleExporter",
+    "InMemorySampleExporter",
+    "RequestSampler",
+    "SampleEvent",
+    "SampleExporter",
+    "SampleLevel",
+    "SampleStats",
+    "SamplingTraceConfig",
+    "SamplingTraceContext",
     # streams
     "DataQueue",
     "EMPTY_PAYLOAD",

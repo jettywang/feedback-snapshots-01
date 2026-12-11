@@ -17,4 +17,5 @@ The page contains all information about aiohttp Client API:
    Client Middleware Cookbook <client_middleware_cookbook>
    Reference <client_reference>
    Tracing Reference <tracing_reference>
+   Sampling Reference <sampling_reference>
    The aiohttp Request Lifecycle <http_request_lifecycle>
