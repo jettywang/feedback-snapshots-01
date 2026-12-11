@@ -115,6 +115,33 @@ class TestFileBasedBuffer(unittest.TestCase):
         inst.prune()
         self.assertIs(inst.file, f)
 
+    def test_prune_preserves_unconsumed_read_position(self):
+        # The read position marks the first unconsumed byte. Pruning must
+        # rewrite only the unconsumed tail and leave the new file positioned
+        # at its start, so a subsequent get() returns that tail rather than
+        # nothing.
+        f = io.BytesIO(b"abcdef")
+        inst = self._makeOne(f)
+        inst.remain = 4
+        f.seek(2)  # two bytes were already consumed
+        nf = io.BytesIO()
+        inst.newfile = lambda *x: nf
+        inst.prune()
+        self.assertIs(inst.file, nf)
+        self.assertEqual(nf.getvalue(), b"cdef")
+        self.assertEqual(nf.tell(), 0)
+        self.assertEqual(inst.get(100), b"cdef")
+
+    def test_prune_closes_old_file(self):
+        f = io.BytesIO(b"abcdef")
+        inst = self._makeOne(f)
+        inst.remain = 6
+        nf = io.BytesIO()
+        inst.newfile = lambda *x: nf
+        inst.prune()
+        self.assertTrue(f.closed)
+        self.assertFalse(nf.closed)
+
     def test_close(self):
         f = io.BytesIO()
         inst = self._makeOne(f)
@@ -479,6 +506,95 @@ class TestOverflowableBuffer(unittest.TestCase):
         inst.buf = None
         self.assertIsNone(inst.close())  # doesnt raise
         self.buffers_to_close.remove(inst)
+
+    def test_set_overflow_lower_from_strbuf_promotes_and_keeps_data(self):
+        from waitress.buffers import TempfileBasedBuffer
+
+        inst = self._makeOne(1 << 20)
+        inst.append(b"abc")
+        self.assertIsNone(inst.buf)
+        inst.set_overflow(2)
+        self.assertIsInstance(inst.buf, TempfileBasedBuffer)
+        self.assertTrue(inst.overflowed)
+        self.assertEqual(inst.get(), b"abc")
+        self.assertEqual(inst.strbuf, b"")
+
+    def test_set_overflow_lower_from_bytesio_promotes_and_keeps_data(self):
+        from waitress.buffers import BytesIOBasedBuffer, TempfileBasedBuffer
+
+        inst = self._makeOne(1 << 20)
+        inst.append(b"x" * 9000)
+        self.assertIsInstance(inst.buf, BytesIOBasedBuffer)
+        inst.set_overflow(1024)
+        self.assertIsInstance(inst.buf, TempfileBasedBuffer)
+        self.assertTrue(inst.overflowed)
+        self.assertEqual(inst.get(), b"x" * 9000)
+
+    def test_set_overflow_lower_below_strbuf_size_creates_small_buffer(self):
+        # A lowered threshold still larger than the held data keeps the fast
+        # in-memory buffer instead of spilling to disk.
+        from waitress.buffers import BytesIOBasedBuffer
+
+        inst = self._makeOne(1 << 20)
+        inst.append(b"abc")
+        inst.set_overflow(1024)
+        self.assertIsInstance(inst.buf, BytesIOBasedBuffer)
+        self.assertFalse(inst.overflowed)
+        self.assertEqual(inst.get(), b"abc")
+
+    def test_set_overflow_raise_on_tempfile_is_lazy(self):
+        from waitress.buffers import BytesIOBasedBuffer, TempfileBasedBuffer
+
+        inst = self._makeOne(10)
+        inst.append(b"y" * 9000)
+        self.assertIsInstance(inst.buf, TempfileBasedBuffer)
+        inst.set_overflow(1 << 20)
+        # Raising the threshold does not eagerly move data off the temp file.
+        self.assertIsInstance(inst.buf, TempfileBasedBuffer)
+        self.assertTrue(inst.overflowed)
+        self.assertEqual(inst.get(), b"y" * 9000)
+        # Once consumed and pruned it reverts to the fast buffer.
+        inst.get(9000, skip=True)
+        inst.prune()
+        self.assertIsInstance(inst.buf, BytesIOBasedBuffer)
+        self.assertFalse(inst.overflowed)
+
+    def test_set_overflow_lower_then_append_keeps_full_payload(self):
+        payload = b"z" * 9000
+        inst = self._makeOne(1 << 20)
+        inst.append(payload[:5000])
+        inst.set_overflow(4096)
+        inst.append(payload[5000:])
+        self.assertEqual(len(inst), len(payload))
+        self.assertEqual(inst.get(), payload)
+
+    def test_set_overflow_does_not_leak_temp_file_descriptor(self):
+        import gc
+        from waitress.buffers import TempfileBasedBuffer
+
+        nf = io.BytesIO()
+        inst = self._makeOne(1 << 20)
+        inst.append(b"x" * 9000)
+        old = inst.buf
+
+        class TrackingTempfile(TempfileBasedBuffer):
+            def newfile(self):
+                return nf
+
+        # Force promotion through the tracked buffer class so the old backing
+        # file can be observed being closed.
+        from waitress import buffers
+
+        previous = buffers.TempfileBasedBuffer
+        buffers.TempfileBasedBuffer = TrackingTempfile
+        try:
+            inst.set_overflow(1024)
+        finally:
+            buffers.TempfileBasedBuffer = previous
+        self.assertIs(inst.buf.file, nf)
+        self.assertTrue(old.file.closed)
+        del old
+        gc.collect()
 
     def test_close_withbuf(self):
         class Buffer:

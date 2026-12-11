@@ -74,6 +74,16 @@ Bugfix
   https://github.com/Pylons/waitress/issues/466 and
   https://github.com/Pylons/waitress/pull/488
 
+- ``OverflowableBuffer`` now exposes ``set_overflow`` so the in-memory to
+  temporary-file spill threshold can be changed on a buffer that already holds
+  data. Lowering the threshold migrates buffered bytes without dropping them or
+  leaking the previous backing file, and raising it is applied lazily. The
+  underlying ``FileBasedBuffer.prune`` also keeps the read position at the first
+  unconsumed byte and closes the file it replaces, fixing a case where a pruned
+  buffer reported its length correctly but read back empty, and making sure the
+  temporary file descriptor is returned promptly rather than waiting on garbage
+  collection.
+
 3.0.2 (2024-11-16)
 ------------------
 

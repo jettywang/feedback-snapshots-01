@@ -82,21 +82,26 @@ class FileBasedBuffer:
 
     def prune(self):
         file = self.file
-        if self.remain == 0:
-            read_pos = file.tell()
-            file.seek(0, 2)
-            sz = file.tell()
-            file.seek(read_pos)
-            if sz == 0:
-                # Nothing to prune.
-                return
+        read_pos = file.tell()
+        file.seek(0, 2)
+        sz = file.tell()
+        file.seek(read_pos)
+        if sz == 0:
+            # Nothing to prune.
+            return
         nf = self.newfile()
         while True:
             data = file.read(COPY_BYTES)
             if not data:
                 break
             nf.write(data)
+        # ``file`` is positioned at the first unconsumed byte; the pruned
+        # file only contains those unconsumed bytes, so it must start there.
+        nf.seek(0)
         self.file = nf
+        # Release the backing file (and its file descriptor) promptly instead
+        # of waiting for garbage collection to close it.
+        file.close()
 
     def getfile(self):
         return self.file
@@ -211,6 +216,27 @@ class OverflowableBuffer:
     def __init__(self, overflow):
         # overflow is the maximum to be stored in a StringIO buffer.
         self.overflow = overflow
+
+    def set_overflow(self, overflow):
+        """
+        Change the overflow threshold of a buffer that may already hold data,
+        as happens when the spill threshold is adjusted at runtime.
+
+        Lowering the threshold takes effect immediately: any buffer that no
+        longer fits is promoted to a temp file. Raising it is lazy, the
+        buffer keeps its current (possibly file backed) storage until it is
+        pruned. All buffered data is carried over and the previous backing
+        file is closed, so this never drops bytes or leaks file descriptors.
+        """
+        self.overflow = overflow
+        buf = self.buf
+        if buf is None:
+            # Data is still held in strbuf; _create_buffer chooses the right
+            # storage for the new threshold while preserving strbuf.
+            if self.strbuf:
+                self._create_buffer()
+        elif not self.overflowed and len(buf) >= overflow:
+            self._set_large_buffer()
 
     def __len__(self):
         buf = self.buf
