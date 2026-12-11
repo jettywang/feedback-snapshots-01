@@ -58,6 +58,7 @@ __all__ = [
     "PackIndex2",
     "PackIndex3",
     "PackIndexEntry",
+    "PackIndexLargeOffsetTruncated",
     "PackIndexer",
     "PackInflater",
     "PackStreamCopier",
@@ -510,6 +511,69 @@ class PackFileDisappeared(Exception):
             obj: The pack or pack index that disappeared.
         """
         self.obj = obj
+
+
+class PackIndexLargeOffsetTruncated(KeyError):
+    """A pack index's large-offset carrier does not back a referenced entry.
+
+    Version 2 and 3 pack indexes encode offsets of ``2**31`` and above
+    through a second table: the 4-byte per-entry offset slot stores
+    ``0x80000000 | large_table_index`` and the real 64-bit offset lives in
+    an 8-byte slot of the large-offset table that follows the per-entry
+    tables. The size of that table is not recorded anywhere; it is implied
+    by the highest slot index referenced.
+
+    An index whose large-offset table lost its tail (a partially preserved
+    archive, a short copy) can still contain every name, CRC and 4-byte
+    offset slot, so name iteration and binary search look complete. Reading
+    the missing 8-byte slot must not fall through to whatever bytes follow
+    it -- trailer checksums or a neighbouring object's offset -- because
+    that resolves the requested name to a different object's range. It is
+    reported here instead, against the failing entry and the exact byte
+    range the index would have had to contain.
+
+    Attributes:
+        entry_index: Position of the entry (and its name) in index order.
+        large_table_index: Index of the missing slot in the large-offset
+            table.
+        range_start: Start offset of the required 8-byte slot.
+        range_end: Offset just past the required slot.
+        carrier_size: Size of the loaded/mapped index carrier in bytes.
+        filename: Path of the index file, when known.
+    """
+
+    entry_index: int
+    large_table_index: int
+    range_start: int
+    range_end: int
+    carrier_size: int
+    filename: str | None
+
+    def __init__(
+        self,
+        *,
+        entry_index: int,
+        large_table_index: int,
+        range_start: int,
+        range_end: int,
+        carrier_size: int,
+        filename: str | os.PathLike[str] | None = None,
+    ) -> None:
+        """Initialize the error for a missing large-offset slot."""
+        self.entry_index = entry_index
+        self.large_table_index = large_table_index
+        self.range_start = range_start
+        self.range_end = range_end
+        self.carrier_size = carrier_size
+        self.filename = os.fspath(filename) if filename is not None else None
+        location = f"pack index {self.filename}" if self.filename else "pack index"
+        message = (
+            f"{location} entry #{entry_index} references large-offset table "
+            f"slot #{large_table_index} at bytes [{range_start}, {range_end}), "
+            f"but the index carrier only provides {carrier_size} bytes; "
+            "the large-offset table was not fully preserved"
+        )
+        super().__init__(message)
 
 
 class UnpackedObject:
@@ -1154,6 +1218,9 @@ class FilePackIndex(PackIndex):
 
     _fan_out_table: list[int]
     _file: IO[bytes] | _GitFile | None = None
+    hash_size: int
+    # Offset of the large-offset table (v2/v3 only); set by subclasses.
+    _pack_offset_largetable_offset: int
 
     def __init__(
         self,
@@ -1251,6 +1318,66 @@ class FilePackIndex(PackIndex):
     def _unpack_offset(self, i: int) -> int:
         """Unpack the i-th object offset from the index file."""
         raise NotImplementedError(self._unpack_offset)
+
+    def _unpack_large_offset(self, i: int, slot_value: int) -> int:
+        """Resolve a v2/v3 large-offset-table slot, bounding it to the table.
+
+        A 4-byte offset slot with the high bit set carries an index into the
+        large-offset table, not an offset. The table has no recorded length;
+        in a complete index it ends where the two checksums (pack and index)
+        begin. A slot is only readable when its 8 bytes are fully backed by
+        the carrier *and* lie before that trailer. Otherwise the bytes at the
+        computed position are trailer checksums or absent, and treating them
+        as an offset would resolve the entry to another object's range.
+
+        Args:
+            i: Position of the referencing entry in index order.
+            slot_value: Raw 4-byte offset slot value (high bit set).
+
+        Returns:
+            The 64-bit offset stored in the large-offset table.
+
+        Raises:
+            PackIndexLargeOffsetTruncated: If the slot is not backed by the
+                large-offset table.
+        """
+        large_table_index = slot_value & (2**31 - 1)
+        range_start = self._pack_offset_largetable_offset + large_table_index * 8
+        range_end = range_start + 8
+        contents = self._contents
+        carrier_size = len(contents)
+        trailer_size = 2 * self.hash_size
+        if carrier_size - trailer_size >= self._pack_offset_largetable_offset:
+            # A complete index ends with pack + index checksums; the
+            # large-offset table must end where those begin.
+            table_end = carrier_size - trailer_size
+        else:
+            # Too short to even hold the trailer: fall back to the carrier
+            # end, which catches a cut that stops mid-slot.
+            table_end = carrier_size
+        if range_end > carrier_size or range_end > table_end:
+            raise PackIndexLargeOffsetTruncated(
+                entry_index=i,
+                large_table_index=large_table_index,
+                range_start=range_start,
+                range_end=range_end,
+                carrier_size=carrier_size,
+                filename=self._filename,
+            )
+        offset = int(unpack_from(">Q", contents, range_start)[0])
+        if offset < 2**31:
+            # Only offsets at or above 2**31 use the large table; a smaller
+            # value means the slot was not written (e.g. a sparse hole) and
+            # must not be mistaken for a real, low object offset.
+            raise PackIndexLargeOffsetTruncated(
+                entry_index=i,
+                large_table_index=large_table_index,
+                range_start=range_start,
+                range_end=range_end,
+                carrier_size=carrier_size,
+                filename=self._filename,
+            )
+        return offset
 
     def _unpack_crc32_checksum(self, i: int) -> int | None:
         """Unpack the crc32 checksum for the i-th object from the index file."""
@@ -1521,10 +1648,7 @@ class PackIndex2(FilePackIndex):
         offset = self._pack_offset_table_offset + i * 4
         offset_val = int(unpack_from(">L", self._contents, offset)[0])
         if offset_val & (2**31):
-            offset = (
-                self._pack_offset_largetable_offset + (offset_val & (2**31 - 1)) * 8
-            )
-            offset_val = int(unpack_from(">Q", self._contents, offset)[0])
+            return self._unpack_large_offset(i, offset_val)
         return offset_val
 
     def _unpack_crc32_checksum(self, i: int) -> int:
@@ -1652,11 +1776,7 @@ class PackIndex3(FilePackIndex):
         offset = unpack_from(">L", self._contents, offset_pos)[0]
         assert isinstance(offset, int)
         if offset & (2**31):
-            large_offset_pos = (
-                self._pack_offset_largetable_offset + (offset & (2**31 - 1)) * 8
-            )
-            offset = unpack_from(">Q", self._contents, large_offset_pos)[0]
-            assert isinstance(offset, int)
+            return self._unpack_large_offset(i, offset)
         return offset
 
     def _unpack_crc32_checksum(self, i: int) -> int:

@@ -24,6 +24,7 @@
 
 import os
 import shutil
+import struct
 import sys
 import tempfile
 import threading
@@ -50,6 +51,7 @@ from dulwich.pack import (
     PackData,
     PackFileDisappeared,
     PackIndex3,
+    PackIndexLargeOffsetTruncated,
     PackStreamReader,
     UnpackedObject,
     UnresolvedDeltas,
@@ -1575,6 +1577,108 @@ class MalformedPackIndexTests(TestCase):
         with self.assertRaises(AssertionError) as cm:
             load_pack_index(path, DEFAULT_OBJECT_FORMAT)
         self.assertIn("needs at least", str(cm.exception))
+
+
+class LargeOffsetPackIndexTests(TestCase):
+    """Large-offset entries must not expand into neighbouring bytes."""
+
+    PACK_CHECKSUM = b"P" * 20
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.tempdir = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tempdir)
+
+    def _entries(self):
+        entries = [
+            (hex_to_sha("4e6388232ec39792661e2e75db8fb117fc869ce6"), 12, 24),
+            (hex_to_sha("6f670c0fb53f9463760b7295fbb814e965fb20c8"), 0x1_0000_0040, 42),
+            (hex_to_sha("e98f071751bd77f59967bfa671cd2caebdccc9a2"), 0x3_0000_0080, 92),
+        ]
+        return sorted(entries, key=lambda entry: entry[0])
+
+    def _write_index(self, write_fn, version):
+        path = os.path.join(self.tempdir, f"large-v{version}.idx")
+        with GitFile(path, "wb") as f:
+            write_fn(f, self._entries(), self.PACK_CHECKSUM)
+        return path
+
+    def _layout(self, n, version=2):
+        header = 16 if version == 3 else 8
+        names = header + 0x100 * 4
+        crc = names + 20 * n
+        offsets = crc + 4 * n
+        large = offsets + 4 * n
+        return names, crc, offsets, large
+
+    def _check_truncated(self, version, write_fn):
+        entries = self._entries()
+        n = len(entries)
+        names, crc, offsets, large = self._layout(n, version)
+        with open(self._write_index(write_fn, version), "rb") as f:
+            raw = f.read()
+        slots = [struct.unpack_from(">L", raw, offsets + 4 * i)[0] for i in range(n)]
+        refs = [(i, v & 0x7FFFFFFF) for i, v in enumerate(slots) if v & 0x80000000]
+        self.assertEqual([k for _, k in refs], [0, 1])
+        victim_i = next(i for i, k in refs if k == 1)
+        victim, victim_offset, _ = entries[victim_i]
+        healthy = [(i, e) for i, e in enumerate(entries) if i != victim_i]
+
+        broken = raw[: large + 8]
+        path = os.path.join(self.tempdir, f"cut-v{version}.idx")
+        with open(path, "wb") as f:
+            f.write(broken)
+
+        idx = load_pack_index(path, DEFAULT_OBJECT_FORMAT)
+        self.addCleanup(idx.close)
+        self.assertEqual(len(list(idx._itersha())), n)
+        for i, (sha, offset, _crc) in healthy:
+            self.assertEqual(idx.object_offset(sha), offset)
+        with self.assertRaises(PackIndexLargeOffsetTruncated) as cm:
+            idx.object_offset(victim)
+        err = cm.exception
+        self.assertIsInstance(err, KeyError)
+        self.assertEqual(err.entry_index, victim_i)
+        self.assertEqual(err.large_table_index, 1)
+        self.assertEqual(err.range_start, large + 8)
+        self.assertEqual(err.range_end, large + 16)
+        self.assertEqual(err.carrier_size, len(broken))
+        with self.assertRaises(PackIndexLargeOffsetTruncated):
+            list(idx.iterentries())
+
+        # Reopening the same carrier gives the same conclusion.
+        idx2 = load_pack_index(path, DEFAULT_OBJECT_FORMAT)
+        self.addCleanup(idx2.close)
+        with self.assertRaises(PackIndexLargeOffsetTruncated) as cm2:
+            idx2.object_offset(victim)
+        self.assertEqual(
+            (cm2.exception.entry_index, cm2.exception.range_start),
+            (victim_i, large + 8),
+        )
+
+    def test_v2_truncated_large_offset_table(self):
+        self._check_truncated(2, write_pack_index_v2)
+
+    def test_v3_truncated_large_offset_table(self):
+        self._check_truncated(3, write_pack_index_v3)
+
+    def test_v2_zeroed_large_offset_slot_is_not_an_offset(self):
+        # A sparse hole leaves zeros where the 8-byte offset should be; zero
+        # is not a valid large offset and must not resolve to offset 0.
+        entries = self._entries()
+        n = len(entries)
+        names, crc, offsets, large = self._layout(n)
+        with open(self._write_index(write_pack_index_v2, 2), "rb") as f:
+            raw = bytearray(f.read())
+        raw[large + 8 : large + 16] = b"\x00" * 8
+        path = os.path.join(self.tempdir, "hole-v2.idx")
+        with open(path, "wb") as f:
+            f.write(raw)
+        idx = load_pack_index(path, DEFAULT_OBJECT_FORMAT)
+        self.addCleanup(idx.close)
+        victim = entries[2][0]
+        with self.assertRaises(PackIndexLargeOffsetTruncated):
+            idx.object_offset(victim)
 
 
 class WritePackIndexTests(TestCase):
