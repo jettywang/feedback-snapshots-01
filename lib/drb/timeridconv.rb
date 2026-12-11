@@ -20,59 +20,51 @@ module DRb
 
       def initialize(keeping=600)
         super()
-        @sentinel = Object.new
-        @gc = {}
-        @renew = {}
+        # Maps an object id to the object together with the absolute time
+        # (Time) at which the entry is allowed to expire.  Every object gets
+        # its own deadline, which is renewed on each access, so an actively
+        # referenced object is never reclaimed merely because unrelated
+        # traffic advanced a shared rotation window.
+        @table = {}
         @keeping = keeping
+        # Retained for backward compatibility (some code pokes at this
+        # instance variable).  Reclamation is now driven lazily by per-object
+        # deadlines instead of a dedicated timer, so it stays nil.
         @expires = nil
+        @next_prune = nil
       end
 
       def add(obj)
         synchronize do
-          rotate
           key = obj.__id__
-          @renew[key] = obj
-          invoke_keeper
+          @table[key] = [obj, Time.now + @keeping]
           return key
         end
       end
 
       def fetch(key)
         synchronize do
-          rotate
-          obj = peek(key)
-          raise InvalidIndexError if obj == @sentinel
-          @renew[key] = obj # KeepIt
+          prune
+          entry = @table[key]
+          raise InvalidIndexError if entry.nil?
+          obj, = entry
+          # Renew the deadline: a live reference stays reachable as long as
+          # it keeps being used, regardless of how long the service has run.
+          @table[key] = [obj, Time.now + @keeping]
           return obj
         end
       end
 
       private
-      def peek(key)
-        return @renew.fetch(key) { @gc.fetch(key, @sentinel) }
-      end
-
-      def invoke_keeper
-        return if @expires
-        @expires = Time.now + @keeping
-        on_gc
-      end
-
-      def on_gc
-        return unless Thread.main.alive?
-        return if @expires.nil?
-        Thread.new { rotate } if @expires < Time.now
-        ObjectSpace.define_finalizer(Object.new) {on_gc}
-      end
-
-      def rotate
-        synchronize do
-          if @expires &.< Time.now
-            @gc = @renew      # GCed
-            @renew = {}
-            @expires = @gc.empty? ? nil : Time.now + @keeping
-          end
-        end
+      # Drop only the entries whose own deadline has passed.  The sweep is
+      # amortized so the common path stays O(1); no background thread or
+      # ObjectSpace finalizer is involved, hence nothing accumulates as the
+      # service is toggled online/offline.
+      def prune
+        now = Time.now
+        return if @next_prune && now < @next_prune
+        @table.delete_if { |_, (_, deadline)| deadline <= now }
+        @next_prune = now + @keeping
       end
     end
 

@@ -51,7 +51,9 @@ class TestDRbObjectTimerIdConv < Test::Unit::TestCase
 
   def teardown
     super
-    # stop DRb::TimerIdConv::TimerHolder2#on_gc
+    # The holder reclaims entries lazily from per-object deadlines and no
+    # longer runs a background reaper, so there is nothing to stop here; the
+    # @expires ivar is kept only for backward compatibility.
     @idconv.instance_eval do
       @holder.instance_eval do
         @expires = nil
