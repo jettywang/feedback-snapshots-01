@@ -21,7 +21,7 @@ import functools
 import numbers
 import socket
 import ssl
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any, Tuple
 
 from tornado import gen
@@ -55,13 +55,15 @@ class _Connector:
 
     In this implementation, we partition the addresses by family, and
     make the first connection attempt to whichever address was
-    returned first by ``getaddrinfo``.  If that connection fails or
-    times out, we begin a connection in parallel to the first address
-    of the other family.  If there are additional failures we retry
-    with other addresses, keeping one connection attempt per family
-    in flight at a time.
+    returned first by ``getaddrinfo``.  Further attempts are started on
+    a staggered schedule, interleaving the address families as in
+    RFC8305, so that an address whose connection attempt hangs does not
+    block the remaining (possibly healthy) addresses from being tried.
+    If an attempt fails we immediately move on to the next untried
+    address.
 
     http://tools.ietf.org/html/rfc6555
+    https://www.rfc-editor.org/rfc/rfc8305
 
     """
 
@@ -81,10 +83,19 @@ class _Connector:
         self.last_error: Exception | None = None
         self.remaining = len(addrinfo)
         self.primary_addrs, self.secondary_addrs = self.split(addrinfo)
+        # Untried addresses, interleaving the two families so that a
+        # hanging attempt does not block the rest of the address set.
+        self.untried: list[tuple[socket.AddressFamily, tuple[Any, ...]]] = []
+        for i in range(max(len(self.primary_addrs), len(self.secondary_addrs))):
+            if i < len(self.primary_addrs):
+                self.untried.append(self.primary_addrs[i])
+            if i < len(self.secondary_addrs):
+                self.untried.append(self.secondary_addrs[i])
         self.streams: set[IOStream] = set()
         # Addresses with connection attempts in progress. Used for
         # error messages.
         self.pending_addrs: set[tuple[Any, ...]] = set()
+        self.attempt_delay = _INITIAL_CONNECT_TIMEOUT
 
     @staticmethod
     def split(
@@ -117,23 +128,19 @@ class _Connector:
         connect_timeout: float | datetime.timedelta | None = None,
     ) -> "Future[Tuple[socket.AddressFamily, Any, IOStream]]":
         # Set the timeouts first: try_connect may fail synchronously, and
-        # on_connect_done will then skip ahead to the secondary addresses.
+        # on_connect_done will then skip ahead to the next address.
+        self.attempt_delay = timeout
         self.set_timeout(timeout)
         if connect_timeout is not None:
             self.set_connect_timeout(connect_timeout)
-        self.try_connect(iter(self.primary_addrs))
+        self.try_connect()
         future_add_done_callback(self.future, self.on_future_done)
         return self.future
 
-    def try_connect(
-        self, addrs: Iterator[tuple[socket.AddressFamily, tuple[Any, ...]]]
-    ) -> None:
-        try:
-            af, addr = next(addrs)
-        except StopIteration:
-            # We've reached the end of our queue, but the other queue
-            # might still be working.  Send a final error on the future
-            # only when both queues are finished.
+    def try_connect(self) -> None:
+        if not self.untried:
+            # We've reached the end of our queue.  Send a final error on
+            # the future only when every attempt has finished.
             if self.remaining == 0 and not self.future.done():
                 self.future.set_exception(
                     self.last_error or IOError("connection failed")
@@ -142,6 +149,7 @@ class _Connector:
                 # stream may still be open.
                 self.close_streams()
             return
+        af, addr = self.untried.pop(0)
         try:
             stream, future = self.connect(af, addr)
         except Exception as e:
@@ -154,12 +162,11 @@ class _Connector:
             self.streams.add(stream)
             self.pending_addrs.add(addr)
         future_add_done_callback(
-            future, functools.partial(self.on_connect_done, addrs, af, addr)
+            future, functools.partial(self.on_connect_done, af, addr)
         )
 
     def on_connect_done(
         self,
-        addrs: Iterator[tuple[socket.AddressFamily, tuple[Any, ...]]],
         af: socket.AddressFamily,
         addr: tuple[Any, ...],
         future: "Future[IOStream]",
@@ -177,12 +184,7 @@ class _Connector:
             # our caller has not been cancelled.
             if not isinstance(e, asyncio.CancelledError):
                 self.last_error = e
-            self.try_connect(addrs)
-            if self.timeout is not None:
-                # If the first attempt failed, don't wait for the
-                # timeout to try an address from the secondary queue.
-                self.io_loop.remove_timeout(self.timeout)
-                self.on_timeout()
+            self.try_connect()
             return
         self.clear_timeouts()
         if self.future.done():
@@ -196,11 +198,13 @@ class _Connector:
     def on_future_done(
         self, future: "Future[Tuple[socket.AddressFamily, Any, IOStream]]"
     ) -> None:
+        # The connector's future is resolved, so the stagger schedule and
+        # the connect timeout are no longer needed.
+        self.clear_timeouts()
         if future.cancelled():
             # The caller gave up (e.g. asyncio.wait_for). Close any
             # connection attempts that are still in progress instead of
             # leaving them open until the OS gives up on them.
-            self.clear_timeouts()
             self.close_streams()
 
     def set_timeout(self, timeout: float) -> None:
@@ -210,12 +214,13 @@ class _Connector:
 
     def on_timeout(self) -> None:
         self.timeout = None
-        if not self.future.done():
-            self.try_connect(iter(self.secondary_addrs))
-
-    def clear_timeout(self) -> None:
-        if self.timeout is not None:
-            self.io_loop.remove_timeout(self.timeout)
+        if self.future.done():
+            return
+        # Stagger in the next untried address, and keep staggering while
+        # untried addresses remain.
+        self.try_connect()
+        if self.untried:
+            self.set_timeout(self.attempt_delay)
 
     def set_connect_timeout(self, connect_timeout: float | datetime.timedelta) -> None:
         self.connect_timeout = self.io_loop.add_timeout(
@@ -236,8 +241,10 @@ class _Connector:
     def clear_timeouts(self) -> None:
         if self.timeout is not None:
             self.io_loop.remove_timeout(self.timeout)
+            self.timeout = None
         if self.connect_timeout is not None:
             self.io_loop.remove_timeout(self.connect_timeout)
+            self.connect_timeout = None
 
     def close_streams(self) -> None:
         for stream in self.streams:

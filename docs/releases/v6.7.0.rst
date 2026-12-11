@@ -402,6 +402,11 @@ Type annotation changes
 
 - If the caller is cancelled just after a connection (or its TLS handshake) completes, the
   stream is now closed instead of being leaked.
+- Connection attempts to the addresses of a resolved hostname are now staggered across
+  the whole address set (interleaving address families as in RFC 8305) instead of trying
+  one address per family at a time. An address whose connection attempt hangs no longer
+  blocks the remaining addresses from being tried, so a healthy address is not reported
+  as timed out together with a faulty one.
 
 `tornado.tcpserver`
 ~~~~~~~~~~~~~~~~~~~

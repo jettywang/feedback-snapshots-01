@@ -463,21 +463,53 @@ class ConnectorTest(AsyncTestCase):
     def test_one_family_second_try_timeout(self):
         conn, future = self.start_connect([(AF1, "a"), (AF1, "b")])
         self.assert_pending((AF1, "a"))
-        # trigger the timeout while the first lookup is pending;
-        # nothing happens.
+        # Triggering the timeout while the first attempt is pending
+        # staggers in the next untried address, even within one family,
+        # so a healthy address is not blocked behind a hanging one.
         conn.on_timeout()
-        self.assert_pending((AF1, "a"))
+        self.assert_pending((AF1, "a"), (AF1, "b"))
         self.resolve_connect(AF1, "a", False)
         self.assert_pending((AF1, "b"))
         self.resolve_connect(AF1, "b", True)
         self.assertEqual(future.result(), (AF1, "b", self.streams["b"]))
 
+    def test_one_family_third_try_timeout(self):
+        # Each timeout staggers in another untried address.
+        conn, future = self.start_connect([(AF1, "a"), (AF1, "b"), (AF1, "c")])
+        self.assert_pending((AF1, "a"))
+        conn.on_timeout()
+        self.assert_pending((AF1, "a"), (AF1, "b"))
+        conn.on_timeout()
+        self.assert_pending((AF1, "a"), (AF1, "b"), (AF1, "c"))
+        self.resolve_connect(AF1, "c", True)
+        self.assertEqual(future.result(), (AF1, "c", self.streams["c"]))
+        # The losing attempts are closed.
+        self.assertTrue(self.streams.pop("a").closed)
+        self.assertTrue(self.streams.pop("b").closed)
+
+    def test_stagger_interleaves_families(self):
+        # Staggered attempts alternate between the two families.
+        conn, future = self.start_connect(self.addrinfo)
+        self.assert_pending((AF1, "a"))
+        conn.on_timeout()
+        self.assert_pending((AF1, "a"), (AF2, "c"))
+        conn.on_timeout()
+        self.assert_pending((AF1, "a"), (AF2, "c"), (AF1, "b"))
+        conn.on_timeout()
+        self.assert_pending((AF1, "a"), (AF2, "c"), (AF1, "b"), (AF2, "d"))
+        self.resolve_connect(AF2, "d", True)
+        self.assertEqual(future.result(), (AF2, "d", self.streams["d"]))
+        # The losing attempts are closed.
+        self.assertTrue(self.streams.pop("a").closed)
+        self.assertTrue(self.streams.pop("b").closed)
+        self.assertTrue(self.streams.pop("c").closed)
+
     def test_two_families_immediate_failure(self):
         conn, future = self.start_connect(self.addrinfo)
         self.assert_pending((AF1, "a"))
         self.resolve_connect(AF1, "a", False)
-        self.assert_pending((AF1, "b"), (AF2, "c"))
-        self.resolve_connect(AF1, "b", False)
+        # The next address in the interleaved order is tried immediately.
+        self.assert_pending((AF2, "c"))
         self.resolve_connect(AF2, "c", True)
         self.assertEqual(future.result(), (AF2, "c", self.streams["c"]))
 
@@ -509,27 +541,27 @@ class ConnectorTest(AsyncTestCase):
         conn.on_timeout()
         self.assert_pending((AF1, "a"), (AF2, "c"))
         self.resolve_connect(AF2, "c", False)
+        # Failed attempts are followed by the next address in the
+        # interleaved order.
+        self.assert_pending((AF1, "a"), (AF1, "b"))
+        self.resolve_connect(AF1, "b", False)
         self.assert_pending((AF1, "a"), (AF2, "d"))
         self.resolve_connect(AF2, "d", False)
-        # one queue is now empty
+        # every address has now been tried
         self.assert_pending((AF1, "a"))
-        self.resolve_connect(AF1, "a", False)
-        self.assert_pending((AF1, "b"))
         self.assertFalse(future.done())
-        self.resolve_connect(AF1, "b", False)
+        self.resolve_connect(AF1, "a", False)
         self.assertRaises(IOError, future.result)
 
     def test_sync_failure_first_address(self):
         # A synchronous failure is treated like an immediate asynchronous
-        # one: move on to the next address and start the secondary family
+        # one: move on to the next address in the interleaved order
         # without waiting for the timeout.
         self.sync_failures.add("a")
         conn, future = self.start_connect(self.addrinfo)
-        self.assert_pending((AF1, "b"), (AF2, "c"))
-        self.resolve_connect(AF1, "b", True)
-        self.assertEqual(future.result(), (AF1, "b", self.streams["b"]))
+        self.assert_pending((AF2, "c"))
         self.resolve_connect(AF2, "c", True)
-        self.assertTrue(self.streams.pop("c").closed)
+        self.assertEqual(future.result(), (AF2, "c", self.streams["c"]))
 
     def test_sync_failure_whole_family(self):
         # e.g. AF_INET6 sockets are not supported on this system.
