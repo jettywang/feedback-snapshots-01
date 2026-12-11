@@ -928,8 +928,45 @@ module DRb
       @config = config
       @acl = config[:tcp_acl]
       @msg = DRbMessage.new(config)
+      @closed = false
       set_sockopt(@socket)
+      apply_io_timeout(@socket, config)
       @shutdown_pipe_r, @shutdown_pipe_w = IO.pipe
+    end
+
+    # Resolve the per-operation blocking IO timeout (seconds) for a
+    # socket built with +config+.
+    #
+    # A positive timeout config value (+:timeout+, or the
+    # +:io_timeout+/+:read_timeout+/+:write_timeout+ aliases) bounds how
+    # long a single socket read or write may block.  This keeps a
+    # reverse callback pinned on a client that has stopped reading from
+    # tying up the server thread indefinitely: the stalled IO fails with
+    # DRbConnError and the invocation settles through its normal error
+    # or cancellation path.  When no value is configured the socket keeps
+    # the traditional infinite blocking semantics, so long lived calls
+    # and slowly progressing peers are unaffected.  The +DRB_IO_TIMEOUT+
+    # environment variable is honored as an operational default.
+    def self.io_timeout(config)
+      value = config[:timeout] || config[:io_timeout] ||
+              config[:read_timeout] || config[:write_timeout]
+      if value.nil? && ENV.key?("DRB_IO_TIMEOUT")
+        value = ENV["DRB_IO_TIMEOUT"]
+      end
+      return nil if value.nil? || value.to_s.empty?
+      seconds = Float(value)
+      seconds.positive? ? seconds : nil
+    rescue ArgumentError, TypeError
+      nil
+    end
+
+    def apply_io_timeout(soc, config) # :nodoc:
+      timeout = self.class.io_timeout(config)
+      return unless timeout && soc.respond_to?(:timeout=)
+      soc.timeout = timeout
+    rescue ArgumentError, Errno::EINVAL, IOError
+      # The socket may already be shut down, or the platform may reject
+      # the deadline; fall back to plain blocking IO.
     end
 
     # Get the URI that we are connected to.
@@ -973,17 +1010,19 @@ module DRb
     # returned by #open or by #accept, then it closes this particular
     # client-server session.
     def close
+      return if @closed
+      @closed = true
       shutdown
       if @socket
-        @socket.close
+        @socket.close rescue nil
         @socket = nil
       end
       close_shutdown_pipe
     end
 
     def close_shutdown_pipe
-      @shutdown_pipe_w.close
-      @shutdown_pipe_r.close
+      @shutdown_pipe_w.close rescue nil
+      @shutdown_pipe_r.close rescue nil
     end
     private :close_shutdown_pipe
 
@@ -1016,17 +1055,22 @@ module DRb
 
     # Graceful shutdown
     def shutdown
-      @shutdown_pipe_w.close
+      @shutdown_pipe_w.close rescue nil
     end
 
     # Check to see if this connection is alive.
     def alive?
-      return false unless @socket
-      if @socket.to_io.wait_readable(0)
-        close
-        return false
+      return false if @closed || !@socket
+      begin
+        if @socket.to_io.wait_readable(0)
+          close
+          return false
+        end
+        true
+      rescue IOError, Errno::EBADF
+        close rescue nil
+        false
       end
-      true
     end
 
     def set_sockopt(soc) # :nodoc:
@@ -1278,49 +1322,90 @@ module DRb
   class DRbConn
     POOL_SIZE = 16  # :nodoc:
 
+    @pool_proxy = nil
+    @pool_lock = Mutex.new
+
     def self.make_pool
       ThreadObject.new do |queue|
         pool = []
         while true
           queue._execute do |message|
-            case(message[0])
-            when :take then
-              remote_uri = message[1]
-              conn = nil
-              new_pool = []
-              pool.each do |c|
-                if conn.nil? and c.uri == remote_uri
-                  conn = c if c.alive?
-                else
-                  new_pool.push c
+            begin
+              case(message[0])
+              when :take then
+                remote_uri = message[1]
+                conn = nil
+                new_pool = []
+                pool.each do |c|
+                  if conn.nil? and c.uri == remote_uri
+                    conn = c if c.alive?
+                  else
+                    new_pool.push c
+                  end
                 end
+                pool = new_pool
+                conn
+              when :store then
+                conn = message[1]
+                pool.unshift(conn)
+                while pool.size > POOL_SIZE
+                  victim = pool.pop
+                  victim.close rescue nil
+                end
+                conn
+              when :close_all then
+                pool.each { |c| c.close rescue nil }
+                pool.clear
+                true
+              else
+                nil
               end
-              pool = new_pool
-              conn
-            when :store then
-              conn = message[1]
-              pool.unshift(conn)
-              pool.pop.close while pool.size > POOL_SIZE
-              conn
-            else
-              nil
+            rescue => e
+              # A failing pool operation must never terminate the single
+              # pool thread; otherwise every later DRb call in this
+              # process would block forever waiting for a pool reply.
+              [:pool_error, e.class.name, e.message]
             end
           end
         end
       end
     end
-    @pool_proxy = nil
 
     def self.stop_pool
-      @pool_proxy&.kill
+      proxy = @pool_proxy
       @pool_proxy = nil
+      return unless proxy
+      begin
+        proxy.close_all
+      rescue Exception
+        # The pool thread may already be gone; #kill reaps it below.
+      ensure
+        proxy.kill rescue nil
+      end
     end
 
-    def self.open(remote_uri)  # :nodoc:
-      begin
-        @pool_proxy = make_pool unless @pool_proxy&.alive?
+    # Return the live pool proxy, creating it once under a lock so
+    # concurrent first uses do not spawn several pool threads.
+    def self.pool_proxy
+      proxy = @pool_proxy
+      return proxy if proxy && proxy.alive?
+      @pool_lock.synchronize do
+        proxy = @pool_proxy
+        unless proxy && proxy.alive?
+          proxy = make_pool
+          @pool_proxy = proxy
+        end
+        proxy
+      end
+    end
+    private_class_method :pool_proxy
 
-        conn = @pool_proxy.take(remote_uri)
+    def self.open(remote_uri)  # :nodoc:
+      conn = nil
+      begin
+        proxy = pool_proxy
+        taken = proxy.take(remote_uri) if proxy
+        conn = taken if taken.is_a?(DRbConn)
         conn = self.new(remote_uri) unless conn
         succ, result = yield(conn)
         return succ, result
@@ -1328,9 +1413,15 @@ module DRb
       ensure
         if conn
           if succ
-            @pool_proxy.store(conn)
+            begin
+              pool_proxy.store(conn)
+            rescue Exception
+              # The pool may have been stopped concurrently; do not leak
+              # the connection in that case.
+              conn.close rescue nil
+            end
           else
-            conn.close
+            conn.close rescue nil
           end
         end
       end
@@ -1457,6 +1548,16 @@ module DRb
     # :argc_limit :: the maximum number of arguments to a remote
     #                method accepted by the server.  Defaults to
     #                256.
+    # :timeout :: per-operation blocking IO timeout in seconds for the
+    #             TCP sockets of this server and for outgoing calls made
+    #             from its invocation threads (including reverse
+    #             callbacks to the original client).  :io_timeout,
+    #             :read_timeout and :write_timeout are accepted as
+    #             aliases.  A peer that stops reading then fails the
+    #             blocked IO with DRbConnError instead of pinning the
+    #             service thread indefinitely.  nil (the default) keeps
+    #             blocking semantics; the DRB_IO_TIMEOUT environment
+    #             variable supplies an operational default.
     # The default values of these options can be modified on
     # a class-wide basis by the class methods #default_argc_limit,
     # #default_load_limit, #default_acl, #default_id_conv,
@@ -1490,6 +1591,8 @@ module DRb
       @idconv = @config[:idconv]
 
       @grp = ThreadGroup.new
+      @sessions = []
+      @sessions_mutex = Mutex.new
       @thread = run
 
       DRb.regist_server(self)
@@ -1513,6 +1616,19 @@ module DRb
 
     # The configuration of this DRbServer
     attr_reader :config
+
+    # The per-client protocol sessions currently being served.  Each
+    # entry is the DRbTCPSocket (or equivalent protocol object) backing
+    # one accepted client connection.
+    def sessions
+      @sessions_mutex.synchronize { @sessions.dup }
+    end
+
+    # Number of active per-client sessions.  This returns to the baseline
+    # once stalled or cancelled calls have been torn down.
+    def session_count
+      @sessions_mutex.synchronize { @sessions.size }
+    end
 
     # Set whether to operate in verbose mode.
     #
@@ -1766,29 +1882,53 @@ module DRb
           client_uri = client.uri
           @exported_uri << client_uri unless @exported_uri.include?(client_uri)
         end
+        add_session(client)
         _last_invoke_method = nil
-        loop do
-          begin
+        begin
+          loop do
             succ = false
+            broken = false
             invoke_method = InvokeMethod.new(self, client)
-            succ, result = invoke_method.perform
-            error_print(result) if !succ && verbose
-            unless DRbConnError === result && result.message == 'connection closed'
-              client.send_reply(succ, result)
+            begin
+              succ, result = invoke_method.perform
+              error_print(result) if !succ && verbose
+              unless DRbConnError === result && result.message == 'connection closed'
+                client.send_reply(succ, result)
+              end
+            rescue Exception => e
+              error_print(e) if verbose
+              broken = true
+            ensure
+              _last_invoke_method = invoke_method
+              if Thread.current['DRb']['stop_service']
+                shutdown
+                break
+              end
+              if !succ || broken
+                # The call failed or its reply could not be delivered.
+                # The session stream is no longer synchronized, so close
+                # it and end the handler thread instead of issuing the
+                # next request on a dead socket.  This is what lets a
+                # stalled/cancelled call release its connection and
+                # thread back to the baseline.
+                client.close
+                break
+              end
             end
-          rescue Exception => e
-            error_print(e) if verbose
-          ensure
-            _last_invoke_method = invoke_method
-            client.close unless succ
-            if Thread.current['DRb']['stop_service']
-              shutdown
-              break
-            end
-            break unless succ
           end
+        ensure
+          remove_session(client)
+          client.close rescue nil
         end
       end
+    end
+
+    def add_session(client) # :nodoc:
+      @sessions_mutex.synchronize { @sessions << client }
+    end
+
+    def remove_session(client) # :nodoc:
+      @sessions_mutex.synchronize { @sessions.delete(client) }
     end
   end
 
