@@ -1,5 +1,14 @@
 Unreleased
 ==========
+* hubs: canceled timer records at the heap minimum no longer drive the
+  runloop wake deadline; the timer heap is compacted in place when the
+  cancellation threshold is reached so cleanup cannot detach the heap being
+  traversed by a timer currently firing and the cancellation counter stays
+  consistent.
+* timeout: ``eventlet.Timeout`` timers are now scheduled as local timers
+  tied to the owning greenthread, so an abandoned wait whose greenthread has
+  exited or been killed is neutralized instead of firing late into a dead
+  greenlet and producing stale timeout records.
 
 0.41.4
 ======

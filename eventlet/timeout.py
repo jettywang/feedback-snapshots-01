@@ -63,10 +63,14 @@ class Timeout(BaseException):
         if self.seconds is None:  # "fake" timeout (never expires)
             self.timer = None
         elif self.exception is None or isinstance(self.exception, bool):  # timeout that raises self
-            self.timer = get_hub().schedule_call_global(
+            # A local timer is tied to the greenthread that owns this
+            # Timeout: if that wait is abandoned and the greenthread exits
+            # (or is killed) without canceling, the obsolete deadline is
+            # neutralized instead of throwing into a dead greenlet later.
+            self.timer = get_hub().schedule_call_local(
                 self.seconds, greenlet.getcurrent().throw, self)
         else:  # regular timeout with user-provided exception
-            self.timer = get_hub().schedule_call_global(
+            self.timer = get_hub().schedule_call_local(
                 self.seconds, greenlet.getcurrent().throw, self.exception)
         return self
 

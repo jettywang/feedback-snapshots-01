@@ -327,6 +327,15 @@ class BaseHub:
 
     def sleep_until(self):
         t = self.timers
+        # Drop canceled records that already own the heap minimum.  Leaving
+        # them in place would make the runloop wake at an obsolete deadline
+        # and spin through timer batches while live waits (for example
+        # healthy socket reads) are delayed.  This runs only in the runloop
+        # greenlet, never from a cancellation callback inside fire_timers,
+        # so it cannot race the timer currently being dispatched.
+        while t and t[0][1].called:
+            heapq.heappop(t)
+            self.timers_canceled -= 1
         if not t:
             return None
         return t[0][0]
@@ -410,9 +419,24 @@ class BaseHub:
         len_timers = len(self.timers) + len(self.next_timers)
         if len_timers > 1000 and len_timers / 2 <= self.timers_canceled:
             self.timers_canceled = 0
-            self.timers = [t for t in self.timers if not t[1].called]
-            self.next_timers = [t for t in self.next_timers if not t[1].called]
-            heapq.heapify(self.timers)
+            self._compact_timers()
+
+    def _compact_timers(self):
+        """Remove canceled timer records from the scheduled queues.
+
+        ``Timer.cancel`` can run from application code that is itself
+        executing inside a timer callback fired by ``fire_timers``.  The
+        queues are therefore compacted in place: replacing ``self.timers``
+        with a new list would leave the heap traversal in ``fire_timers``
+        popping a detached, already-rebuilt heap and double-counting the
+        canceled records.
+        """
+        live_heap = [item for item in self.timers if not item[1].called]
+        heapq.heapify(live_heap)
+        self.timers[:] = live_heap
+        self.next_timers[:] = [
+            item for item in self.next_timers if not item[1].called
+        ]
 
     def prepare_timers(self):
         heappush = heapq.heappush
