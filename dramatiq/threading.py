@@ -25,6 +25,7 @@ from .logging import get_logger
 
 __all__ = [
     "Interrupt",
+    "clear_thread_exception",
     "current_platform",
     "is_gevent_active",
     "raise_thread_exception",
@@ -88,3 +89,22 @@ def _raise_thread_exception_cpython(thread_id, exception):
     elif count > 1:  # pragma: no cover
         logger.critical("Exception (%s) was set in multiple threads.  Undoing...", exctype)
         ctypes.pythonapi.PyThreadState_SetAsyncExc(thread_id, ctypes.c_long(0))
+
+
+def clear_thread_exception(thread_id):
+    """Clear any asynchronously scheduled exception for a thread.
+
+    This is used to discard interrupts that were scheduled for a
+    previous message but haven't been delivered yet.  Without this, a
+    late interrupt could be raised inside a later message running on
+    the same (reused) worker thread.
+
+    Currently, this is only available on CPython.
+    """
+    if current_platform == "CPython":
+        _clear_thread_exception_cpython(thread_id)
+
+
+def _clear_thread_exception_cpython(thread_id):
+    thread_id = thread_id_ctype(thread_id)
+    ctypes.pythonapi.PyThreadState_SetAsyncExc(thread_id, ctypes.c_long(0))

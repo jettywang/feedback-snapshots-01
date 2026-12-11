@@ -15,6 +15,17 @@ Fixed
   broker, so a socket timeout while fetching, acking or nacking is reported
   as a closed connection instead of an unexpected error.
   (`#894`_, `#895`_, `@HardMax71`_, `@LincolnPuzey`_)
+* Time limits are now bound to the message execution rather than to the
+  worker thread that happens to run it.  An expired deadline is discarded
+  when the message has already finished, so a late interrupt can no longer
+  be published as a failure for the next message on a reused thread.
+* Changing the default :class:`TimeLimit` at runtime now extends the
+  deadline of messages that are already running instead of only affecting
+  new messages.
+* Workers temporarily start overflow threads when all core threads are
+  busy and messages are waiting, so short jobs aren't starved by jobs
+  blocked on a slow device.  Overflow threads retire once idle, returning
+  the process to its configured ``worker_threads`` size.
 
 .. _#894: https://github.com/Bogdanp/dramatiq/issues/894
 .. _#895: https://github.com/Bogdanp/dramatiq/pull/895

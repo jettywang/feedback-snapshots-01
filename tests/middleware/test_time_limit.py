@@ -37,6 +37,48 @@ def test_time_limit_platform_not_supported(recwarn, monkeypatch):
 
 
 @skip_with_gevent
+def test_expired_deadline_does_not_interrupt_reused_thread_token():
+    # Given a middleware and an invocation that has already finished
+    middleware = time_limit.TimeLimit(time_limit=1000)
+    manager = middleware.manager
+    token = object()
+    manager.add_timeout(42, 1, token=token)
+
+    # When the invocation finishes and its slot is removed
+    manager.remove_timeout(42, token)
+
+    # Then a deadline left behind for that slot cannot interrupt anything
+    with mock.patch("dramatiq.middleware.time_limit.raise_thread_exception") as raise_thread_exception:
+        manager.deadlines[42] = time.monotonic() - 1
+        manager._handle_deadlines()
+
+    raise_thread_exception.assert_not_called()
+
+
+@skip_with_gevent
+def test_increasing_time_limit_extends_running_deadline():
+    # Given a running invocation using the default time limit
+    middleware = time_limit.TimeLimit(time_limit=100)
+    manager = middleware.manager
+    token = object()
+    manager.add_timeout(7, 100, token=token, elastic=True)
+
+    start = time.monotonic()
+
+    # When the default limit is lengthened at runtime
+    middleware.time_limit = 1000
+
+    # Then the running invocation's deadline moves out accordingly
+    assert manager.limits[7] == 1000
+    assert manager.deadlines[7] >= start + 0.9
+
+    # But an explicit per-message limit is not affected
+    manager.add_timeout(8, 100, token=object(), elastic=False)
+    middleware.time_limit = 2000
+    assert manager.limits[8] == 100
+
+
+@skip_with_gevent
 @mock.patch("dramatiq.middleware.time_limit.raise_thread_exception")
 def test_time_limit_exceeded_worker_messages(raise_thread_exception, caplog):
     # capture all messages

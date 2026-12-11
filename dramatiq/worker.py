@@ -23,14 +23,14 @@ import time
 from collections import defaultdict
 from functools import lru_cache
 from queue import Empty, PriorityQueue
-from threading import Event, Thread
-from typing import TYPE_CHECKING, Iterable, Optional, Union
+from threading import Event, Lock, Thread, get_ident
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Optional, Union
 
 from .broker import Broker, Consumer, MessageProxy
 from .common import current_millis, iter_queue, join_all, q_name
 from .errors import ActorNotFound, BrokerConnectionError, RateLimitExceeded, Retry
 from .logging import get_logger
-from .middleware import Middleware, SkipMessage
+from .middleware import Interrupt, Middleware, SkipMessage
 from .results.middleware import Results
 
 #: The number of milliseconds to wait before restarting consumers
@@ -57,6 +57,53 @@ DELAY_QUEUE_PREFETCH = int(os.getenv("dramatiq_delay_queue_prefetch", 0))
 #: The number of milliseconds workers should wake up after if the queue is idle.
 WORKER_TIMEOUT = int(os.getenv("dramatiq_worker_timeout", 1000))
 
+#: The maximum number of worker threads a process may temporarily use
+#: when the core threads are all busy (for example, blocked on a slow
+#: device) and messages are waiting.  Overflow threads are retired as
+#: soon as they become idle.  Defaults to four times the number of
+#: configured worker threads.
+MAX_WORKER_THREADS = int(os.getenv("dramatiq_max_worker_threads", 0))
+
+#: How often (in seconds) the worker looks for a need to grow its pool.
+WORKER_SCALE_INTERVAL = 0.05
+
+#: How long (in seconds) all worker threads must be busy before the
+#: pool grows.  This keeps ordinary bursts on the core threads (and
+#: preserves priority ordering) while still admitting short jobs when
+#: the core threads are parked on a slow device call.
+WORKER_SCALE_GRACE = 0.025
+
+#: How often (in seconds) an overflow thread wakes up to check whether
+#: it can be retired.
+WORKER_OVERFLOW_POLL_INTERVAL = 0.25
+
+#: How long (in seconds) an overflow thread must stay idle before it is
+#: retired.  The grace period keeps bursty short jobs from repeatedly
+#: paying the cost of spawning a thread, while still returning the pool
+#: to its baseline size within two seconds.
+WORKER_OVERFLOW_IDLE_TIMEOUT = 1.0
+
+
+class _WorkQueue(PriorityQueue):
+    """A priority queue that wakes the worker pool when a message is
+    enqueued, so overflow threads can be started without waiting for
+    the next monitoring tick.  The callback must stay cheap because it
+    runs on the consumer thread.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.on_put: Optional[Callable[[], Any]] = None
+
+    def put(self, item, block=True, timeout=None) -> None:
+        super().put(item, block, timeout)
+        callback = self.on_put
+        if callback is not None:
+            try:
+                callback()
+            except Exception:  # pragma: no cover
+                pass
+
 
 class Worker:
     """Workers consume messages off of all declared queues and
@@ -73,7 +120,15 @@ class Worker:
         all declared queues.
       worker_timeout(int): The number of milliseconds workers should
         wake up after if the queue is idle.
-      worker_threads(int): The number of worker threads to spawn.
+      worker_threads(int): The number of core worker threads to spawn.
+      max_worker_threads(int): The maximum number of worker threads to
+        use when core threads are busy and messages are waiting.  These
+        overflow threads are retired once they become idle.  Defaults
+        to four times ``worker_threads``.
+      idle_worker_timeout(float): The number of seconds an overflow
+        thread must stay idle before it is retired.  Defaults to 1
+        second, which keeps the pool at its baseline size well within
+        two seconds of the last slow job finishing.
     """
 
     def __init__(
@@ -83,6 +138,8 @@ class Worker:
         queues: Optional[set[str]] = None,
         worker_timeout: int = WORKER_TIMEOUT,
         worker_threads: int = 8,
+        max_worker_threads: Optional[int] = None,
+        idle_worker_timeout: float = WORKER_OVERFLOW_IDLE_TIMEOUT,
     ) -> None:
         self.logger = get_logger(__name__, type(self))
         self.broker = broker
@@ -98,9 +155,33 @@ class Worker:
         self.delay_prefetch = DELAY_QUEUE_PREFETCH or min(worker_threads * 1000, 65535)
 
         self.workers: list[WorkerThread] = []
-        self.work_queue: PriorityQueue[_WorkQueueItem] = PriorityQueue()
+        self.work_queue: PriorityQueue[_WorkQueueItem] = _WorkQueue()
+        work_queue = self.work_queue
         self.worker_timeout = worker_timeout
         self.worker_threads = worker_threads
+        if max_worker_threads is None:
+            max_worker_threads = MAX_WORKER_THREADS or max(worker_threads * 4, worker_threads + 32)
+        self.max_worker_threads = max(worker_threads, max_worker_threads)
+        self.idle_worker_timeout = idle_worker_timeout
+        self.paused = False
+
+        self._workers_lock = Lock()
+        self._scale_wakeup = Event()
+        self._monitor_stop = Event()
+        self._monitor: Optional[Thread] = None
+        self._saturated_since: Optional[float] = None
+        work_queue.on_put = self._on_work_enqueued
+
+    @property
+    def extra_workers(self) -> int:
+        """The number of live overflow worker threads."""
+        with self._workers_lock:
+            return sum(1 for worker in self.workers if worker.overflow and worker.is_alive())
+
+    @property
+    def waiting_messages(self) -> int:
+        """The number of messages waiting to be picked up by a worker."""
+        return self.work_queue.qsize()
 
     def start(self) -> None:
         """Initialize the worker boot sequence and start up all the
@@ -115,27 +196,37 @@ class Worker:
 
         self.broker.emit_after("worker_boot", self)
 
+        self._monitor_stop.clear()
+        self._monitor = Thread(target=self._monitor_pool, name="WorkerPoolMonitor", daemon=True)
+        self._monitor.start()
+
     def pause(self) -> None:
         """Pauses all the worker threads."""
         child: Union[WorkerThread, ConsumerThread]
 
+        self.paused = True
+        with self._workers_lock:
+            workers = list(self.workers)
         for child in self.consumers.values():
             child.pause()
-        for child in self.workers:
+        for child in workers:
             child.pause()
 
         for child in self.consumers.values():
             child.paused_event.wait()
-        for child in self.workers:
+        for child in workers:
             child.paused_event.wait()
 
     def resume(self) -> None:
         """Resumes all the worker threads."""
         child: Union[WorkerThread, ConsumerThread]
 
+        self.paused = False
+        with self._workers_lock:
+            workers = list(self.workers)
         for child in self.consumers.values():
             child.resume()
-        for child in self.workers:
+        for child in workers:
             child.resume()
 
     def stop(self, timeout: int = 600000) -> None:
@@ -151,14 +242,21 @@ class Worker:
 
         thread: Union[WorkerThread, ConsumerThread]
 
+        self._monitor_stop.set()
+        if self._monitor is not None:
+            self._monitor.join(timeout=5)
+            self._monitor = None
+
         # Stop workers before consumers.  The consumers are kept alive
         # during this process so that heartbeats keep being sent to
         # the broker while workers finish their current tasks.
         self.logger.debug("Stopping workers...")
-        for thread in self.workers:
+        with self._workers_lock:
+            workers = list(self.workers)
+        for thread in workers:
             thread.stop()
 
-        join_all(self.workers, timeout)
+        join_all(workers, timeout)
         self.logger.debug("Workers stopped.")
         self.logger.debug("Stopping consumers...")
         for thread in self.consumers.values():
@@ -206,7 +304,34 @@ class Worker:
             else:
                 if self.work_queue.unfinished_tasks:
                     continue
+                self._retire_idle_overflow_workers()
                 return
+
+    def _retire_idle_overflow_workers(self, timeout: float = WORKER_OVERFLOW_IDLE_TIMEOUT + 1) -> None:
+        """Stop overflow threads that are sitting idle so that a
+        drained worker returns to its baseline size promptly.
+        """
+        deadline = time.monotonic() + timeout
+        while True:
+            with self._workers_lock:
+                idle_overflow = [
+                    worker for worker in self.workers if worker.overflow and not worker.busy
+                ]
+                for worker in idle_overflow:
+                    worker.stop()
+
+            for worker in idle_overflow:
+                worker.join(timeout=WORKER_OVERFLOW_POLL_INTERVAL + 0.5)
+
+            with self._workers_lock:
+                self.workers[:] = [worker for worker in self.workers if worker.is_alive()]
+
+            if not idle_overflow or time.monotonic() >= deadline:
+                return
+
+            # A thread may have picked up work between the snapshot and
+            # stop(); give it a chance to finish and try again.
+            time.sleep(WORKER_OVERFLOW_POLL_INTERVAL)
 
     def _add_consumer(self, queue_name: str, *, delay: bool = False) -> None:
         if queue_name in self.consumers:
@@ -227,15 +352,84 @@ class Worker:
         )
         consumer.start()
 
-    def _add_worker(self) -> None:
+    def _add_worker(self, *, overflow: bool = False) -> None:
         worker = WorkerThread(
             broker=self.broker,
             consumers=self.consumers,
             work_queue=self.work_queue,
             worker_timeout=self.worker_timeout,
+            worker=self,
+            overflow=overflow,
         )
         worker.start()
-        self.workers.append(worker)
+        with self._workers_lock:
+            self.workers.append(worker)
+
+    def _monitor_pool(self) -> None:
+        """Grow the worker pool when core threads cannot admit waiting
+        messages.  Overflow threads retire themselves when idle.
+        """
+        while not self._monitor_stop.is_set():
+            self._scale_wakeup.wait(WORKER_SCALE_INTERVAL)
+            self._scale_wakeup.clear()
+            if self._monitor_stop.is_set():
+                break
+            try:
+                self._scale_workers()
+            except Exception:  # pragma: no cover
+                self.logger.exception("Unhandled error while scaling the worker pool.")
+
+    def _on_work_enqueued(self) -> None:
+        """Wake the monitor when a message arrives.
+
+        This runs on the consumer thread, so it must not spawn threads
+        or contend for the pool lock; it only signals the monitor.
+        """
+        if not self._monitor_stop.is_set():
+            self._scale_wakeup.set()
+
+    def _scale_workers(self) -> None:
+        if self.paused:
+            return
+
+        with self._workers_lock:
+            self.workers[:] = [worker for worker in self.workers if worker.is_alive()]
+            active = list(self.workers)
+            capacity = self.max_worker_threads - len(active)
+
+        waiting = self.work_queue.qsize()
+        idle = sum(1 for worker in active if not worker.busy)
+        if waiting <= 0 or capacity <= 0:
+            self._saturated_since = None
+            return
+
+        if idle > 0:
+            # Idle core threads can take the waiting work; don't grow.
+            self._saturated_since = None
+            return
+
+        # All threads are busy.  Require a short sustained period before
+        # growing so ordinary bursts don't spawn pointless threads.
+        now = time.monotonic()
+        if self._saturated_since is None:
+            self._saturated_since = now
+            return
+        if now - self._saturated_since < WORKER_SCALE_GRACE:
+            return
+
+        needed = min(waiting, capacity)
+        if needed <= 0:
+            return
+
+        for _ in range(needed):
+            self._add_worker(overflow=True)
+
+    def _can_retire_worker(self, worker: "WorkerThread") -> bool:
+        with self._workers_lock:
+            alive = [item for item in self.workers if item.is_alive()]
+            if len(alive) <= self.worker_threads:
+                return False
+            return self.work_queue.qsize() == 0
 
 
 class _WorkerMiddleware(Middleware):
@@ -498,6 +692,9 @@ class WorkerThread(Thread):
       consumers(dict[str, ConsumerThread])
       work_queue(PriorityQueue[_WorkQueueItem])
       worker_timeout(int)
+      worker(Worker): The owning worker, used to decide whether an
+        overflow thread may retire.
+      overflow(bool): Whether this is an overflow thread.
     """
 
     def __init__(
@@ -507,6 +704,8 @@ class WorkerThread(Thread):
         consumers: dict[str, ConsumerThread],
         work_queue: PriorityQueue[_WorkQueueItem],
         worker_timeout: int,
+        worker: Optional[Worker] = None,
+        overflow: bool = False,
     ) -> None:
         super().__init__(daemon=True)
 
@@ -518,6 +717,15 @@ class WorkerThread(Thread):
         self.consumers = consumers
         self.work_queue = work_queue
         self.timeout = worker_timeout / 1000
+        self.worker = worker
+        self.overflow = overflow
+        self.busy = False
+        self.idle_since = time.monotonic()
+
+        if overflow:
+            # Wake up regularly so idle overflow threads can retire
+            # without waiting for the full worker_timeout.
+            self.timeout = min(self.timeout, WORKER_OVERFLOW_POLL_INTERVAL)
 
     def run(self) -> None:
         self.logger.debug("Running worker thread...")
@@ -527,17 +735,55 @@ class WorkerThread(Thread):
             if self.paused:
                 self.logger.debug("Worker is paused. Sleeping for %.02f...", self.timeout)
                 self.paused_event.set()
+                self.idle_since = time.monotonic()
                 time.sleep(self.timeout)
                 continue
 
+            item = None
             try:
                 item = self.work_queue.get(timeout=self.timeout)
-                self.process_message(item.message)
             except Empty:
+                if self._should_retire():
+                    break
+                continue
+            except BaseException:
+                self.logger.warning("Worker thread caught a stray exception while waiting for work.", exc_info=True)
                 continue
 
+            self.busy = True
+            self.idle_since = None
+            try:
+                self.process_message(item.message)
+            except BaseException:
+                # A stray asynchronous interrupt may land between
+                # messages.  It must never take the worker thread down.
+                self.logger.warning("Worker thread caught a stray exception between messages.", exc_info=True)
+            finally:
+                self.busy = False
+                self.idle_since = time.monotonic()
+
         self.broker.emit_before("worker_thread_shutdown", self)
+        self._forget_time_limit_state()
         self.logger.debug("Worker thread stopped.")
+
+    def _forget_time_limit_state(self) -> None:
+        manager = _get_time_limit_manager(self.broker)
+        if manager is not None:
+            forget = getattr(manager, "forget_thread", None)
+            if forget is not None:
+                forget(get_ident())
+
+    def _should_retire(self) -> bool:
+        if not self.overflow or self.worker is None:
+            return False
+        if not self.worker._can_retire_worker(self):
+            return False
+        # Stay alive through short lulls so bursty work doesn't
+        # repeatedly pay the cost of spawning threads.
+        return (
+            self.idle_since is not None
+            and time.monotonic() - self.idle_since >= self.worker.idle_worker_timeout
+        )
 
     def process_message(self, message: MessageProxy) -> None:
         """Process a message pulled off of the work queue then push it
@@ -550,11 +796,19 @@ class WorkerThread(Thread):
           message(MessageProxy)
         """
         actor = None
+        res = None
+        exception = None
+        skipped = False
         try:
+            # Discard any TimeLimit interrupt that was scheduled for a
+            # previous message on this thread.  Otherwise the old
+            # deadline could be raised inside this message and be
+            # published as this message's failure.
+            self._clear_stale_interrupts()
+
             self.logger.debug("Received message %s with id %r.", message, message.message_id)
             self.broker.emit_before("process_message", message)
 
-            res = None
             if not message.failed:
                 actor = self.broker.get_actor(message.actor_name)
                 res = actor(*message.args, **message.kwargs)
@@ -570,15 +824,16 @@ class WorkerThread(Thread):
                         "result into another actor." % actor.actor_name
                     )
 
-            self.broker.emit_after("process_message", message, result=res)
-
         except SkipMessage as e:
             if message.failed:
                 message.stuff_exception(e)
             self.logger.warning("Message %s was skipped.", message)
-            self.broker.emit_after("skip_message", message)
+            skipped = True
+            self._clear_stale_interrupts()
+            self._emit_skip_message(message)
 
         except BaseException as e:
+            exception = e
             message.stuff_exception(e)
 
             throws = message.options.get("throws") or (actor and actor.options.get("throws"))
@@ -597,14 +852,56 @@ class WorkerThread(Thread):
                     exc_info=True,
                 )
 
-            self.broker.emit_after("process_message", message, exception=e)
-
         finally:
+            # A message has exactly one outcome: whatever the actor
+            # body produced.  Any interrupt still pending at this point
+            # belongs to this invocation (it blocked past its deadline),
+            # so it must not be allowed to run inside the finalization
+            # hooks or leak into the next message.
+            self._clear_stale_interrupts()
+
+            try:
+                if not skipped:
+                    self._emit_process_message(message, res, exception)
+            finally:
+                self._finalize_message(message)
+
+            # Break the exception -> traceback -> frame -> exception
+            # reference cycle so exceptions don't linger (see #351).
+            exception = None
+            res = None
+            actor = None
+
+    def _emit_skip_message(self, message: MessageProxy) -> None:
+        try:
+            self.broker.emit_after("skip_message", message)
+        except Interrupt:
+            self.logger.warning("Discarded an interrupt raised while publishing message %s.", message)
+
+    def _emit_process_message(self, message: MessageProxy, result, exception) -> None:
+        try:
+            self.broker.emit_after("process_message", message, result=result, exception=exception)
+        except Interrupt:
+            # Finalization must publish exactly one outcome.  Ignore
+            # interrupts that arrive while hooks are running.
+            self.logger.warning("Discarded an interrupt raised while publishing message %s.", message)
+
+    def _clear_stale_interrupts(self) -> None:
+        manager = _get_time_limit_manager(self.broker)
+        if manager is not None:
+            manager.clear_pending_interrupt(get_ident())
+
+    def _finalize_message(self, message: MessageProxy) -> None:
+        try:
             # NOTE: There is no race here as any message that was
             # processed must have come off of a consumer.  Therefore,
             # there has to be a consumer for that message's queue so
             # this is safe.  Probably.
             self.consumers[message.queue_name].post_process_message(message)
+        except Interrupt:
+            self.logger.warning("Discarded an interrupt raised while finalizing message %s.", message)
+        finally:
+            self.busy = False
             self.work_queue.task_done()
 
             # See discussion #351.  Keeping a reference to the
@@ -635,6 +932,15 @@ class WorkerThread(Thread):
 @lru_cache(maxsize=128)
 def has_results_middleware(broker: Broker) -> bool:
     return any(type(m) is Results for m in broker.middleware)
+
+
+def _get_time_limit_manager(broker: Broker):
+    from .middleware.time_limit import TimeLimit
+
+    for middleware in broker.middleware:
+        if isinstance(middleware, TimeLimit):
+            return middleware.manager
+    return None
 
 
 _ConsumerThread = ConsumerThread

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from ..threading import (
     Interrupt,
+    clear_thread_exception,
     current_platform,
     is_gevent_active,
     raise_thread_exception,
@@ -27,6 +28,7 @@ from ..threading import (
 
 __all__ = [
     "Interrupt",
+    "clear_thread_exception",
     "current_platform",
     "is_gevent_active",
     "raise_thread_exception",

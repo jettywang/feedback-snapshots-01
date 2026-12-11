@@ -300,6 +300,24 @@ specifying the ``time_limit`` (in milliseconds) of each one::
 
    For more information, see the section on :ref:`message-interrupts`.
 
+You can also change the default time limit at runtime by assigning to
+the middleware's ``time_limit`` (in milliseconds)::
+
+  from dramatiq.middleware import TimeLimit
+
+  middleware = next(m for m in broker.middleware if isinstance(m, TimeLimit))
+  middleware.time_limit = 120000
+
+Messages that are already running and whose limit came from this default
+are given the new deadline immediately.  Messages with an explicit
+per-actor or per-message ``time_limit`` keep the limit they started with.
+
+A worker's core thread pool can be temporarily extended when every core
+thread is busy and messages are waiting.  This keeps short jobs moving
+while longer jobs are blocked on a slow device.  Extra threads retire
+themselves once they have been idle for a moment, returning the process
+to its configured ``worker_threads`` size.
+
 
 Handling Time Limits
 ^^^^^^^^^^^^^^^^^^^^

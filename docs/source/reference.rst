@@ -306,3 +306,6 @@ These are the environment variables that dramatiq reads
    * - ``dramatiq_worker_timeout``
      - 1000
      - The number of milliseconds workers should wake up after if the queue is idle.
+   * - ``dramatiq_max_worker_threads``
+     - 4 times number of worker threads
+     - The maximum number of worker threads a process may use when its core threads are all busy and messages are waiting. Extra threads are retired once idle.

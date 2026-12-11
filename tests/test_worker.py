@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gc
 import logging
+import threading
 import time
 import weakref
 from unittest import mock
@@ -125,6 +126,122 @@ def test_queue_item_order():
     assert message_2_item_equal <= message_1_item_equal
     assert message_2_item_equal >= message_1_item_equal
     assert message_2_item_equal == message_1_item_equal
+
+
+def test_overflow_workers_admit_short_jobs_and_retire(stub_broker: StubBroker) -> None:
+    """A blocked core thread must not starve short jobs, and overflow
+    threads must return to the pool's baseline size once idle.
+    """
+    started = threading.Event()
+    release = threading.Event()
+    short_done = threading.Event()
+    short_count = [0]
+
+    @dramatiq.actor(max_retries=0)
+    def blocker() -> None:
+        started.set()
+        release.wait(10)
+
+    @dramatiq.actor(max_retries=0)
+    def short() -> None:
+        short_count[0] += 1
+        if short_count[0] == 5:
+            short_done.set()
+
+    try:
+        stub_worker = dramatiq.worker.Worker(
+            stub_broker,
+            worker_timeout=20,
+            worker_threads=1,
+            max_worker_threads=4,
+            idle_worker_timeout=0.5,
+        )
+        stub_worker.start()
+        blocker.send()
+        assert started.wait(1)
+
+        for _ in range(5):
+            short.send()
+
+        # All five short jobs run while the only core thread is blocked.
+        assert short_done.wait(3), short_count
+
+        # Let the blocked job finish and wait for the pool to settle.
+        release.set()
+        stub_broker.join("default")
+        stub_worker.join()
+
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline and (stub_worker.extra_workers or stub_worker.waiting_messages):
+            time.sleep(0.02)
+
+        assert stub_worker.extra_workers == 0
+        assert stub_worker.waiting_messages == 0
+        assert len(stub_worker.workers) == 1
+    finally:
+        release.set()
+
+
+def test_worker_clears_pending_time_limit_interrupt_before_next_message(stub_broker: StubBroker) -> None:
+    """A TimeLimit interrupt scheduled for a finished message must be
+    cleared before the thread's next message can inherit it.
+    """
+    worker = dramatiq.worker.Worker(stub_broker, worker_threads=1)
+    thread = dramatiq.worker.WorkerThread(
+        broker=stub_broker,
+        consumers={},
+        work_queue=worker.work_queue,
+        worker_timeout=10,
+        worker=worker,
+    )
+    manager = next(m for m in stub_broker.middleware if isinstance(m, dramatiq.middleware.TimeLimit)).manager
+    thread_id = threading.get_ident()
+
+    # Simulate an interrupt that was scheduled after its invocation ended.
+    manager.raised[thread_id] = object()
+
+    with mock.patch("dramatiq.middleware.time_limit.clear_thread_exception") as clear_thread_exception:
+        thread._clear_stale_interrupts()
+
+    clear_thread_exception.assert_called_once_with(thread_id)
+    assert thread_id not in manager.raised
+
+
+def test_only_the_timed_out_message_fails_across_thread_reuse(stub_broker: StubBroker) -> None:
+    """A message that blocks past its deadline fails; messages that run
+    afterwards on the same thread still complete normally.
+    """
+    blocked = threading.Event()
+
+    @dramatiq.actor(max_retries=0, time_limit=50)
+    def blocking_in_c() -> None:
+        # Longer than the TimeLimit scan interval so the deadline fires
+        # while the message is still in flight.
+        blocked.wait(1.3)
+
+    @dramatiq.actor(max_retries=0)
+    def healthy() -> None:
+        pass
+
+    try:
+        stub_worker = dramatiq.worker.Worker(
+            stub_broker, worker_timeout=10, worker_threads=1, max_worker_threads=1
+        )
+        stub_worker.start()
+        blocking_in_c.send()
+        time.sleep(1.1)
+        for _ in range(3):
+            healthy.send()
+
+        stub_broker.join("default", fail_fast=False)
+        stub_worker.join()
+    finally:
+        blocked.set()
+
+    # Only the blocked message fails; the healthy messages that reused
+    # its thread afterwards are not touched by the old interrupt.
+    assert len(stub_broker.dead_letters_by_queue["default"]) == 1
+    assert stub_broker.dead_letters_by_queue["default"][0].actor_name == "blocking_in_c"
 
 
 def test_exception_from_actor_doesnt_leak(
