@@ -1,11 +1,16 @@
 import asyncio
+import contextlib
+import errno
 import multiprocessing
+import os
+import socket
+import stat
 import sys
 import time
 from collections.abc import Callable, Sequence
 from functools import wraps
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from .._futures import _future_watcher_wrapper, _new_cbscheduler
 from .._granian import ASGIWorker, RSGIWorker, WorkerSignal
@@ -14,6 +19,7 @@ from .._internal import load_env
 from .._types import SSLCtx
 from ..asgi import LifespanProtocol, _callback_wrapper as _asgi_call_wrap
 from ..errors import ConfigurationError, FatalError
+from ..net import UnixSocketSpec
 from ..rsgi import _callback_wrapper as _rsgi_call_wrap, _callbacks_from_target as _rsgi_cbs_from_target
 from .common import (
     _PY_312,
@@ -31,25 +37,37 @@ from .common import (
 )
 
 
+class ListenerGeneration(NamedTuple):
+    generation: int
+    path: str | None
+    inode: int | None
+
+
 class AsyncWorker(AbstractWorker):
-    def __init__(self, parent, idx, target, args, sig):
+    def __init__(self, parent, idx, target, args, sig, generation=0, socket_holder=None):
         self._sig = sig
         self._loop = asyncio.get_event_loop()
         self._task = None
         self._wtask = None
+        self.generation = generation
+        self.socket_holder = socket_holder
+        self.private_path = None
+        self._ready = asyncio.Event()
+        self.discarded = False
+        self.retiring = False
         super().__init__(parent, idx, target, args)
 
     @staticmethod
     def wrap_target(target):
         @wraps(target)
-        def wrapped(worker_id, sig, callback, sock, *args, **kwargs):
+        def wrapped(worker_id, sig, callback, sock, *args, ready_event=None, **kwargs):
             loop = asyncio.get_event_loop()
-            return target(worker_id, sig, callback, sock, loop, *args, **kwargs)
+            return target(worker_id, sig, callback, sock, loop, *args, ready_event=ready_event, **kwargs)
 
         return wrapped
 
     def _spawn(self, target, args):
-        self._task = self._loop.create_task(target(*args))
+        self._task = self._loop.create_task(target(*args, ready_event=self._ready))
         self._alive = True
 
     def _id(self):
@@ -60,10 +78,14 @@ class AsyncWorker(AbstractWorker):
             await self._task
         except BaseException:
             pass
-        if not self.interrupt_by_parent:
-            logger.error(f'Unexpected exit from worker-{self.idx + 1}')
-            self.parent.interrupt_children.append(self.idx)
-            self.parent.main_loop_interrupt.set()
+        if self.interrupt_by_parent or self.discarded or self.retiring or self.parent._is_reload_candidate(self):
+            # A discarded candidate or a draining old generation must never tear down
+            # the service that is currently advertised.
+            self._ready.clear()
+            return
+        logger.error(f'Unexpected exit from worker-{self.idx + 1}')
+        self.parent.interrupt_children.append(self.idx)
+        self.parent.main_loop_interrupt.set()
 
     def _watch(self):
         self._wtask = self._loop.create_task(self._watcher())
@@ -76,6 +98,17 @@ class AsyncWorker(AbstractWorker):
         if not self._alive:
             return False
         return not self._task.done()
+
+    async def wait_ready(self):
+        if self._ready.is_set() and not self._task.done():
+            return True
+        waiter = self._loop.create_task(self._ready.wait())
+        try:
+            await asyncio.wait((waiter, self._task), return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            if not waiter.done():
+                waiter.cancel()
+        return self._ready.is_set() and not self._task.done()
 
     def terminate(self):
         self._alive = False
@@ -128,6 +161,7 @@ class Server(AbstractServer[AsyncWorker]):
         static_path_mount: Sequence[Path] | None = None,
         static_path_dir_to_file: str | None = None,
         static_path_expires: int = 86400,
+        workers_kill_timeout: int | None = None,
     ):
         super().__init__(
             target=target,
@@ -164,21 +198,111 @@ class Server(AbstractServer[AsyncWorker]):
             static_path_mount=static_path_mount,
             static_path_dir_to_file=static_path_dir_to_file,
             static_path_expires=static_path_expires,
+            workers_kill_timeout=workers_kill_timeout,
         )
         self.main_loop_interrupt = asyncio.Event()
+        #: Monotonic identifier of the worker generation currently serving. Only bumped
+        #: once a candidate is ready and its listener has been published on the bind path.
+        self.generation = 1
+        #: Inode of the socket currently advertised on the bind pathname.
+        self._listener_identity = None
+        self._reload_candidates = set()
+        self._retiring = set()
+        self._reload_lock = asyncio.Lock()
+        self._spawn_target = None
+        self._target_loader = None
+        self._pending_retirement = None
 
-    def _spawn_worker(self, idx, target, callback_loader) -> AsyncWorker:
+    def _is_reload_candidate(self, worker) -> bool:
+        return worker in self._reload_candidates
+
+    def _listener_ino(self, path: Path | None = None):
+        path = path or self.bind_uds
+        if path is None:
+            return None
+        try:
+            info = os.stat(path, follow_symlinks=False)
+        except FileNotFoundError:
+            return None
+        if not stat.S_ISSOCK(info.st_mode):
+            return None
+        return info.st_ino
+
+    def _stale_listener_present(self) -> bool:
+        """True when the bind path exists but no process accepts on it."""
+        if self.bind_uds is None or self._listener_ino() is None:
+            return False
+        probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            probe.settimeout(0.2)
+            probe.connect(str(self.bind_uds))
+        except OSError:
+            return True
+        finally:
+            probe.close()
+        return False
+
+    def _bind_shared_listener(self):
+        """Bind the public listener, recovering a name left behind by a dead server."""
+        try:
+            self._init_shared_socket()
+        except RuntimeError as exc:
+            if getattr(exc, 'errno', None) != errno.EADDRINUSE and 'Address already in use' not in str(exc):
+                raise
+            if not self._stale_listener_present():
+                raise
+            logger.warning(f'Removing stale Unix socket {self.bind_uds} left by a dead listener')
+            self.bind_uds.unlink()
+            self._init_shared_socket()
+
+    def _unlink_owned_listener(self, path: Path | None = None, inode=None):
+        """Remove the bind path only when it still points at the socket we created."""
+        path = path or self.bind_uds
+        if path is None:
+            return False
+        try:
+            if self._listener_ino(path) != (inode or self._listener_identity):
+                return False
+            path.unlink()
+            return True
+        except OSError:
+            return False
+
+    def current_listener(self) -> ListenerGeneration:
+        """Public, best-effort view of the listener advertised for the active generation."""
+        inode = self._listener_ino()
+        return ListenerGeneration(self.generation, str(self.bind_uds) if self.bind_uds else None, inode)
+
+    def _spawn_worker(self, idx, target, callback_loader, generation: int | None = None) -> AsyncWorker:
         sig = WorkerSignal()
+        generation = self.generation if generation is None else generation
+        # Resolve the application once per generation: a reload candidate must be able
+        # to build (and fail) a fresh instance without touching the active generation.
+        callback = callback_loader()
 
-        return AsyncWorker(
+        if self.bind_uds:
+            if generation == 1 and self._shd is not None:
+                # The initial generation serves directly on the shared listener.
+                sock = (None, self._shd)
+                private = None
+            else:
+                private = self._candidate_path(generation)
+                with contextlib.suppress(FileNotFoundError):
+                    private.unlink()
+                sock = (None, UnixSocketSpec(str(private), self.backlog, self.uds_permissions).build())
+        else:
+            sock = (self._ssp, self._shd)
+            private = None
+
+        worker = AsyncWorker(
             parent=self,
             idx=idx,
             target=target,
             args=(
                 idx + 1,
                 sig,
-                callback_loader,
-                (self._ssp, self._shd),
+                callback,
+                sock,
                 self.runtime_threads,
                 self.runtime_blocking_threads,
                 self.blocking_threads,
@@ -195,7 +319,152 @@ class Server(AbstractServer[AsyncWorker]):
                 {'url_path_prefix': self.url_path_prefix},
             ),
             sig=sig,
+            generation=generation,
+            socket_holder=sock[1],
         )
+        worker.private_path = private
+        return worker
+
+    def _candidate_path(self, generation: int) -> Path:
+        """Private, same-directory path a reload candidate binds before publication."""
+        name = f'.{self.bind_uds.name}.g{generation}.{os.getpid()}'
+        candidate = self.bind_uds.with_name(name)
+        # UNIX socket paths are limited to ~104 bytes: keep the unique part if needed.
+        if len(str(candidate).encode()) > 100:
+            candidate = self.bind_uds.with_name(f'.g{generation}.{os.getpid()}')
+        return candidate
+
+    def _discard_candidate(self, worker):
+        path = worker.private_path
+        self._reload_candidates.discard(worker)
+        worker.discarded = True
+        if path is not None:
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+
+    async def _discard_worker(self, worker):
+        worker.discarded = True
+        worker.terminate()
+        try:
+            await asyncio.wait_for(worker.join(), timeout=self.workers_kill_timeout or 5)
+        except (TimeoutError, FatalError):
+            worker.kill()
+            with contextlib.suppress(BaseException):
+                await asyncio.wait_for(worker.join(), timeout=1)
+        with contextlib.suppress(BaseException):
+            worker._task.exception()
+        self._discard_candidate(worker)
+
+    def _publish_candidate(self, worker) -> bool:
+        """Atomically move the candidate listener onto the public bind path."""
+        path = worker.private_path
+        if path is None:
+            return True
+        try:
+            inode = self._listener_ino(path)
+            if inode is None:
+                return False
+            os.replace(path, self.bind_uds)
+        except OSError as exc:
+            logger.error(f'Unable to publish the new listener: {exc}')
+            return False
+        # Only now the new generation owns the advertised name.
+        worker.private_path = None
+        self._listener_identity = inode
+        return True
+
+    async def _stop_worker(self, worker):
+        worker.terminate()
+        try:
+            await worker.join(self.workers_kill_timeout)
+        except (TimeoutError, asyncio.TimeoutError):
+            pass
+        if self.workers_kill_timeout:
+            if worker.is_alive():
+                await asyncio.sleep(0.001)
+            if worker.is_alive():
+                logger.warning(f'Killing worker-{worker.idx + 1} after it refused to gracefully stop')
+                worker.kill()
+                with contextlib.suppress(BaseException):
+                    await worker.join()
+        with contextlib.suppress(BaseException):
+            worker._task.exception()
+
+    async def _swap_generation(self) -> bool:
+        idx = 0
+        old_wrk = self.wrks.pop(idx)
+        candidate_gen = self.generation + 1
+        try:
+            wrk = self._spawn_worker(
+                idx=idx,
+                target=self._spawn_target,
+                callback_loader=self._target_loader,
+                generation=candidate_gen,
+            )
+        except Exception:
+            logger.exception(f'Unable to prepare worker-{idx + 1}, keeping the previous generation in service')
+            self.wrks.insert(idx, old_wrk)
+            return False
+
+        self._reload_candidates.add(wrk)
+        wrk.start()
+        try:
+            ready = await wrk.wait_ready()
+        except BaseException:
+            # A reload cancelled mid-flight must not leak a half-started candidate.
+            self._discard_candidate(wrk)
+            wrk.kill()
+            self.wrks.insert(idx, old_wrk)
+            raise
+        if not ready:
+            logger.error(f'New worker-{idx + 1} failed to start, keeping the previous generation in service')
+            await self._discard_worker(wrk)
+            self.wrks.insert(idx, old_wrk)
+            return False
+
+        # The candidate was built for the next generation; the label is only advanced
+        # once its listener becomes the one a fresh client reaches.
+        self._publish_candidate(wrk)
+
+        self._reload_candidates.discard(wrk)
+        self.generation = candidate_gen
+        self.wrks.insert(idx, wrk)
+        old_wrk.retiring = True
+        logger.info(f'Generation {candidate_gen} is ready and accepting connections')
+        # Draining happens in the background: the receipt must describe the listener a
+        # fresh client reaches without waiting for old keep-alive sessions to expire.
+        task = asyncio.ensure_future(self._retire_worker(old_wrk))
+        self._retiring.add(task)
+        task.add_done_callback(self._retiring.discard)
+        self._pending_retirement = task
+        return True
+
+    async def _retire_worker(self, worker):
+        logger.info(f'Stopping old worker-{worker.idx + 1}')
+        await self._stop_worker(worker)
+        logger.info(f'Stopped old worker-{worker.idx + 1}')
+
+    async def reconfigure(self) -> ListenerGeneration:
+        """Apply a new generation and return the listener actually advertised on the bind path.
+
+        If the candidate fails, the active generation keeps serving and the returned
+        receipt reports it unchanged. The inode is read from the same path a fresh
+        client would connect to.
+        """
+        async with self._reload_lock:
+            self._env_loader(self.env_files)
+            self._call_hooks(self.hooks_reload)
+            await self._swap_generation()
+            return self.current_listener()
+
+    async def wait_drained(self):
+        """Wait for the generation retired by the last swap to finish draining."""
+        pending, self._pending_retirement = self._pending_retirement, None
+        if pending is not None and not pending.done():
+            with contextlib.suppress(BaseException):
+                await pending
 
     @staticmethod
     @AsyncWorker.wrap_target
@@ -219,13 +488,15 @@ class Server(AbstractServer[AsyncWorker]):
         log_access_fmt: str | None,
         ssl_ctx: SSLCtx,
         scope_opts: dict[str, Any],
+        ready_event: asyncio.Event | None = None,
     ):
         wcallback = _future_watcher_wrapper(_asgi_call_wrap(callback, scope_opts, {}, log_access_fmt))
         fut = loop.create_future()
 
         def shutdown_glue():
             def _inner():
-                fut.set_result(None)
+                if not fut.done():
+                    fut.set_result(None)
 
             loop.call_soon_threadsafe(_inner)
 
@@ -251,6 +522,8 @@ class Server(AbstractServer[AsyncWorker]):
         serve = worker.serve_async_uds if (sock[0] or sock[1]).is_uds() else worker.serve_async
         scheduler = _new_cbscheduler(loop, wcallback, impl_asyncio=task_impl == TaskImpl.asyncio)
         serve(scheduler, loop, shutdown_event)
+        if ready_event is not None:
+            ready_event.set()
         await fut
 
     @staticmethod
@@ -275,6 +548,7 @@ class Server(AbstractServer[AsyncWorker]):
         log_access_fmt: str | None,
         ssl_ctx: SSLCtx,
         scope_opts: dict[str, Any],
+        ready_event: asyncio.Event | None = None,
     ):
         lifespan_handler = LifespanProtocol(callback)
         wcallback = _future_watcher_wrapper(
@@ -290,7 +564,8 @@ class Server(AbstractServer[AsyncWorker]):
 
         def shutdown_glue():
             def _inner():
-                fut.set_result(None)
+                if not fut.done():
+                    fut.set_result(None)
 
             loop.call_soon_threadsafe(_inner)
 
@@ -316,6 +591,8 @@ class Server(AbstractServer[AsyncWorker]):
         serve = worker.serve_async_uds if (sock[0] or sock[1]).is_uds() else worker.serve_async
         scheduler = _new_cbscheduler(loop, wcallback, impl_asyncio=task_impl == TaskImpl.asyncio)
         serve(scheduler, loop, shutdown_event)
+        if ready_event is not None:
+            ready_event.set()
         await fut
         await lifespan_handler.shutdown()
 
@@ -341,6 +618,7 @@ class Server(AbstractServer[AsyncWorker]):
         log_access_fmt: str | None,
         ssl_ctx: SSLCtx,
         scope_opts: dict[str, Any],
+        ready_event: asyncio.Event | None = None,
     ):
         callback, callback_init, callback_del = _rsgi_cbs_from_target(callback)
         wcallback = _future_watcher_wrapper(_rsgi_call_wrap(callback, log_access_fmt))
@@ -348,7 +626,8 @@ class Server(AbstractServer[AsyncWorker]):
 
         def shutdown_glue():
             def _inner():
-                fut.set_result(None)
+                if not fut.done():
+                    fut.set_result(None)
 
             loop.call_soon_threadsafe(_inner)
 
@@ -376,48 +655,59 @@ class Server(AbstractServer[AsyncWorker]):
         serve = worker.serve_async_uds if (sock[0] or sock[1]).is_uds() else worker.serve_async
         scheduler = _new_cbscheduler(loop, wcallback, impl_asyncio=task_impl == TaskImpl.asyncio)
         serve(scheduler, loop, shutdown_event)
+        if ready_event is not None:
+            ready_event.set()
         await fut
         callback_del(loop)
 
     async def _respawn_workers(self, workers, spawn_target, target_loader, delay: float = 0):
-        for idx in workers:
-            self.respawned_wrks[idx] = time.monotonic()
-            logger.info(f'Respawning worker-{idx + 1}')
-            old_wrk = self.wrks.pop(idx)
-            wrk = self._spawn_worker(idx=idx, target=spawn_target, callback_loader=target_loader)
-            wrk.start()
-            self.wrks.insert(idx, wrk)
-            await asyncio.sleep(delay)
-            logger.info(f'Stopping old worker-{idx + 1}')
-            old_wrk.terminate()
-            await old_wrk.join(self.workers_kill_timeout)
-            if self.workers_kill_timeout:
-                # the worker might still be reported alive after `join`, let's context switch
-                if old_wrk.is_alive():
-                    await asyncio.sleep(0.001)
-                if old_wrk.is_alive():
-                    logger.warning(f'Killing old worker-{idx + 1} after it refused to gracefully stop')
-                    old_wrk.kill()
-                    await old_wrk.join()
+        # All embedded workers share the same single listener: a replacement is only
+        # published once it is ready, and the previous generation drains on its own.
+        await self._swap_generation()
 
     async def _stop_workers(self):
+        # Drain the retired generation first: an orderly stop lets its in-flight
+        # requests finish before the process tears everything down.
+        pending, self._pending_retirement = self._pending_retirement, None
+        if pending is not None and not pending.done():
+            with contextlib.suppress(BaseException):
+                await asyncio.wait_for(asyncio.shield(pending), timeout=self.workers_kill_timeout or None)
+        for task in list(self._retiring):
+            if not task.done():
+                task.cancel()
+        self._retiring.clear()
+
         for wrk in self.wrks:
+            wrk.discarded = True
             wrk.terminate()
 
         for wrk in self.wrks:
-            await wrk.join(self.workers_kill_timeout)
+            try:
+                await wrk.join(self.workers_kill_timeout)
+            except (TimeoutError, asyncio.TimeoutError):
+                pass
+            except BaseException:
+                pass
             if self.workers_kill_timeout:
                 if wrk.is_alive():
-                    logger.warning(f'Killing worker-{wrk.idx} after it refused to gracefully stop')
+                    logger.warning(f'Killing worker-{wrk.idx + 1} after it refused to gracefully stop')
                     wrk.kill()
+                    with contextlib.suppress(BaseException):
+                        await wrk.join()
 
         self.wrks.clear()
 
     def startup(self, spawn_target, target_loader):
         logger.info('Starting granian (embedded)')
-        self._init_shared_socket()
+        self._spawn_target = spawn_target
+        self._target_loader = target_loader
+        if self.bind_uds:
+            self._bind_shared_listener()
+        else:
+            self._init_shared_socket()
         proto = 'https' if self.ssl_ctx[0] else 'http'
         logger.info(f'Listening at: {proto}://{self._bind_addr_fmt}')
+        self._listener_identity = self._listener_ino()
 
         load_env(self.env_files)
         self._call_hooks(self.hooks_startup)
@@ -426,26 +716,40 @@ class Server(AbstractServer[AsyncWorker]):
     async def _serve_loop(self, spawn_target, target_loader):
         while True:
             await self.main_loop_interrupt.wait()
+            self.main_loop_interrupt.clear()
             if self.interrupt_signal:
                 break
 
             if self.interrupt_children:
-                break
+                self.interrupt_children.clear()
+                if not self.respawn_failed_workers:
+                    break
+                self._reload_candidates.clear()
+                if self.wrks:
+                    await self._swap_generation()
+                continue
 
             if self.reload_signal:
                 await self._reload(spawn_target, target_loader)
+
+    async def _reload(self, spawn_target, target_loader):
+        logger.info('HUP signal received, gracefully respawning workers..')
+        self.reload_signal = False
+        self._env_loader(self.env_files)
+        self._call_hooks(self.hooks_reload)
+        await self._swap_generation()
+        self.main_loop_interrupt.clear()
 
     async def shutdown(self, exit_code=0):
         logger.info('Shutting down granian')
         await self._stop_workers()
         self._call_hooks(self.hooks_shutdown)
-        if self.bind_uds and self.bind_uds.exists():
-            self.bind_uds.unlink()
+        # Only remove the name if it still resolves to the listener this server owns.
+        self._unlink_owned_listener()
 
     async def _serve(self, spawn_target, target_loader):
-        target = target_loader()
-        self.startup(spawn_target, target)
-        await self._serve_loop(spawn_target, target)
+        self.startup(spawn_target, target_loader)
+        await self._serve_loop(spawn_target, target_loader)
         await self.shutdown()
 
     async def serve(self, spawn_target: Callable[..., None] | None = None):

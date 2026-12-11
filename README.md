@@ -631,10 +631,13 @@ async def my_main():
 
 > **Note:** as you might already figured out, the embed server accepts the application object as its first argument, instead of the import target string of the standard servers.
 
-Given the `serve` method is now async, the embeddable server also provides two methods to manage its lifecycle, specifically:
+Given the `serve` method is now async, the embeddable server also provides methods to manage its lifecycle, specifically:
 
 - `stop`
 - `reload`
+- `reconfigure` (async)
+- `wait_drained` (async)
+- `current_listener`
 
 The idea is that you can spawn the server as a task, and later on interact with it in your own process loop:
 
@@ -645,6 +648,17 @@ async def my_main():
     server.stop()
     await server_task
 ```
+
+When the server is bound to a Unix Domain Socket, generations are swapped without touching the listener currently advertised on the socket path: a candidate binds a private same-directory socket, starts the application and only then is atomically published over the bind name. A candidate whose startup fails is discarded while the active generation keeps serving, and the old generation keeps draining its in-flight connections after publication.
+
+`reconfigure()` applies a new generation and returns the listener that a fresh client would actually reach, so management receipts and probes can be matched:
+
+```python
+receipt = await server.reconfigure()
+print(receipt.generation, receipt.path, receipt.inode)
+```
+
+The same information is always available via `server.current_listener()`, while `await server.wait_drained()` lets tests (or a management plane) wait for the generation replaced by the last swap to finish its in-flight work.
 
 ## Project status
 

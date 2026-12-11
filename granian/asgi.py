@@ -1,8 +1,13 @@
 import asyncio
+import contextlib
+import contextvars
 import time
 from functools import wraps
 
 from .log import log_request_builder, logger
+
+
+_lifespan_ctx_key = contextvars.ContextVar('granian_lifespan_ctx', default=None)
 
 
 class LifespanProtocol:
@@ -20,6 +25,16 @@ class LifespanProtocol:
         self.interrupt = False
         self.exc = None
         self.state = {}
+        self._handler_task = None
+        self._generation = object()
+
+    async def _handle(self):
+        _lifespan_ctx_key.set(self._generation)
+        try:
+            await self.handle()
+        finally:
+            self.event_startup.set()
+            self.event_shutdown.set()
 
     async def handle(self):
         try:
@@ -44,13 +59,16 @@ class LifespanProtocol:
 
     async def startup(self):
         loop = asyncio.get_event_loop()
-        _handler_task = loop.create_task(self.handle())
+        # The lifespan handler task runs in its own context so a generation's background
+        # work can be identified (and cancelled) when that generation is retired.
+        self._handler_task = loop.create_task(self._handle())
 
         await self.event_queue.put({'type': 'lifespan.startup'})
         await self.event_startup.wait()
 
         if self.failure_startup or (self.errored and not self.unsupported):
             self.interrupt = True
+            await self.close()
 
     async def shutdown(self):
         self.state.clear()
@@ -63,6 +81,32 @@ class LifespanProtocol:
 
         if self.failure_shutdown or (self.errored and not self.unsupported):
             self.interrupt = True
+
+        await self.close()
+
+    async def close(self):
+        """Stop the lifespan handler and any task it left running for this generation."""
+        task, self._handler_task = self._handler_task, None
+        if task is not None:
+            if not task.done():
+                task.cancel()
+            with contextlib.suppress(BaseException):
+                await task
+        await self._cancel_generation_tasks()
+
+    async def _cancel_generation_tasks(self):
+        current = asyncio.current_task()
+        pending = []
+        for task in asyncio.all_tasks():
+            if task is current or task.done():
+                continue
+            ctx = task.get_context() if hasattr(task, 'get_context') else getattr(task, '_context', None)
+            if ctx is not None and ctx.get(_lifespan_ctx_key) is self._generation:
+                pending.append(task)
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
 
     async def receive(self):
         return await self.event_queue.get()
