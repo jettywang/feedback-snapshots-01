@@ -7,6 +7,7 @@ class SolidQueue::InstallGenerator < Rails::Generators::Base
     template "config/queue.yml"
     template "config/recurring.yml"
     template "db/queue_schema.rb"
+    template "db/recurring_execution_ledger_schema.rb"
     template "bin/jobs"
     chmod "bin/jobs", 0755 & ~File.umask, verbose: false
   end

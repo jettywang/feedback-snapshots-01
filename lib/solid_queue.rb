@@ -27,6 +27,7 @@ module SolidQueue
 
   mattr_accessor :logger, default: DEFAULT_LOGGER
   mattr_accessor :app_executor, :on_thread_error, :connects_to
+  mattr_accessor :recurring_execution_ledger_connects_to
 
   mattr_accessor :use_skip_locked, default: true
 

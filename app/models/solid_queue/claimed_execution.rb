@@ -117,10 +117,30 @@ module SolidQueue
       def execute
         raise Job::ClassMissingError.for(job) if job.job_class.nil?
 
+        return Result.new(true, nil) unless claim_recurring_run
+
         ActiveJob::Base.execute(job.arguments.merge("provider_job_id" => job.id))
         Result.new(true, nil)
       rescue Exception => e
         Result.new(false, e)
+      end
+
+      # A recurring run due at a given business time must only start once,
+      # even when two independent queue databases are live at once (e.g.
+      # during a database cutover) and each holds a copy of the job. The
+      # shared ledger decides which copy starts; the rest finish without
+      # performing. Manually enqueued jobs have no recurring execution and
+      # always run.
+      def claim_recurring_run
+        return true unless RecurringExecutionLedger.configured?
+
+        if (recurring_execution = job.recurring_execution)
+          SolidQueue.instrument(:claim_recurring_execution, job_id: job.id, task: recurring_execution.task_key, at: recurring_execution.run_at) do |payload|
+            payload[:claimed] = RecurringExecutionLedger.claim?(recurring_execution.task_key, recurring_execution.run_at, claimant: job.active_job_id)
+          end
+        else
+          true
+        end
       end
 
       def finished

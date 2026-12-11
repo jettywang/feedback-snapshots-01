@@ -76,6 +76,14 @@ class SolidQueue::LogSubscriber < ActiveSupport::LogSubscriber
     end
   end
 
+  def claim_recurring_execution(event)
+    attributes = event.payload.slice(:job_id, :task)
+    attributes[:at] = event.payload[:at]&.iso8601
+
+    action = event.payload[:claimed] ? "Claimed recurring run" : "Skipped recurring run – already claimed elsewhere"
+    debug formatted_event(event, action: action, **attributes)
+  end
+
   def start_process(event)
     process = event.payload[:process]
 

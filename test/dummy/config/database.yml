@@ -52,6 +52,10 @@ development:
     <<: *default
     database: <%= database_name_from("development_queue") %>
     migrations_paths: db/queue_migrate
+  ledger:
+    <<: *default
+    database: <%= database_name_from("development_ledger") %>
+    migrations_paths: db/ledger_migrate
 
 test:
   primary:
@@ -69,3 +73,7 @@ test:
     <<: *default
     database: <%= database_name_from("test_queue") %>
     migrations_paths: db/queue_migrate
+  ledger:
+    <<: *default
+    database: <%= database_name_from("test_ledger") %>
+    migrations_paths: db/ledger_migrate

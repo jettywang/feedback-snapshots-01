@@ -197,6 +197,74 @@ class SolidQueue::ClaimedExecutionTest < ActiveSupport::TestCase
     end
   end
 
+  test "recurring run already claimed elsewhere finishes without performing" do
+    with_recurring_execution_ledger do
+      active_job = StoreResultJob.perform_later(42)
+      job = SolidQueue::Job.find_by(active_job_id: active_job.job_id)
+      run_at = 1.minute.ago.change(usec: 0)
+      SolidQueue::RecurringExecution.create!(job_id: job.id, task_key: "periodic_sync", run_at: run_at)
+      SolidQueue::RecurringExecutionLedger.claim?("periodic_sync", run_at, claimant: "copy-in-the-other-database")
+
+      claimed_execution = prepare_and_claim_job(active_job)
+
+      assert_no_difference -> { JobResult.count } do
+        claimed_execution.perform
+      end
+
+      assert job.reload.finished?
+    end
+  end
+
+  test "recurring run claimed by this job performs normally" do
+    with_recurring_execution_ledger do
+      active_job = StoreResultJob.perform_later(42)
+      job = SolidQueue::Job.find_by(active_job_id: active_job.job_id)
+      run_at = 1.minute.ago.change(usec: 0)
+      SolidQueue::RecurringExecution.create!(job_id: job.id, task_key: "periodic_sync", run_at: run_at)
+
+      claimed_execution = prepare_and_claim_job(active_job)
+
+      assert_difference -> { JobResult.count }, +1 do
+        claimed_execution.perform
+      end
+
+      assert job.reload.finished?
+      assert_equal "completed", JobResult.last.status
+      assert_equal job.active_job_id, SolidQueue::RecurringExecutionLedger.find_by!(task_key: "periodic_sync", run_at: run_at).claimant
+    end
+  end
+
+  test "recurring run reclaimed by this job after a crash performs again" do
+    with_recurring_execution_ledger do
+      active_job = StoreResultJob.perform_later(42)
+      job = SolidQueue::Job.find_by(active_job_id: active_job.job_id)
+      run_at = 1.minute.ago.change(usec: 0)
+      SolidQueue::RecurringExecution.create!(job_id: job.id, task_key: "periodic_sync", run_at: run_at)
+      SolidQueue::RecurringExecutionLedger.claim?("periodic_sync", run_at, claimant: job.active_job_id)
+
+      claimed_execution = prepare_and_claim_job(active_job)
+
+      assert_difference -> { JobResult.count }, +1 do
+        claimed_execution.perform
+      end
+
+      assert job.reload.finished?
+    end
+  end
+
+  test "manually enqueued jobs never consult the ledger" do
+    with_recurring_execution_ledger do
+      active_job = StoreResultJob.perform_later(42)
+      claimed_execution = prepare_and_claim_job(active_job)
+
+      assert_difference -> { JobResult.count }, +1 do
+        claimed_execution.perform
+      end
+
+      assert_equal 0, SolidQueue::RecurringExecutionLedger.count
+    end
+  end
+
   private
     def prepare_and_claim_job(active_job, process: @process)
       job = SolidQueue::Job.find_by(active_job_id: active_job.job_id)
