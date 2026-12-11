@@ -321,6 +321,8 @@ Available configuration options are:
 - `cleanup_discarded_jobs_before_seconds_ago` (integer) number of seconds to preserve discarded jobs, when they should be kept longer (or shorter) than other jobs. Has no effect when `cleanup_discarded_jobs` is `false`. Defaults to `nil`, which uses `cleanup_preserved_jobs_before_seconds_ago`. Can also be set with the environment variable `GOOD_JOB_CLEANUP_DISCARDED_JOBS_BEFORE_SECONDS_AGO`.
 - `cleanup_interval_jobs` (integer) Number of jobs a Scheduler will execute before cleaning up preserved jobs. Defaults to `1000`. Disable with `false`. Can also be set with  the environment variable `GOOD_JOB_CLEANUP_INTERVAL_JOBS` and disabled with `0`).
 - `cleanup_interval_seconds` (integer) Number of seconds a Scheduler will wait before cleaning up preserved jobs. Defaults to `600` (10 minutes). Disable with `false`. Can also be set with  the environment variable `GOOD_JOB_CLEANUP_INTERVAL_SECONDS` and disabled with `0`).
+- `terminal_receipt_retention_seconds` (integer) number of seconds to keep a compact "terminal receipt" after a job's detailed records are cleaned up. A terminal receipt records that a business item (Active Job ID) finished, so that a successful job whose records were cleaned up is not re-enqueued and re-performed by a late or replayed enqueue (for example during a database migration or handoff). Defaults to `1209600` (14 days); set to `false` or `-1` to keep receipts forever. Can also be set with the environment variable `GOOD_JOB_TERMINAL_RECEIPT_RETENTION_SECONDS`.
+- `max_terminal_receipts` (integer) maximum number of terminal receipts to retain, bounding the extra metadata kept for cleaned-up jobs. Oldest receipts are reclaimed first. Defaults to `1000000`; set to `false` to keep every receipt. Can also be set with the environment variable `GOOD_JOB_MAX_TERMINAL_RECEIPTS`.
 - `logger` ([Rails Logger](https://api.rubyonrails.org/classes/ActiveSupport/Logger.html)) lets you set a custom logger for GoodJob. It should be an instance of a Rails `Logger` (Default: `Rails.logger`).
 - `preserve_job_records` (boolean, symbol, or lambda) keeps job records in your database even after jobs are completed. If set to `true`, all job records are preserved. If set to `:on_unhandled_error`, only jobs that finished with an unhandled error are preserved. If set to a lambda, the lambda will be called with the error_event (e.g., `:discarded`, `:retry_stopped`, or `:unhandled`) and should return a boolean indicating whether to preserve the job. (Default: `true`)
 - `advisory_lock_heartbeat` (boolean) whether to use an advisory lock for the purpose of determining whether an execeution process is active. (Default `true` in Development; `false` in other environments)
@@ -1609,7 +1611,11 @@ config.good_job.cleanup_preserved_jobs_before_seconds_ago = 14.days
 config.good_job.cleanup_discarded_jobs_before_seconds_ago = 90.days # Optional: keep discarded jobs longer than the others.
 config.good_job.cleanup_interval_jobs = 1_000 # Number of executed jobs between deletion sweeps.
 config.good_job.cleanup_interval_seconds = 10.minutes # Number of seconds between deletion sweeps.
+config.good_job.terminal_receipt_retention_seconds = 14.days # Keep a compact terminal receipt after detail records are deleted.
+config.good_job.max_terminal_receipts = 1_000_000 # Bound the extra terminal metadata.
 ```
+
+When cleanup removes a finished job's detailed records, GoodJob leaves behind a compact **terminal receipt** keyed by the job's Active Job ID. This preserves the fact that the job already reached a terminal state, so a late or replayed enqueue (for example, a delayed acknowledgement arriving after a database handoff) does not re-enqueue and re-perform a job that already succeeded. Receipts for discarded jobs are also retained, so a genuinely failed job can still be distinguished from one that merely has no remaining records. Receipts are reclaimed after `terminal_receipt_retention_seconds`, and the total is capped by `max_terminal_receipts`, which bounds the additional terminal data after a migration.
 
 It is also possible to manually trigger a cleanup of preserved job records:
 

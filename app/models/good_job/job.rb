@@ -524,6 +524,12 @@ module GoodJob
           #   which will require handling `retry_job` being called from outside the job context.
           job.performed_at = nil
           job.finished_at = nil
+        elsif terminal_succeeded?(active_job)
+          # A job that already succeeded, whose detail records have since been
+          # cleaned up, must not be enqueued (and performed) a second time by a
+          # late or replayed enqueue.
+          instrument_payload[:terminal_receipt] = true
+          return false
         else
           job = build_for_enqueue(active_job, scheduled_at: scheduled_at)
         end
@@ -551,6 +557,7 @@ module GoodJob
         end
 
         CurrentThread.retried_job = job if retried
+        GoodJob::TerminalReceipt.remove!(active_job.job_id) if retried
 
         active_job.provider_job_id = job.id
         raise "These should be equal" if active_job.provider_job_id != active_job.job_id
@@ -558,6 +565,15 @@ module GoodJob
         job
       end
     end
+
+    # Whether the Active Job already has a successful terminal receipt, which
+    # means its full job record was completed successfully and later cleaned up.
+    # @param active_job [ActiveJob::Base]
+    # @return [Boolean]
+    def self.terminal_succeeded?(active_job)
+      GoodJob::TerminalReceipt.succeeded?(active_job.job_id)
+    end
+    private_class_method :terminal_succeeded?
 
     def self.format_error(error)
       raise ArgumentError unless error.is_a?(Exception)
@@ -724,6 +740,9 @@ module GoodJob
           transaction do
             self.error_event = :retried if error
             save!
+            # The job is leaving terminal state, so a stale receipt must not keep
+            # blocking the retried enqueue or deduplicating the new attempt.
+            GoodJob::TerminalReceipt.remove!(active_job.job_id)
 
             Job.defer_after_commit_maybe(active_job.class) do
               GoodJob::CurrentThread.within do |current_thread|
@@ -950,7 +969,18 @@ module GoodJob
             save!
           end
         else
-          destroy!
+          # Capture terminal state before destroying the only record of it, so
+          # a later replay cannot mistake this finished job for one that never ran.
+          terminal_row = {
+            active_job_id: active_job_id.presence || id,
+            job_class: job_class,
+            state: error.present? ? :discarded : :succeeded,
+            finished_at: finished_at,
+          }
+          transaction do
+            GoodJob::TerminalReceipt.record_all!([terminal_row])
+            destroy!
+          end
         end
 
         release_concurrency_claims

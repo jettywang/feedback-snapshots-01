@@ -17,6 +17,7 @@ NEW_OPTIONAL_COLUMNS = [
 # (to a short name, so that renamed index names fit Postgres' 63 character limit).
 NEW_OPTIONAL_TABLES = [
   GoodJob::ConcurrencyClaim,
+  GoodJob::TerminalReceipt,
 ].freeze
 
 RSpec.describe 'Breaking migrations' do

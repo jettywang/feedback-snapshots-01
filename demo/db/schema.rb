@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema.define(version: 2026_10_22_000000) do
+ActiveRecord::Schema.define(version: 2026_12_11_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
   enable_extension "pg_stat_statements"
@@ -81,6 +81,17 @@ ActiveRecord::Schema.define(version: 2026_10_22_000000) do
     t.datetime "updated_at", null: false
     t.jsonb "value"
     t.index ["key"], name: "index_good_job_settings_on_key", unique: true
+  end
+
+  create_table "good_job_terminal_receipts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "active_job_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "finished_at", null: false
+    t.text "job_class"
+    t.integer "state", limit: 2, null: false
+    t.datetime "updated_at", null: false
+    t.index ["active_job_id"], name: "index_good_job_terminal_receipts_on_active_job_id", unique: true
+    t.index ["created_at"], name: "index_good_job_terminal_receipts_on_created_at"
   end
 
   create_table "good_jobs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

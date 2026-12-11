@@ -218,6 +218,9 @@ module GoodJob
     GoodJob::AdvisoryLockable.hash_function
     GoodJob::BaseRecord.descendants.each do |record_class|
       next if record_class.abstract_class?
+      # Optional tables (e.g. an update migration that has not been applied yet)
+      # must not prevent other schemas from being loaded.
+      next unless record_class.table_exists?
 
       record_class.columns_hash # loads the schema; `load_schema` is private before Rails 7.1
       record_class.define_attribute_methods
@@ -325,6 +328,7 @@ module GoodJob
       deleted_jobs_count = 0
       deleted_batches_count = 0
       deleted_executions_count = 0
+      recorded_receipts_count = 0
 
       jobs_queries = cleanup_queries(GoodJob::Job, timestamp, include_discarded, discarded_timestamp)
       jobs_queries.each do |jobs_query|
@@ -332,9 +336,25 @@ module GoodJob
         loop do
           break if GoodJob.current_thread_shutting_down?
 
-          active_job_ids = jobs_query.pluck(:active_job_id)
-          break if active_job_ids.empty?
+          # Read the terminal records that are about to be destroyed so their
+          # state can be captured before the detail rows disappear. Otherwise a
+          # cleaned-up success is indistinguishable from a job that never ran,
+          # and a replayed enqueue would perform it a second time.
+          terminal_rows = jobs_query.pluck(:id, :active_job_id, :job_class, :error, :finished_at)
+          break if terminal_rows.empty?
 
+          recorded_receipts_count += GoodJob::TerminalReceipt.record_all!(
+            terminal_rows.map do |(_id, active_job_id, job_class, error, finished_at)|
+              {
+                active_job_id: active_job_id,
+                job_class: job_class,
+                state: error.present? ? :discarded : :succeeded,
+                finished_at: finished_at,
+              }
+            end
+          )
+
+          active_job_ids = terminal_rows.map { |row| row[1] }
           deleted_executions = GoodJob::Execution.where(active_job_id: active_job_ids).delete_all
           deleted_executions_count += deleted_executions
 
@@ -358,9 +378,12 @@ module GoodJob
         end
       end
 
+      GoodJob::TerminalReceipt.prune! if GoodJob::TerminalReceipt.migrated?
+
       payload[:destroyed_batches_count] = deleted_batches_count
       payload[:destroyed_executions_count] = deleted_executions_count
       payload[:destroyed_jobs_count] = deleted_jobs_count
+      payload[:recorded_terminal_receipts_count] = recorded_receipts_count
 
       destroyed_records_count = deleted_batches_count + deleted_executions_count + deleted_jobs_count
       payload[:destroyed_records_count] = destroyed_records_count
@@ -425,7 +448,8 @@ module GoodJob
   # @return [Boolean]
   def self.migrated?
     GoodJob::Execution.connection_pool.with_connection do |connection|
-      connection.index_name_exists?(GoodJob::Execution.table_name, :index_good_job_executions_on_created_at)
+      connection.index_name_exists?(GoodJob::Execution.table_name, :index_good_job_executions_on_created_at) &&
+        connection.table_exists?(GoodJob::TerminalReceipt.table_name)
     end
   end
 

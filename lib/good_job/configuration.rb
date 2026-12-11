@@ -27,6 +27,10 @@ module GoodJob
     DEFAULT_MAX_CACHE = 10_000
     # Default number of seconds to preserve jobs for {CLI#cleanup_preserved_jobs} and {GoodJob.cleanup_preserved_jobs}
     DEFAULT_CLEANUP_PRESERVED_JOBS_BEFORE_SECONDS_AGO = 14.days.to_i
+    # Default number of seconds to keep terminal receipts after the detailed job records they summarize are cleaned up
+    DEFAULT_TERMINAL_RECEIPT_RETENTION_SECONDS = 14.days.to_i
+    # Default maximum number of terminal receipts retained for cleaned-up jobs
+    DEFAULT_MAX_TERMINAL_RECEIPTS = 1_000_000
     # Default number of jobs to execute between preserved job cleanup runs
     DEFAULT_CLEANUP_INTERVAL_JOBS = 1_000
     # Default number of seconds to wait between preserved job cleanup runs
@@ -377,6 +381,47 @@ module GoodJob
           rails_config[:cleanup_discarded_jobs_before_seconds_ago] ||
           env['GOOD_JOB_CLEANUP_DISCARDED_JOBS_BEFORE_SECONDS_AGO']
       )&.to_i
+    end
+
+    # Number of seconds to keep a terminal receipt after the detailed job records
+    # it summarizes have been cleaned up. This bounds how long a cleaned-up
+    # business item is still recognized as terminal, and therefore how long
+    # additional terminal metadata is retained after a database handoff.
+    # @return [Integer, nil] +nil+ means keep terminal receipts forever.
+    def terminal_receipt_retention_seconds
+      value = if options.key?(:terminal_receipt_retention_seconds)
+                options[:terminal_receipt_retention_seconds]
+              elsif rails_config.key?(:terminal_receipt_retention_seconds)
+                rails_config[:terminal_receipt_retention_seconds]
+              elsif env.key?('GOOD_JOB_TERMINAL_RECEIPT_RETENTION_SECONDS')
+                env['GOOD_JOB_TERMINAL_RECEIPT_RETENTION_SECONDS']
+              else
+                DEFAULT_TERMINAL_RECEIPT_RETENTION_SECONDS
+              end
+
+      return nil if value.in?([nil, "", false, "false", -1, "-1"])
+
+      value.to_i
+    end
+
+    # Maximum number of terminal receipts to keep, bounding the extra metadata
+    # retained after detail records are cleaned up. The oldest receipts are
+    # reclaimed first. Set to +false+ to keep every receipt.
+    # @return [Integer, nil]
+    def max_terminal_receipts
+      value = if options.key?(:max_terminal_receipts)
+                options[:max_terminal_receipts]
+              elsif rails_config.key?(:max_terminal_receipts)
+                rails_config[:max_terminal_receipts]
+              elsif env.key?('GOOD_JOB_MAX_TERMINAL_RECEIPTS')
+                env['GOOD_JOB_MAX_TERMINAL_RECEIPTS']
+              else
+                DEFAULT_MAX_TERMINAL_RECEIPTS
+              end
+
+      return nil if value.in?([nil, "", false, "false"])
+
+      value.to_i
     end
 
     # Number of jobs a {Scheduler} will execute before automatically cleaning up preserved jobs.

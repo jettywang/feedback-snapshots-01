@@ -382,11 +382,22 @@ module GoodJob
       bulkable = []
       unbulkable = []
       active_jobs_by_job_id = {}
+      terminal_job_ids = if GoodJob::TerminalReceipt.migrated?
+                           GoodJob::TerminalReceipt.succeeded_ids(
+                             batch_job_pairs.flat_map { |(_batch, jobs)| Array(jobs).map(&:job_id) }
+                           )
+                         else
+                           []
+                         end
 
       batch_job_pairs.each do |batch, jobs|
         next if jobs.blank?
 
         jobs.each do |active_job|
+          # A business item that already succeeded and was cleaned up must not be
+          # re-enqueued by a replay, even when it arrives through a batch.
+          next if terminal_job_ids.include?(active_job.job_id)
+
           active_jobs_by_job_id[active_job.job_id] = active_job
 
           # Jobs with concurrency limits must be enqueued individually so the

@@ -54,6 +54,16 @@ module GoodJob
       active_jobs = Array(active_jobs)
       return 0 if active_jobs.empty?
 
+      # Skip business items that already succeeded and whose detail records have
+      # been cleaned up, so a replay cannot perform them a second time.
+      if GoodJob::TerminalReceipt.migrated?
+        terminal_ids = GoodJob::TerminalReceipt.succeeded_ids(active_jobs.map(&:job_id))
+        unless terminal_ids.empty?
+          active_jobs = active_jobs.reject { |active_job| terminal_ids.include?(active_job.job_id) }
+          return 0 if active_jobs.empty?
+        end
+      end
+
       # If there is a currently open Bulk in the current thread, direct the
       # jobs there to (eventually) be enqueued using enqueue_all
       return if GoodJob::Bulk.capture(active_jobs, queue_adapter: self)
