@@ -1,5 +1,7 @@
 Unreleased
 ==========
+* semaphore: keep waiters in the queue until they actually take a permit, so cancelled waiters and racing acquirers can no longer strand permits or lose wakeups
+* greenpool: resize() now wakes greenthreads blocked in spawn() when the pool grows, instead of leaving them asleep until an unrelated release()
 
 0.41.4
 ======

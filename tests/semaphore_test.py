@@ -42,6 +42,57 @@ class TestSemaphore(tests.LimitedTestCase):
         sem = eventlet.Semaphore()
         self.assertRaises(ValueError, sem.acquire, blocking=False, timeout=1)
 
+    def test_timeout_acquire_does_not_steal_from_earlier_waiter(self):
+        # A permit released while a waiter is queued belongs to that
+        # waiter; a later acquirer must not jump the queue.
+        sem = eventlet.Semaphore(0)
+        got = []
+
+        def waiter():
+            sem.acquire()
+            got.append(1)
+
+        w = eventlet.spawn(waiter)
+        eventlet.sleep(0.01)
+        sem.release()
+        # The permit is reserved for w; this acquire must time out.
+        self.assertEqual(sem.acquire(timeout=0.05), False)
+        eventlet.sleep(0.01)
+        self.assertEqual(got, [1])
+        w.wait()
+
+    def test_waiter_not_lost_when_permit_is_taken(self):
+        # A waiter woken by release() must not be stranded outside of the
+        # wait queue if it cannot take the permit right away.
+        sem = eventlet.Semaphore(0)
+        got = []
+
+        def waiter():
+            sem.acquire()
+            got.append(1)
+
+        w = eventlet.spawn(waiter)
+        eventlet.sleep(0.01)
+        sem.release()
+        # Main queues behind w and times out without taking the permit.
+        self.assertEqual(sem.acquire(timeout=0.01), False)
+        eventlet.sleep(0.01)
+        self.assertEqual(got, [1])
+        w.wait()
+
+    def test_cancelled_waiter_does_not_strand_permits(self):
+        sem = eventlet.Semaphore(0)
+
+        def waiter():
+            sem.acquire()
+
+        w = eventlet.spawn(waiter)
+        eventlet.sleep(0.01)
+        w.kill()
+        eventlet.sleep(0.01)
+        sem.release()
+        self.assertEqual(sem.acquire(timeout=0.01), True)
+
 
 def test_semaphore_contention():
     g_mutex = eventlet.Semaphore()

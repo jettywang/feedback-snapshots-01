@@ -184,6 +184,74 @@ class GreenPool(tests.LimitedTestCase):
         self.assertEqual(pool.running(), 0)
         self.assert_pool_has_free(pool, 2)
 
+    def test_resize_grow_wakes_waiters(self):
+        pool = eventlet.GreenPool(2)
+        evt = eventlet.Event()
+
+        def wait_long_time(e):
+            e.wait()
+
+        pool.spawn(wait_long_time, evt)
+        pool.spawn(wait_long_time, evt)
+        eventlet.sleep(0)
+
+        ran = []
+
+        def short():
+            ran.append(1)
+
+        gt = eventlet.spawn(pool.spawn, short)
+        eventlet.sleep(0)
+        self.assertEqual(ran, [])
+
+        # Growing the pool must let the queued spawn run immediately,
+        # without waiting for one of the long jobs to finish.
+        pool.resize(4)
+        eventlet.sleep(0.01)
+        self.assertEqual(ran, [1])
+        gt.wait()
+        evt.send(None)
+        eventlet.sleep(0)
+        eventlet.sleep(0)
+        self.assertEqual(pool.free() + pool.running(), pool.size)
+
+    def test_resize_shrink_cancel_grow(self):
+        pool = eventlet.GreenPool(2)
+        evt = eventlet.Event()
+
+        def wait_long_time(e):
+            e.wait()
+
+        pool.spawn(wait_long_time, evt)
+        pool.spawn(wait_long_time, evt)
+        eventlet.sleep(0)
+        pool.resize(1)
+
+        ran = []
+        evt2 = eventlet.Event()
+
+        def short():
+            ran.append(1)
+            evt2.wait()
+
+        w1 = eventlet.spawn(pool.spawn, short)
+        w2 = eventlet.spawn(pool.spawn, short)
+        eventlet.sleep(0)
+        # One waiter is cancelled; the other must still be served when
+        # capacity is added back, and the permit count must stay exact.
+        w1.kill()
+        eventlet.sleep(0)
+        pool.resize(3)
+        eventlet.sleep(0.01)
+        self.assertEqual(ran, [1])
+        self.assertEqual(pool.running(), 3)
+        w2.wait()
+        evt2.send(None)
+        evt.send(None)
+        eventlet.sleep(0)
+        eventlet.sleep(0)
+        self.assertEqual(pool.free() + pool.running(), pool.size)
+
     def test_pool_smash(self):
         # The premise is that a coroutine in a Pool tries to get a token out
         # of a token pool but times out before getting the token.  We verify

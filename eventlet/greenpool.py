@@ -1,6 +1,7 @@
 import traceback
 
 import eventlet
+from eventlet import hubs
 from eventlet import queue
 from eventlet.support import greenlets as greenlet
 
@@ -39,6 +40,11 @@ class GreenPool:
         size_delta = new_size - self.size
         self.sem.counter += size_delta
         self.size = new_size
+        if size_delta > 0 and self.sem._waiters:
+            # Wake up greenthreads blocked in spawn() so they can use the
+            # extra capacity right away; poking the counter alone would
+            # leave them asleep until an unrelated release().
+            hubs.get_hub().schedule_call_global(0, self.sem._do_acquire)
 
     def running(self):
         """ Returns the number of greenthreads that are currently executing

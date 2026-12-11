@@ -109,24 +109,31 @@ class Semaphore:
                 if timeout is not None:
                     ok = False
                     with eventlet.Timeout(timeout, False):
-                        while self.counter <= 0:
+                        while self.counter <= 0 \
+                                or self._waiters[0] is not current_thread:
                             hubs.get_hub().switch()
                         ok = True
                     if not ok:
                         return False
                 else:
-                    # If someone else is already in this wait loop, give them
-                    # a chance to get out.
-                    while True:
+                    # Wait until a permit is free and it is our turn to take
+                    # it; _do_acquire() wakes up the first waiter in the
+                    # queue whenever a permit becomes available.
+                    while self.counter <= 0 \
+                            or self._waiters[0] is not current_thread:
                         hubs.get_hub().switch()
-                        if self.counter > 0:
-                            break
             finally:
                 try:
                     self._waiters.remove(current_thread)
                 except ValueError:
                     # Fine if its already been dropped.
                     pass
+                else:
+                    if self.counter > 0 and self._waiters:
+                        # Our place in the queue is gone but a permit is
+                        # still free; hand it on to the next waiter so it
+                        # cannot be stranded behind us.
+                        hubs.get_hub().schedule_call_global(0, self._do_acquire)
 
         self.counter -= 1
         return True
@@ -148,9 +155,18 @@ class Semaphore:
         return True
 
     def _do_acquire(self):
-        if self._waiters and self.counter > 0:
-            waiter = self._waiters.popleft()
+        # Wake the first waiter in the queue, but leave it in the queue: the
+        # waiter removes itself once it has actually taken the permit.  This
+        # way a waiter that was cancelled (or that lost its permit to a
+        # racing acquire) cannot be stranded outside of the queue, where no
+        # future release() would ever find it again.
+        while self._waiters and self.counter > 0:
+            waiter = self._waiters[0]
+            if waiter.dead:
+                self._waiters.popleft()
+                continue
             waiter.switch()
+            return
 
     def __exit__(self, typ, val, tb):
         self.release()
