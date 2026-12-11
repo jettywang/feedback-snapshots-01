@@ -25,6 +25,10 @@ from falcon.errors import OperationNotAllowed
 
 __all__ = ('BoundedStream',)
 
+#: Default maximum number of bytes returned by :meth:`BoundedStream.peek`
+#: when the caller does not specify an explicit size.
+DEFAULT_PEEK_SIZE = 8192
+
 
 class BoundedStream:
     """File-like input object for reading the body of the request, if any.
@@ -399,9 +403,10 @@ class BoundedStream:
                     # NOTE(kgriffs): Do not read more data than we are
                     #   expecting. This *should* never happen, but better
                     #   safe than sorry.
-                    chunks.append(next_chunk[: self._bytes_remaining])
+                    taken = self._bytes_remaining
+                    chunks.append(next_chunk[:taken])
                     self._bytes_remaining = 0
-                    num_bytes_available += self._bytes_remaining
+                    num_bytes_available += taken
 
             # NOTE(kgriffs): This also handles the case of receiving
             #   the event: {'type': 'http.disconnect'}
@@ -420,6 +425,95 @@ class BoundedStream:
         self._pos += len(data)
 
         return data
+
+    async def peek(self, size: int = -1) -> bytes:
+        """Return a prefix of the remaining body without consuming it.
+
+        Unlike :meth:`read`, this method does not advance the stream
+        position. The bytes returned by ``peek`` remain in the stream's
+        internal buffer and are delivered again by a subsequent
+        :meth:`read`, :meth:`readall`, or asynchronous iteration. This
+        allows a sidecar consumer -- for example a temporary audit that
+        only needs a small metadata prefix of a multipart upload -- to
+        inspect the beginning of the request body without taking any
+        bytes away from the application's own consumption.
+
+        The method pulls ASGI events on demand until at least ``size``
+        bytes are buffered or the end of the body is reached, applying
+        the same content-length and ``more_body`` bounds as
+        :meth:`read`. Any bytes read from the server beyond ``size`` are
+        retained for the primary consumer, so the amount of extra memory
+        held by a peek is bounded by the requested window plus at most
+        one incoming event.
+
+        ``peek`` is intended to be called before the body is consumed by
+        :meth:`read` or the asynchronous iterator; mixing an active
+        iteration with ``peek`` is subject to the same single-consumer
+        restriction as mixing :meth:`read` and iteration.
+
+        Keyword Args:
+            size (int): Maximum number of bytes to peek. When omitted or
+                negative, :data:`DEFAULT_PEEK_SIZE` (8 KiB) is used. A
+                value of ``0`` returns an empty byte string.
+
+        Returns:
+            bytes: Up to ``size`` bytes of the remaining body prefix, or
+            ``b''`` if the stream is already at EOF.
+
+        Raises:
+            OperationNotAllowed: The stream is closed.
+        """
+
+        if self._closed:
+            raise OperationNotAllowed(
+                'This stream is closed; no further operations on it are permitted.'
+            )
+
+        if size == 0:
+            return b''
+
+        if size < 0:
+            size = DEFAULT_PEEK_SIZE
+
+        if self.eof:
+            return b''
+
+        chunks = [self._buffer] if self._buffer else []
+        buffered_len = len(self._buffer)
+
+        while self._bytes_remaining > 0 and buffered_len < size:
+            event = await self._receive()
+
+            # PERF(kgriffs): Use try..except because we normally expect the
+            #   'body' key to be present.
+            try:
+                next_chunk = event['body']
+            except KeyError:
+                next_chunk = None
+
+            if next_chunk:
+                next_chunk_len = len(next_chunk)
+
+                if next_chunk_len <= self._bytes_remaining:
+                    chunks.append(next_chunk)
+                    self._bytes_remaining -= next_chunk_len
+                    buffered_len += next_chunk_len
+                else:
+                    # NOTE(kgriffs): As in read(), truncate an over-long
+                    #   event to the expected content length.
+                    taken = self._bytes_remaining
+                    chunks.append(next_chunk[:taken])
+                    buffered_len += taken
+                    self._bytes_remaining = 0
+
+            # NOTE(kgriffs): This also handles the case of receiving
+            #   the event: {'type': 'http.disconnect'}.
+            if not ('more_body' in event and event['more_body']):
+                self._bytes_remaining = 0
+
+        self._buffer = chunks[0] if len(chunks) == 1 else b''.join(chunks)
+
+        return self._buffer[:size]
 
     async def _iter_content(self) -> AsyncIterator[bytes]:
         if self._closed:
