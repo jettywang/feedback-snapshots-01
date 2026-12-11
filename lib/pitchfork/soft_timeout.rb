@@ -22,6 +22,7 @@ module Pitchfork
 
         @mutex = Mutex.new
         @done = false # protected by @mutex
+        @paused = false # protected by @mutex
       end
 
       def extend_deadline(timeout)
@@ -30,6 +31,26 @@ module Pitchfork
           CONDVAR.signal
         end
         self
+      end
+
+      # While paused, the countdown towards the deadline is frozen: the
+      # watcher skips the request entirely instead of firing it. Used while
+      # a worker is blocked reading data from a slow client, so that client
+      # stalls are never billed against the application's timeout budget.
+      def pause
+        @mutex.synchronize { @paused = true }
+        QUEUE_MUTEX.synchronize { CONDVAR.signal }
+        self
+      end
+
+      def resume
+        @mutex.synchronize { @paused = false }
+        QUEUE_MUTEX.synchronize { CONDVAR.signal }
+        self
+      end
+
+      def paused?
+        @mutex.synchronize { @paused }
       end
 
       def done?
@@ -44,7 +65,7 @@ module Pitchfork
 
       def interrupt
         @mutex.synchronize do
-          unless @done
+          unless @done || @paused
             begin
               @block.call(@thread)
             ensure
@@ -81,7 +102,15 @@ module Pitchfork
             req = QUEUE.pop
             requests << req unless req.done?
           end
-          closest_deadline = requests.min_by(&:deadline).deadline
+          active = requests.reject(&:paused?)
+          if active.empty?
+            # All in-flight requests are paused waiting on their clients.
+            # Sleep until resume/pause/finish signals us via the condvar.
+            QUEUE_MUTEX.synchronize { CONDVAR.wait(QUEUE_MUTEX) }
+            requests.reject!(&:done?)
+            next
+          end
+          closest_deadline = active.min_by(&:deadline).deadline
 
           now = 0.0
           QUEUE_MUTEX.synchronize do
@@ -90,6 +119,7 @@ module Pitchfork
             end
           end
 
+          now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           requests.each do |req|
             req.interrupt if req.expired?(now)
           end

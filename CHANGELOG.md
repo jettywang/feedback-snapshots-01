@@ -1,5 +1,7 @@
 # Unreleased
 
+- Add `client_timeout`: an inactivity timeout for client reads (request headers and body). Slow clients that keep sending data are no longer mistaken for slow applications, and stalled clients get a `408` without the worker being killed. The application timeout clock is paused while waiting on the client, the active phase (`waiting`/`reading`/`processing`) is shown in the worker process title, and all temporary upload descriptors are released when a request ends.
+
 # 0.19.0
 
 - Add `after_child_ready` hook.

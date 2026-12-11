@@ -309,6 +309,39 @@ exit or be SIGKILL-ed due to timeouts.
 See https://nginx.org/en/docs/http/ngx_http_upstream_module.html
 for more details on nginx upstream configuration.
 
+### `client_timeout`
+
+```ruby
+client_timeout 15
+```
+
+Sets the maximum number of seconds a worker waits for the next chunk of
+data sent by a client while reading request headers or the request body.
+
+This is an **inactivity** timeout, not a total duration: every byte
+received resets the countdown. A slow client that keeps sending data (for
+example a large upload trickling over a thin connection) is therefore
+never interrupted, no matter how long the whole upload takes.
+
+While a worker is waiting for client data the application `timeout` clock
+is paused, so a slow or stalled upload can never be mistaken for a slow
+application. The current phase is also exposed in the worker process
+title, making the three wait kinds distinguishable from a terminal:
+
+* `phase=waiting (waiting for socket)` — idle in the accept loop
+* `phase=reading (waiting for client data)` — blocked on a client read
+* `phase=processing (processing)` — the Rack application is running
+
+A client that sends nothing for longer than `client_timeout` has its
+request aborted with a `408 Request Timeout` response. The worker itself
+stays healthy and keeps serving, and every temporary descriptor created
+for the request (such as buffered upload files) is released. Only the
+offending connection is affected; the monitor process and other workers
+are untouched.
+
+This defaults to 30 seconds. It only bounds how long a single read may
+block, so a responsive client is never impacted.
+
 ### `spawn_timeout`
 
 ```ruby

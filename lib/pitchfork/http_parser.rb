@@ -27,6 +27,11 @@ module Pitchfork
     @@input_class = Pitchfork::TeeInput
     @@check_client_connection = false
 
+    # Optional Pitchfork::HttpServer::TimeoutHandler. When set, socket reads
+    # become bounded by the client inactivity timeout and the request phase
+    # is tracked. It is nil for standalone parser use (e.g. unit tests).
+    attr_accessor :timeout_handler
+
     def self.input_class
       @@input_class
     end
@@ -76,11 +81,11 @@ module Pitchfork
       end
 
       # short circuit the common case with small GET requests first
-      socket.readpartial(16384, buf)
+      socket_readpartial(socket, 16384, buf)
       if parse.nil?
         # Parser is not done, queue up more data to read and continue parsing
         # an Exception thrown from the parser will throw us out of the loop
-        false until add_parse(socket.readpartial(16384))
+        false until add_parse(socket_readpartial(socket, 16384))
       end
 
       check_client_connection(socket) if @@check_client_connection
@@ -154,6 +159,25 @@ module Pitchfork
       end
       return false unless vals.include?('chunked')
       raise Pitchfork::HttpParserError, 'chunked not last', []
+    end
+
+    private
+
+    # Reads from +socket+, going through the timeout handler's bounded,
+    # phase-aware read when one is attached. Falls back to a plain blocking
+    # readpartial for standalone parser usage.
+    def socket_readpartial(socket, length, buffer = nil)
+      if timeout_handler
+        if buffer
+          timeout_handler.client_readpartial(socket, length, buffer)
+        else
+          timeout_handler.client_readpartial(socket, length)
+        end
+      elsif buffer
+        socket.readpartial(length, buffer)
+      else
+        socket.readpartial(length)
+      end
     end
   end
 end

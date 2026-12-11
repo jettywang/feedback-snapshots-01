@@ -15,7 +15,28 @@ module Pitchfork
   # Listener sockets are started in the monitor process and shared with
   # forked worker children.
   class HttpServer
+    # TimeoutHandler drives the lifecycle of a single in-flight request and
+    # keeps track of which of its three distinguishable phases the worker
+    # is currently in:
+    #
+    # * +:waiting+    - the worker is idle in the accept loop, waiting for a
+    #                   listener socket to become readable
+    # * +:reading+    - the worker is blocked waiting for data sent by the
+    #                   client (request headers or request body). The
+    #                   application timeout is paused for the duration of
+    #                   each wait and an independent inactivity deadline
+    #                   (client_timeout) applies instead
+    # * +:processing+ - the Rack application is running; the regular soft
+    #                   timeout applies
     class TimeoutHandler
+      # Suffix appended to the process title while in each phase so the
+      # current wait can be told apart from a terminal.
+      PHASE_STATUS = {
+        waiting: "waiting for socket",
+        reading: "waiting for client data",
+        processing: "processing",
+      }.freeze
+
       class Info
         attr_reader :thread, :rack_env
 
@@ -36,6 +57,7 @@ module Pitchfork
       end
 
       attr_writer :rack_env, :timeout_request # :nodoc:
+      attr_reader :phase # :nodoc:
 
       def initialize(server, worker, callback) # :nodoc:
         @server = server
@@ -44,6 +66,8 @@ module Pitchfork
         @rack_env = nil
         @timeout_request = nil
         @timed_out = false
+        @phase = nil
+        @read_started_at = nil
       end
 
       def inspect
@@ -81,10 +105,91 @@ module Pitchfork
         @timeout_request.extend_deadline(extra_time)
         self
       end
-    end
 
+      # Switches the handler to +phase+ and updates the process title so the
+      # three wait kinds (socket, client data, application) stay visible.
+      def enter_phase(phase, detail = nil)
+        return if @phase == phase
+
+        @phase = phase
+        status = "requests: #{@worker.requests_count}, phase=#{phase} (#{PHASE_STATUS.fetch(phase)})"
+        status += ", #{detail}" if detail
+        @server.set_process_status(status)
+      end
+
+      # Called before a read that may block on the client (header read or a
+      # rack.input body read). Freezes the application timeout clock and arms
+      # the client inactivity deadline instead.
+      def begin_reading
+        return if @phase == :reading
+
+        enter_phase(:reading)
+        @read_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        @timeout_request.pause
+        # The monitor only acts as a catastrophic backstop. Every blocking
+        # operation here is internally bounded by client_timeout (which
+        # produces a clean 408), so advertise the full hard-timeout window
+        # to guarantee the in-worker timeout always fires first and the
+        # monitor never SIGKILLs a healthy, merely slow client.
+        @worker.update_deadline(@server.timeout)
+      end
+
+      # Marks a unit of client data as received: the client inactivity
+      # countdown (enforced inside client_readpartial) starts over while the
+      # application clock stays frozen and the monitor backstop is refreshed.
+      def reading_progress
+        @worker.update_deadline(@server.timeout)
+      end
+
+      # Resumes the application timeout after a (possibly repeated) client
+      # read. While paused the soft-timeout clock is frozen, so extending the
+      # deadline by the duration of this wait preserves the application's
+      # remaining budget. Repeated read/processing cycles accumulate
+      # correctly: each wait adds its own duration and the clock never ticks
+      # during any of them.
+      def begin_processing
+        return unless @phase == :reading
+
+        paused_for = Process.clock_gettime(Process::CLOCK_MONOTONIC) - @read_started_at
+        @read_started_at = nil
+        @timeout_request.extend_deadline(paused_for) if paused_for > 0
+        @timeout_request.resume
+        enter_phase(:processing)
+        @worker.update_deadline(@server.timeout)
+      end
+
+      # Bounded read on +socket+. Waits up to client_timeout seconds for the
+      # socket to become readable and raises Pitchfork::ClientReadTimeout on
+      # inactivity instead of letting an application timeout kill the
+      # worker. Every successful read resets the inactivity deadline.
+      def client_readpartial(socket, *args)
+        begin_reading
+
+        unless socket.wait_readable(@server.client_timeout)
+          @server.logger.warn(
+            "#{@worker.to_log} client stalled for #{@server.client_timeout}s waiting for data, aborting request"
+          )
+          raise Pitchfork::ClientReadTimeout, "no data from client within #{@server.client_timeout}s"
+        end
+
+        result = socket.readpartial(*args)
+        reading_progress
+        result
+      end
+
+      # Back to the accept loop after the request completed. Resumes the
+      # soft-timeout request in case it was still paused (e.g. the client
+      # stalled during the header read before processing ever started).
+      def reset_to_waiting
+        if @phase == :reading
+          @timeout_request.resume
+        end
+        @phase = nil
+        @read_started_at = nil
+      end
+    end
     # :stopdoc:
-    attr_accessor :app, :timeout, :timeout_signal, :soft_timeout, :cleanup_timeout, :spawn_timeout, :worker_processes,
+    attr_accessor :app, :timeout, :timeout_signal, :soft_timeout, :cleanup_timeout, :client_timeout, :spawn_timeout, :worker_processes,
                   :before_fork, :after_worker_fork, :after_mold_fork, :before_service_worker_ready, :before_service_worker_exit,
                   :listener_opts, :children, :poller,
                   :orig_app, :config, :ready_pipe, :early_hints, :setpgid, :restart_command, :restart_command_argv, :working_directory
@@ -970,6 +1075,11 @@ module Pitchfork
       code = case e
       when EOFError,Errno::ECONNRESET,Errno::EPIPE,Errno::ENOTCONN
         # client disconnected on us and there's nothing we can do
+      when Pitchfork::ClientReadTimeout
+        # The client stalled longer than client_timeout. The worker is
+        # healthy and keeps serving; only this request is rejected.
+        logger.warn("client read timeout: #{e.message} (#{e.class})")
+        408
       when Pitchfork::RequestURITooLongError
         414
       when Pitchfork::RequestEntityTooLargeError
@@ -1009,13 +1119,19 @@ module Pitchfork
       response_written = false
       env = nil
       @request = Pitchfork::HttpParser.new
+      # Makes the phase-aware, bounded client reads available to the parser
+      # and to the rack.input object created at the end of the header read.
+      @request.timeout_handler = timeout_handler
       env = @request.read(client)
 
-      status = "requests: #{worker.requests_count}, processing: #{env["PATH_INFO"]}"
-      if request_id = env["HTTP_X_REQUEST_ID"]
-        status += ", request_id: #{request_id}"
-      end
-      proc_name status: status
+      # The full request headers were received; the app starts in the
+      # processing phase. rack.input reads that still need data from the
+      # client re-enter the reading phase (pausing the soft timeout) on
+      # every blocking read and return to processing afterwards, so a slow
+      # upload interleaved with application work is never billed against
+      # the application timeout.
+      timeout_handler.begin_processing
+      timeout_handler.enter_phase(:processing, process_status_detail(env, worker))
 
       env["pitchfork.worker"] = worker
       env["pitchfork.accepted_at"] = accepted_at
@@ -1069,8 +1185,30 @@ module Pitchfork
         rescue => callback_error
           Pitchfork.log_error(@logger, "rack.after_reply error", callback_error)
         end
+
+        # Release every temporary descriptor created for the request body.
+        # Rack::TempfileReaper normally does this, but we must not rely on
+        # the middleware stack being present (or on the request reaching the
+        # app): a client that stalls mid-upload still leaves tempfiles and
+        # file descriptors behind that need to be closed here. Hijacked
+        # sockets hand ownership of the IO to the app, so leave them alone.
+        unless @request&.hijacked?
+          Array(env["rack.tempfiles"]).each do |tmpio|
+            tmpio.close unless tmpio.closed?
+          end
+          env["rack.tempfiles"]&.clear
+        end
       end
+      timeout_handler.reset_to_waiting
       timeout_handler.finished
+    end
+
+    def process_status_detail(env, worker)
+      status = "requests: #{worker.requests_count}, processing: #{env["PATH_INFO"]}"
+      if request_id = env["HTTP_X_REQUEST_ID"]
+        status += ", request_id: #{request_id}"
+      end
+      status
     end
 
     def nuke_listeners!(readers)
@@ -1193,6 +1331,7 @@ module Pitchfork
             else
               worker.busy = true
               timeout_handler = prepare_timeout(worker)
+              timeout_handler.enter_phase(:waiting)
               request_env = process_client(client, worker, timeout_handler)
               if timeout_handler.timed_out?
                 # before_worker_exit already ran in the timeout thread.
@@ -1225,7 +1364,7 @@ module Pitchfork
             end
           end
 
-          proc_name status: "requests: #{worker.requests_count}, waiting"
+          proc_name status: "requests: #{worker.requests_count}, phase=waiting (#{TimeoutHandler::PHASE_STATUS[:waiting]})"
           waiter.get_readers(ready, readers, @timeout * 500) # to milliseconds, but halved
         rescue => e
           Pitchfork.log_error(@logger, "listen loop error", e) if readers[0]
@@ -1379,6 +1518,14 @@ module Pitchfork
 
       Process.setproctitle("#{File.basename($PROGRAM_NAME)} #{@proctitle_role} - #{@proctitle_status}")
     end
+
+    # Updates only the status part of the process title, keeping the current
+    # role (monitor/worker/mold). Used by the timeout handler to expose the
+    # request phase from anywhere in the call stack.
+    def set_process_status(status)
+      proc_name(status: status)
+    end
+    public :set_process_status
 
     def bind_listeners!
       listeners = config[:listeners].dup

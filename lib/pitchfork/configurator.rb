@@ -35,6 +35,11 @@ module Pitchfork
       :soft_timeout => 20,
       :cleanup_timeout => 2,
       :spawn_timeout => 10,
+      # Maximum time a request is allowed to stall waiting for data from
+      # the client (request headers or request body). This is an
+      # inactivity timeout: every byte received resets it. A client that
+      # exceeds it gets a 408 response without the worker being killed.
+      :client_timeout => 30,
       :timeout_signal => -> (_pid) { :KILL },
       :timeout => 22,
       :poller => :epoll_exclusive,
@@ -192,6 +197,15 @@ module Pitchfork
       soft_timeout = set_int(:soft_timeout, seconds, 3)
       cleanup_timeout = set_int(:cleanup_timeout, cleanup, 2)
       set_int(:timeout, soft_timeout + cleanup_timeout, 5)
+    end
+
+    # Maximum number of seconds a worker waits for the next chunk of data
+    # from a client while reading request headers or the request body.
+    # Each received chunk resets the countdown, so a slow client that keeps
+    # sending data is never interrupted; only a stalled client is aborted
+    # with a 408 Request Timeout response (and the worker keeps running).
+    def client_timeout(seconds)
+      set_int(:client_timeout, seconds, 1)
     end
 
     def timeout_signal(*args, &block)

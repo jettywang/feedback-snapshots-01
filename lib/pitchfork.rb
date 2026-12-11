@@ -28,6 +28,13 @@ module Pitchfork
   # of Pitchfork isn't properly buffering requests.
   ClientShutdown = Class.new(EOFError)
 
+  # Raised when a client stops sending data (request headers or request
+  # body) for longer than the configured +client_timeout+.  Unlike an
+  # application timeout this is not the worker's fault: the request is
+  # aborted with a 408 response, the worker keeps running and every
+  # temporary descriptor created for the request is released.
+  ClientReadTimeout = Class.new(StandardError)
+
   BootFailure = Class.new(StandardError)
   ForkFailure = Class.new(StandardError)
 

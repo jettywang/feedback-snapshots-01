@@ -53,7 +53,7 @@ module Pitchfork
           begin
             until to_read == 0 || eof? || (rv.size > 0 && @chunked)
               begin
-                @socket.readpartial(to_read, @buf)
+                socket_readpartial(to_read, @buf)
               rescue EOFError
                 eof!
               end
@@ -91,7 +91,7 @@ module Pitchfork
       begin
         @rbuf.sub!(re, ''.b) and return $1
         return @rbuf.empty? ? nil : @rbuf.slice!(0, @rbuf.size) if eof?
-        @socket.readpartial(@@io_chunk_size, @buf) or eof!
+        socket_readpartial(@@io_chunk_size, @buf) or eof!
         filter_body(once = ''.b, @buf)
         @rbuf << once
       end while true
@@ -115,7 +115,7 @@ module Pitchfork
     def eof?
       if @parser.body_eof?
         while @chunked && ! @parser.parse
-          once = @socket.readpartial(@@io_chunk_size) or eof!
+          once = socket_readpartial(@@io_chunk_size) or eof!
           @buf << once
         end
         @socket = nil
@@ -135,7 +135,7 @@ module Pitchfork
       dst.replace(@rbuf)
       @socket or return
       until eof?
-        @socket.readpartial(@@io_chunk_size, @buf) or eof!
+        socket_readpartial(@@io_chunk_size, @buf) or eof!
         filter_body(@rbuf, @buf)
         dst << @rbuf
       end
@@ -151,6 +151,31 @@ module Pitchfork
       @socket.shutdown if @socket
     ensure
       raise Pitchfork::ClientShutdown, "bytes_read=#{@bytes_read}", []
+    end
+
+    # Bounded, phase-aware socket read. When the parser carries a timeout
+    # handler (real server traffic) the wait is limited to client_timeout,
+    # the soft timeout is paused for the wait and the worker is marked as
+    # being in the reading phase; once data arrives it switches back to the
+    # processing phase. Without a handler (unit tests) it is a plain read.
+    def socket_readpartial(length, buffer = nil)
+      handler = @parser.timeout_handler
+      if handler.nil?
+        return buffer ? @socket.readpartial(length, buffer) : @socket.readpartial(length)
+      end
+
+      begin
+        if buffer
+          handler.client_readpartial(@socket, length, buffer)
+        else
+          handler.client_readpartial(@socket, length)
+        end
+      ensure
+        # Back to application processing regardless of how the read ended,
+        # unless the body is fully consumed, in which case the socket is
+        # detached and no further reads can happen.
+        handler.begin_processing if @socket
+      end
     end
   end
 end
