@@ -298,3 +298,105 @@ def test_custom_render_body():
     resp = testing.simulate_get(app, '/')
     assert resp.headers['Content-Type'] == 'text/plain; charset=utf-8'
     assert resp.text == 'Hello, World!\n'
+
+
+_R074_NEW_MEDIA_TYPE = 'application/vnd.r074.report+v2'
+
+
+class _FailingCandidateHandler(media.BaseHandler):
+    """Media component whose candidate generation always fails."""
+
+    def __init__(self, exc=None):
+        self.exc = exc or RuntimeError('candidate generation failed')
+        self.serialize_calls = 0
+        self.serialize_async_calls = 0
+
+    def serialize(self, media, content_type):
+        self.serialize_calls += 1
+        raise self.exc
+
+    async def serialize_async(self, media, content_type):
+        self.serialize_async_calls += 1
+        raise self.exc
+
+
+class _CandidateResource:
+    def __init__(self, media_type=_R074_NEW_MEDIA_TYPE, document=None):
+        self._media_type = media_type
+        self._document = document if document is not None else {'report': 'r074'}
+
+    async def on_get(self, req, resp):
+        resp.content_type = self._media_type
+        resp.media = self._document
+
+
+def test_failed_media_candidate_delivers_consistent_error_body():
+    # Regression for R074: a failure while serializing the success
+    # representation used to leave the ASGI send path with the stale empty
+    # body, publishing a 500 with Content-Length: 0 under the candidate's
+    # media type. The composed error response must now be rendered and
+    # delivered with matching status, type, and bytes.
+    handler = _FailingCandidateHandler()
+    client = create_client(
+        _CandidateResource(),
+        handlers={_R074_NEW_MEDIA_TYPE: handler},
+    )
+
+    result = client.simulate_get('/', headers={'Accept': falcon.MEDIA_JSON})
+
+    assert result.status_code == 500
+    assert result.headers['Content-Type'] == falcon.MEDIA_JSON
+    assert int(result.headers['Content-Length']) == len(result.content)
+    assert result.json == {'title': '500 Internal Server Error'}
+    assert handler.serialize_async_calls == 1
+
+
+def test_failed_media_candidate_with_broken_negotiated_error_handler():
+    # When Accept negotiates the same broken custom media type for the error
+    # representation, rendering the error body fails as well. Falcon must
+    # fall back to a minimal self-consistent JSON 500 instead of propagating
+    # out of the ASGI callable or publishing an empty mismatched response.
+    handler = _FailingCandidateHandler()
+    client = create_client(
+        _CandidateResource(),
+        handlers={_R074_NEW_MEDIA_TYPE: handler},
+    )
+
+    result = client.simulate_get('/', headers={'Accept': _R074_NEW_MEDIA_TYPE})
+
+    assert result.status_code == 500
+    assert result.headers['Content-Type'] == falcon.MEDIA_JSON
+    assert int(result.headers['Content-Length']) == len(result.content)
+    assert result.json == {'title': '500 Internal Server Error'}
+    # The success render and the attempted error render both hit the
+    # failing async handler before the safe JSON fallback is used.
+    assert handler.serialize_async_calls == 2
+
+
+def test_unsupported_media_type_during_render_returns_error_body():
+    resource = _CandidateResource(media_type='application/vnd.r074.unknown')
+    client = create_client(resource)
+
+    result = client.simulate_get('/', headers={'Accept': falcon.MEDIA_JSON})
+
+    assert result.status_code == 415
+    assert result.headers['Content-Type'] == falcon.MEDIA_JSON
+    assert int(result.headers['Content-Length']) == len(result.content)
+    assert result.json['title'] == '415 Unsupported Media Type'
+
+
+def test_failed_custom_render_body_falls_back_to_json_error():
+    class BrokenResponse(falcon.asgi.Response):
+        async def render_body(self):
+            raise RuntimeError('custom response rendering failed')
+
+    app = falcon.asgi.App(response_type=BrokenResponse)
+    app.add_route('/', _CandidateResource())
+
+    result = testing.TestClient(app).simulate_get(
+        '/', headers={'Accept': falcon.MEDIA_JSON}
+    )
+
+    assert result.status_code == 500
+    assert result.headers['Content-Type'] == falcon.MEDIA_JSON
+    assert result.json == {'title': '500 Internal Server Error'}

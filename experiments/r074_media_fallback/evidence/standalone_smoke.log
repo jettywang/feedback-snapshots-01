@@ -1,0 +1,7 @@
+health 200 {'status': 'ok', 'gate_mode': 'legacy'}
+download 200 application/vnd.feedback.r074.report+legacy 12302 b'R074-LEGACY/1\n'
+switch 200 candidate
+setup-fallback 200 application/vnd.feedback.r074.report+legacy 12302 b'R074-LEGACY/1\n'
+state gate legacy counters {'attempts_legacy': 1, 'attempts_candidate': 1, 'failures_legacy': 0, 'failures_candidate': 1, 'fallbacks': 1, 'trips_to_legacy': 1}
+summary 200 application/json {'report_id': 'STANDALONE-SUM', 'kind': 'structured_summary', 'status': 'ok', 'gate_mode': 'legacy', 'active_conversions': 0, 'active_task_ids': [], 'last_settled_generation': 'legacy', 'gate_counters': {'attempts_legacy': 1, 'attempts_candidate': 1, 'failures_legacy': 0, 'failures_candidate': 1, 'fallbacks': 1, 'trips_to_legacy': 1}}
+STANDALONE_SMOKE_OK

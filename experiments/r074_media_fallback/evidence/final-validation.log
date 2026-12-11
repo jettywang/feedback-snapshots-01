@@ -1,0 +1,18 @@
+=== PYTEST ===
+This warning can be suppressed with the --suppress-nameko-eventlet-notification pytest option.
+  warnings.warn(
+.............sss..............                                           [100%]
+27 passed, 3 skipped in 0.28s
+=== ACCEPTANCE ===
+[PASS] R1 same path negotiates summary vs download - health=200 summary_ct=application/json download_ct=application/vnd.feedback.r074.report+legacy
+[PASS] R2 Content-Type, wire tag and bytes match the plan - ct=application/vnd.feedback.r074.report+legacy tag=b'R074-LEGACY/1\n' len=2062 expected=2062
+[PASS] R4 candidate setup failure recovers in-process with legacy fallback - d2_ct=application/vnd.feedback.r074.report+legacy bytes_match=True gate=legacy counters={'attempts_legacy': 3, 'attempts_candidate': 1, 'failures_legacy': 0, 'failures_candidate': 1, 'fallbacks': 1, 'trips_to_legacy': 1}
+[PASS] R5 mid-stream candidate failure is not faked as complete - status=200 ct=application/vnd.feedback.r074.report+v2 received=522/12298 transport_error=RemoteProtocolError task=failed
+[PASS] R5b new requests after mid-stream trip use complete legacy - bytes_match=True
+[PASS] R3 earlier in-flight legacy download keeps old type and full bytes - ct=application/vnd.feedback.r074.report+legacy len=20494 expected=20494 task=completed
+[PASS] R6 early-disconnect conversion converges within 2 seconds - status=HTTP/1.1 200 OK ct=application/vnd.feedback.r074.report+legacy prefix=19B task=cancelled convergence=0.011s active=0
+[PASS] R7 departed client leaves the other response kind unaffected - summary_active=0 gate=legacy later_dl_match=True health=200
+[PASS] R0 control panel switch/reset over HTTP - switch=200 reset=200
+[PASS] R8 healthy short-request P99 overhead under 20% - median_round_ratio=0.970 pooled_ratio=0.710 (limit 1.20); quiet_p99=0.964ms churn_p99=0.684ms bare_p99=0.605ms r074/bare=1.595
+receipt written to /work/experiments/r074_media_fallback/evidence/verification.json
+10 checks passed, 0 failed

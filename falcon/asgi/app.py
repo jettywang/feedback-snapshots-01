@@ -59,6 +59,7 @@ from falcon.asgi_spec import WSCloseCode
 from falcon.constants import MEDIA_JSON
 from falcon.errors import CompatibilityError
 from falcon.errors import HTTPBadRequest
+from falcon.errors import HTTPInternalServerError
 from falcon.errors import WebSocketDisconnected
 from falcon.http_error import HTTPError
 from falcon.http_status import HTTPStatus
@@ -652,6 +653,28 @@ class App(falcon.app.App[_ReqT, _RespT]):
                 raise
 
             req_succeeded = False
+
+            # NOTE: Rendering the success representation failed above, but the
+            #   exception handlers have since composed an error response that
+            #   may carry its own ``data`` or ``media``. Render that
+            #   representation now so the ASGI body actually delivered matches
+            #   the status and Content-Type headers. Otherwise the stale,
+            #   initially-empty ``data`` would bypass the buffered branch and
+            #   an empty body would be published under the failed media type.
+            try:
+                data = await resp.render_body()
+            except Exception:
+                # NOTE: The negotiated error representation can be just as
+                #   broken as the candidate that failed (e.g. Accept named the
+                #   same custom media handler). Fall back to a minimal,
+                #   self-consistent JSON error rather than emitting mismatched
+                #   headers with an empty or partial body.
+                error_response = HTTPInternalServerError()
+                resp.status = error_response.status
+                resp.content_type = MEDIA_JSON
+                resp.media = None
+                resp.data = error_response.to_json()
+                data = resp._data
 
         try:
             resp_status: int = resp.status_code

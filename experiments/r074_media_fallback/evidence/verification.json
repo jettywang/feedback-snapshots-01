@@ -1,0 +1,128 @@
+{
+  "task": "feedback-20261210-system-storage-400-R074",
+  "generated_at_unix": 1797015033.9204454,
+  "elapsed_seconds": 10.92,
+  "python": "3.13.5",
+  "platform": "Linux-6.12.121+deb13-cloud-arm64-aarch64-with-glibc2.41",
+  "convergence_limit_seconds": 2.0,
+  "p99_ratio_limit": 1.2,
+  "all_passed": true,
+  "checks": [
+    {
+      "id": "R1",
+      "name": "same path negotiates summary vs download",
+      "passed": true,
+      "detail": "health=200 summary_ct=application/json download_ct=application/vnd.feedback.r074.report+legacy",
+      "metrics": {
+        "health_p99_hint": 0.01228
+      }
+    },
+    {
+      "id": "R2",
+      "name": "Content-Type, wire tag and bytes match the plan",
+      "passed": true,
+      "detail": "ct=application/vnd.feedback.r074.report+legacy tag=b'R074-LEGACY/1\\n' len=2062 expected=2062",
+      "metrics": {
+        "content_length_header": null
+      }
+    },
+    {
+      "id": "R4",
+      "name": "candidate setup failure recovers in-process with legacy fallback",
+      "passed": true,
+      "detail": "d2_ct=application/vnd.feedback.r074.report+legacy bytes_match=True gate=legacy counters={'attempts_legacy': 3, 'attempts_candidate': 1, 'failures_legacy': 0, 'failures_candidate': 1, 'fallbacks': 1, 'trips_to_legacy': 1}",
+      "metrics": {
+        "fallbacks": 1,
+        "candidate_failures": 1
+      }
+    },
+    {
+      "id": "R5",
+      "name": "mid-stream candidate failure is not faked as complete",
+      "passed": true,
+      "detail": "status=200 ct=application/vnd.feedback.r074.report+v2 received=522/12298 transport_error=RemoteProtocolError task=failed",
+      "metrics": {
+        "delivered_bytes": 522,
+        "expected_bytes": 12298,
+        "transport_error": "RemoteProtocolError"
+      }
+    },
+    {
+      "id": "R5b",
+      "name": "new requests after mid-stream trip use complete legacy",
+      "passed": true,
+      "detail": "bytes_match=True",
+      "metrics": {}
+    },
+    {
+      "id": "R3",
+      "name": "earlier in-flight legacy download keeps old type and full bytes",
+      "passed": true,
+      "detail": "ct=application/vnd.feedback.r074.report+legacy len=20494 expected=20494 task=completed",
+      "metrics": {
+        "bytes": 20494,
+        "expected_bytes": 20494
+      }
+    },
+    {
+      "id": "R6",
+      "name": "early-disconnect conversion converges within 2 seconds",
+      "passed": true,
+      "detail": "status=HTTP/1.1 200 OK ct=application/vnd.feedback.r074.report+legacy prefix=19B task=cancelled convergence=0.010s active=0",
+      "metrics": {
+        "convergence_seconds": 0.0102,
+        "limit_seconds": 2.0,
+        "task_status": "cancelled"
+      }
+    },
+    {
+      "id": "R7",
+      "name": "departed client leaves the other response kind unaffected",
+      "passed": true,
+      "detail": "summary_active=0 gate=legacy later_dl_match=True health=200",
+      "metrics": {
+        "active_conversions": 0
+      }
+    },
+    {
+      "id": "R0",
+      "name": "control panel switch/reset over HTTP",
+      "passed": true,
+      "detail": "switch=200 reset=200",
+      "metrics": {}
+    },
+    {
+      "id": "R8",
+      "name": "healthy short-request P99 overhead under 20%",
+      "passed": true,
+      "detail": "median_round_ratio=1.054 pooled_ratio=1.091 (limit 1.20); quiet_p99=0.594ms incident_p99=0.648ms context_bare_falcon_p99=0.579ms",
+      "metrics": {
+        "p99_median_round_ratio": 1.0543,
+        "p99_pooled_ratio": 1.0913,
+        "quiet_p99_ms": 0.5937,
+        "incident_p99_ms": 0.6479,
+        "bare_falcon_p99_ms": 0.5792,
+        "round_details": [
+          {
+            "quiet_p99_ms": 0.6254,
+            "incident_p99_ms": 0.7135,
+            "ratio": 1.1409
+          },
+          {
+            "quiet_p99_ms": 0.6323,
+            "incident_p99_ms": 0.623,
+            "ratio": 0.9853
+          },
+          {
+            "quiet_p99_ms": 0.5794,
+            "incident_p99_ms": 0.6108,
+            "ratio": 1.0543
+          }
+        ],
+        "samples_per_round": 1200,
+        "round_count": 3
+      }
+    }
+  ],
+  "base_url": "http://127.0.0.1:38097"
+}
