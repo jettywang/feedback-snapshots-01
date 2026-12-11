@@ -145,3 +145,14 @@ Timer
 The :class:`~nameko.timers.Timer` is a simple entrypoint that fires once per a configurable number of seconds. The timer is not "cluster-aware" and fires on all services instances.
 
 .. literalinclude:: examples/timer.py
+
+Shared Resource Reconfiguration
+--------------------------------
+
+The :class:`~nameko.reconfiguration.SharedResource` is a :class:`~nameko.extensions.SharedExtension` for a single, process-wide resource (such as a connection) that several entrypoints and dependencies share.
+
+When the run parameters change, call :meth:`~nameko.reconfiguration.SharedResource.reconfigure`. A candidate resource is built and validated with the new settings while already accepted work keeps using the stable, active resource. Only when the candidate is valid does it take over; the previous generation is closed once every in-flight user has released it. A candidate that fails to build never replaces the active resource.
+
+Concurrent reconfiguration requests are coalesced into a single switch, so one validation signal cannot trigger several independent recoveries. Workers obtain the active resource through the :meth:`~nameko.reconfiguration.SharedResource.lease` context manager, which guarantees the resource is not closed while it is in use. The ``open_count``, ``close_count``, ``switch_count`` and ``failure_count`` attributes make the lifecycle auditable.
+
+.. literalinclude:: examples/shared_resource.py

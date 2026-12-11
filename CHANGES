@@ -5,6 +5,16 @@ Here you can see the full list of changes between nameko versions. Versions
 are in form of *headline.major.minor* numbers. Backwards-compatible changes
 increment the minor version number only.
 
+Unreleased
+----------
+
+* Add ``nameko.reconfiguration.SharedResource``, a shared extension for
+  coordinating in-place reconfiguration of a process-wide resource. Candidate
+  resources are built and validated before the active one is replaced,
+  in-flight work keeps using the stable generation, and concurrent
+  reconfiguration signals are coalesced into a single switch with auditable
+  open/close and notification counts.
+
 Version 2.14.1
 --------------
 
