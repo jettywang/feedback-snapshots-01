@@ -80,12 +80,58 @@ module Faktory
     end
   end
 
+  @server_pool_mutex = Mutex.new
+
   def self.server_pool
-    @pool ||= Faktory::Connection.create
+    @server_pool_mutex.synchronize do
+      @pool ||= Faktory::Connection.create(server_pool_options)
+    end
+  end
+
+  # Options handed to Connection.create.  The endpoint may be pinned through
+  # Faktory.options[:url] for a broker handover/reload; otherwise each Client
+  # resolves FAKTORY_URL/FAKTORY_PROVIDER (or the localhost default) itself.
+  def self.server_pool_options
+    opts = {}
+    url = options[:url]
+    opts[:url] = url if url && !url.to_s.empty?
+    opts[:pool_timeout] = options[:pool_timeout] if options[:pool_timeout]
+    opts
   end
 
   def self.faktory=(hash)
-    @pool = Faktory::Connection.create(hash)
+    close_server_pool
+    @server_pool_mutex.synchronize do
+      @pool = Faktory::Connection.create(hash)
+    end
+  end
+
+  # Point the runtime at another Faktory endpoint and rotate the shared pool.
+  # The previous pool's connections are closed gracefully (END) so the old
+  # broker retires this process's wid promptly instead of waiting for its
+  # heartbeat reaper.  Supports online reload / two-broker handover drills.
+  def self.use_server(url, **pool_options)
+    options[:url] = url
+    close_server_pool
+    @server_pool_mutex.synchronize do
+      @pool = Faktory::Connection.create(server_pool_options.merge(pool_options))
+    end
+    url
+  end
+
+  # Gracefully shut down the shared pool and every Client it created.  The
+  # next server_pool call builds a fresh pool honoring the current endpoint.
+  def self.close_server_pool
+    pool = nil
+    @server_pool_mutex.synchronize { pool = @pool; @pool = nil }
+    if pool
+      begin
+        pool.shutdown { |conn| conn.close }
+      rescue StandardError => ex
+        logger.warn("Error closing Faktory server pool: #{ex.class}: #{ex.message}")
+      end
+    end
+    Faktory::Connection.close_all
   end
 
   def self.client_middleware

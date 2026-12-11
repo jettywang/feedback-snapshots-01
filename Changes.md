@@ -1,5 +1,20 @@
 # Changes
 
+## Unreleased
+
+- Harden worker identity and shutdown across Faktory broker handover / reload:
+  the wire `wid` is now a stable per-process identity with a public
+  `Faktory::Client.wid` accessor and optional `FAKTORY_WID` /
+  `Faktory.options[:wid]` override (random by default so identical configs never
+  collide). The Launcher owns and stops its heartbeat generation, uses an
+  interruptible configurable beat interval (`FAKTORY_HEARTBEAT_INTERVAL` /
+  `heartbeat_interval`, default 2s) and on shutdown sends a final terminate
+  BEAT plus graceful `END` on every pool connection so the broker retires the
+  worker within the retirement bound instead of leaving a stale `wid`.
+  The server pool is mutex-protected, trackable and rotatable via
+  `Faktory.use_server` / `Faktory.close_server_pool` for online two-broker
+  switching. RSS sampling failures no longer interrupt heartbeats.
+
 ## 2.2.0
 
 - Add support for Active Job's transaction and iteration adapter hooks [#92]

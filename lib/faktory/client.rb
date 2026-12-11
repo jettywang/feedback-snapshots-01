@@ -25,6 +25,13 @@ module Faktory
 
     @@random_process_wid = ""
 
+    # The wire worker identity (the Faktory `wid`) shared by every connection
+    # and BEAT of this worker process, so the server aggregates all of a
+    # process's connections under one worker row.
+    def self.wid
+      @@random_process_wid
+    end
+
     DEFAULT_TIMEOUT = 5.0
 
     HASHER = proc do |iter, pwd, salt|
@@ -37,9 +44,17 @@ module Faktory
     end
 
     # Called when booting the worker process to signal that this process
-    # will consume jobs and send BEAT.
-    def self.worker!
-      @@random_process_wid = SecureRandom.hex(8)
+    # will consume jobs and send BEAT.  An explicit wid may be supplied;
+    # otherwise FAKTORY_WID, Faktory.options[:wid] or a fresh random identity
+    # is used.  The default is random so identically configured worker
+    # processes (and reload generations) never collide on a broker.
+    def self.worker!(wid = nil)
+      @@random_process_wid =
+        if wid.to_s.empty?
+          (ENV["FAKTORY_WID"] || Faktory.options[:wid] || SecureRandom.hex(8)).to_s
+        else
+          wid.to_s
+        end
     end
 
     attr_accessor :middleware
@@ -62,9 +77,23 @@ module Faktory
 
     def close
       return unless @sock
-      command "END"
-      @sock.close
+
+      # END is a graceful close: the server removes this connection's worker
+      # identity once the last connection sharing the wid ends.  It is best
+      # effort because the socket may already be gone during shutdown.
+      begin
+        command "END"
+      rescue SystemCallError, SocketError, Faktory::TimeoutError, OpenSSL::SSL::SSLError
+        nil
+      end
+      begin
+        @sock.close
+      rescue SystemCallError
+        nil
+      end
       @sock = nil
+    ensure
+      Faktory::Connection.unregister(self) if defined?(Faktory::Connection)
     end
 
     # Warning: this clears all job data in Faktory

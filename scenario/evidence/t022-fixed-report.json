@@ -1,0 +1,192 @@
+{
+  "mode": "fixed",
+  "run_id": "1211211313-5abe",
+  "state": "/work/scenario/state/1211211313-5abe",
+  "checks": [
+    {
+      "name": "pre-switch queue receive ranges match config",
+      "ok": true,
+      "detail": "violations=[]"
+    },
+    {
+      "name": "worker identity files report exact queue ranges",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "healthy production ack rate >= 90% of pre-switch",
+      "ok": true,
+      "detail": "before=30.00 after=34.00 ratio=1.133"
+    },
+    {
+      "name": "post-switch queue receive ranges match config",
+      "ok": true,
+      "detail": "violations=[]"
+    },
+    {
+      "name": "old broker kept receiving writes",
+      "ok": true,
+      "detail": "ok=537 err=0"
+    },
+    {
+      "name": "new broker kept receiving writes",
+      "ok": true,
+      "detail": "ok=647 err=0"
+    },
+    {
+      "name": "in-flight slow jobs complete once across reload",
+      "ok": true,
+      "detail": "finish_events=8 unique=8"
+    },
+    {
+      "name": "retirement <= 2.0s for reloaded mix-old",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "retirement <= 2.0s for reloaded wgt-old",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "dual-written business executes exactly once",
+      "ok": true,
+      "detail": "{'keys': 300, 'effects': 300, 'duplicate_effect_biz': {}, 'duplicate_skips': 300, 'missing': []}"
+    },
+    {
+      "name": "both dual copies were consumed (fence skips observed)",
+      "ok": true,
+      "detail": "duplicate_skip_events=300"
+    },
+    {
+      "name": "retirement <= 2.0s for stopped qa-old",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "retirement <= 2.0s for stopped qb-old",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "retirement <= 2.0s for stopped qa-new",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "retirement <= 2.0s for stopped qb-new",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "retirement <= 2.0s for stopped mix-new",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "retirement <= 2.0s for stopped wgt-new",
+      "ok": true,
+      "detail": "latency=0.001"
+    },
+    {
+      "name": "no healthy worker disappears while its process is alive",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "worker logs contain no crash signatures",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "metrics": {
+    "push": {
+      "old": {
+        "ok": 768,
+        "err": 1
+      },
+      "new": {
+        "ok": 2541,
+        "err": 2
+      }
+    }
+  },
+  "timings": {
+    "old_fleet_registered_at": 0.3,
+    "new_fleet_registered_at": 15.6,
+    "switch_at": 15.6,
+    "total_s": 109.7
+  },
+  "rate_before_old_per_s": 30.0,
+  "old_processed_delta": 300,
+  "rate_after_new_per_s": 34.0,
+  "new_processed_delta": 340,
+  "throughput_ratio": 1.133,
+  "retirement": [
+    {
+      "worker": "mix-old",
+      "side": "old",
+      "wid": "dbdd74172dfb7b55",
+      "latency_s": 0.001,
+      "killed": false
+    },
+    {
+      "worker": "wgt-old",
+      "side": "old",
+      "wid": "84473164186f60f3",
+      "latency_s": 0.001,
+      "killed": false
+    },
+    {
+      "worker": "qa-old",
+      "side": "old",
+      "wid": "19c80ec2de671f50",
+      "latency_s": 0.001,
+      "killed": false
+    },
+    {
+      "worker": "qb-old",
+      "side": "old",
+      "wid": "f85e8190da094569",
+      "latency_s": 0.001,
+      "killed": false
+    },
+    {
+      "worker": "qa-new",
+      "side": "new",
+      "wid": "3f82d604dc48f6fe",
+      "latency_s": 0.001,
+      "killed": false
+    },
+    {
+      "worker": "qb-new",
+      "side": "new",
+      "wid": "3bcdd50a1848fcf5",
+      "latency_s": 0.001,
+      "killed": false
+    },
+    {
+      "worker": "mix-new",
+      "side": "new",
+      "wid": "2ee13aaab10c67ad",
+      "latency_s": 0.001,
+      "killed": false
+    },
+    {
+      "worker": "wgt-new",
+      "side": "new",
+      "wid": "1d41c7d2617ecc0c",
+      "latency_s": 0.001,
+      "killed": false
+    }
+  ],
+  "dual": {
+    "keys": 300,
+    "effects": 300,
+    "duplicate_effect_biz": {},
+    "duplicate_skips": 300,
+    "missing": []
+  },
+  "false_retirement_gaps": [],
+  "passed": true
+}
