@@ -18,6 +18,7 @@ from asyncio.futures import Future
 from collections import defaultdict, deque
 from collections.abc import Awaitable, Coroutine, Iterable, Iterator
 from contextlib import contextmanager, suppress
+from dataclasses import dataclass
 from enum import Enum
 from functools import partial, wraps
 from inspect import isawaitable
@@ -106,6 +107,77 @@ ctx_type = TypeVar("ctx_type")
 config_type = TypeVar("config_type", bound=Config)
 
 
+@dataclass
+class _DelayedTask:
+    """Bookkeeping for a task scheduled before the event loop existed."""
+
+    token: str
+    task: Any
+    generation: int
+    dispatched: bool = False
+
+
+class _DelayedTaskList(list):
+    """Tokens for delayed tasks that have not yet fully completed.
+
+    Removing a token is treated as withdrawing its scheduling rule. The
+    callback cancels whichever child that token currently owns, so a manual
+    edit of the list cannot silently orphan pending work.
+    """
+
+    __slots__ = ("_app",)
+
+    def __init__(self, app: Any) -> None:
+        super().__init__()
+        self._app = app
+
+    def detach(self, token: str) -> None:
+        """Remove bookkeeping without withdrawing the task itself."""
+        try:
+            list.remove(self, token)
+        except ValueError:
+            ...
+
+    def remove(self, token: str) -> None:
+        super().remove(token)
+        self._app._withdraw_delayed_task(token)
+
+    def clear(self) -> None:
+        tokens = list(self)
+        list.clear(self)
+        for token in tokens:
+            self._app._withdraw_delayed_task(token)
+
+    def pop(self, index: int = -1) -> str:
+        token = super().pop(index)
+        self._app._withdraw_delayed_task(token)
+        return token
+
+    def __delitem__(self, index) -> None:
+        tokens = self[index]
+        super().__delitem__(index)
+        if isinstance(index, slice):
+            for token in tokens:
+                self._app._withdraw_delayed_task(token)
+        else:
+            self._app._withdraw_delayed_task(tokens)
+
+
+def _consume_task_result(task: Task[Any] | None) -> None:
+    """Mark a retired task's outcome as observed.
+
+    A superseded task may finish after its name has already been handed to a
+    newer task. Fetching the exception prevents an unrelated "Task exception
+    was never retrieved" warning without allowing the late result to reach
+    the name that now belongs to the new cycle.
+    """
+
+    if task is None or not task.done():
+        return
+    with suppress(BaseException):
+        task.exception()
+
+
 class Sanic(
     Generic[config_type, ctx_type],
     StaticHandleMixin,
@@ -180,6 +252,7 @@ class Sanic(
         "_asgi_lifespan",
         "_asgi_client",
         "_blueprint_order",
+        "_delayed_task_specs",
         "_delayed_tasks",
         "_ext",
         "_future_commands",
@@ -193,7 +266,9 @@ class Sanic(
         "_inspector",
         "_manager",
         "_state",
+        "_task_generations",
         "_task_registry",
+        "_task_sequence",
         "_test_client",
         "_test_manager",
         "blueprints",
@@ -351,12 +426,15 @@ class Sanic(
         self._asgi_lifespan: Lifespan | None = None
         self._asgi_client: Any = None
         self._blueprint_order: list[Blueprint] = []
-        self._delayed_tasks: list[str] = []
+        self._delayed_tasks: list[str] = _DelayedTaskList(self)
+        self._delayed_task_specs: dict[str, _DelayedTask] = {}
         self._future_registry: FutureRegistry = FutureRegistry()
         self._inspector: Inspector | None = None
         self._manager: WorkerManager | None = None
         self._state: ApplicationState = ApplicationState(app=self)
+        self._task_generations: dict[str, int] = {}
         self._task_registry: dict[str, Task | None] = {}
+        self._task_sequence: int = 0
         self._test_client: Any = None
         self._test_manager: Any = None
         self.asgi = False
@@ -1663,6 +1741,10 @@ class Sanic(
 
         return do(task)
 
+    def _next_task_generation(self, app: Sanic) -> int:
+        app._task_sequence += 1
+        return app._task_sequence
+
     @classmethod
     def _loop_add_task(
         cls,
@@ -1672,60 +1754,129 @@ class Sanic(
         *,
         name: str | None = None,
         register: bool = True,
+        generation: int | None = None,
     ) -> Task:
         tsk: Task = task
+        generation = (
+            generation
+            if generation is not None
+            else app._task_sequence + 1
+        )
         if not isinstance(task, Future):
             prepped = cls._prep_task(task, app, loop)
             tsk = loop.create_task(prepped, name=name)
 
         if name and register:
+            previous = app._task_registry.get(name)
+            if previous is not None and previous is not tsk:
+                # Reusing a name supersedes the older task. Terminate it
+                # explicitly instead of leaving an unreachable child behind,
+                # and observe its outcome so a late result is discarded.
+                previous.add_done_callback(_consume_task_result)
+                previous.cancel()
+            if generation > app._task_sequence:
+                app._task_sequence = generation
             app._task_registry[name] = tsk
+            app._task_generations[name] = generation
 
         return tsk
 
     @staticmethod
     async def dispatch_delayed_tasks(app: Sanic) -> None:
-        """Signal handler for dispatching delayed tasks.
+        """Start every queued pre-run task exactly once.
 
-        This is used to dispatch tasks that were added before the loop was
-        started, and will be called after the loop has started. It is
-        not typically used directly.
+        A token stays in the pending list until its child actually returns.
+        Withdrawing the scheduling rule before this point cancels the stored
+        child directly; withdrawing it afterwards cancels the live task
+        through the registry. Because the token is released only on real
+        completion, a late result from an older cycle can never be attributed
+        to the next one.
 
         Args:
             app (Sanic): The Sanic application instance.
-
-        Returns:
-            None
         """
         loop = asyncio.get_running_loop()
-        for name in app._delayed_tasks:
-            await app.dispatch(name, context={"app": app, "loop": loop})
-        app._delayed_tasks.clear()
+        for token in list(app._delayed_tasks):
+            spec = app._delayed_task_specs.get(token)
+            if spec is None or spec.dispatched:
+                continue
+            spec.dispatched = True
+            try:
+                task = app._loop_add_task(
+                    spec.task,
+                    app,
+                    loop,
+                    name=token,
+                    generation=spec.generation,
+                )
+            except Exception:
+                app._delayed_task_specs.pop(token, None)
+                app._delayed_tasks.detach(token)
+                error_logger.exception(
+                    "Unable to start delayed task %s", token
+                )
+                continue
+            spec.task = task
+            task.add_done_callback(
+                partial(
+                    app._finish_delayed_task,
+                    token=token,
+                    generation=spec.generation,
+                )
+            )
 
-    @staticmethod
-    async def run_delayed_task(
-        app: Sanic,
-        loop: AbstractEventLoop,
-        task: Future[Any] | Task[Any] | Awaitable[Any],
+    def _finish_delayed_task(
+        self,
+        task: Task[Any],
+        *,
+        token: str,
+        generation: int,
     ) -> None:
-        """Executes a delayed task within the context of a given app and loop.
+        """Release delayed bookkeeping after the real child has returned.
 
-        This method prepares a given task by invoking the app's private
-        `_prep_task` method and then awaits the execution of the prepared task.
-
-        Args:
-            app (Any): The application instance on which the task will
-                be executed.
-            loop (AbstractEventLoop): The event loop where the task will
-                be scheduled.
-            task (Task[Any]): The task function that will be prepared
-                and executed.
-
-        Returns:
-            None
+        The token and its registry entry are removed together, and only while
+        they still belong to this generation, so a late result from an older
+        cycle is never attributed to the next one.
         """
-        prepped = app._prep_task(task, app, loop)
-        await prepped
+        spec = self._delayed_task_specs.get(token)
+        if (
+            spec is None
+            or spec.generation != generation
+            or spec.task is not task
+        ):
+            return
+        self._delayed_task_specs.pop(token, None)
+        self._delayed_tasks.detach(token)
+        if self._task_generations.get(token) == generation:
+            self._task_registry.pop(token, None)
+            self._task_generations.pop(token, None)
+
+    def _withdraw_delayed_task(self, token: str) -> None:
+        """Cancel the child that a withdrawn delayed token points to."""
+        spec = self._delayed_task_specs.get(token)
+        if spec is None:
+            # No bookkeeping entry remains. Drop any stray token without
+            # touching a newer cycle that legitimately owns the same name.
+            self._delayed_tasks.detach(token)
+            return
+        self._delayed_task_specs.pop(token, None)
+        self._delayed_tasks.detach(token)
+        if spec.dispatched:
+            if self._task_generations.get(token) != spec.generation:
+                # A newer cycle already owns this name; this withdrawal
+                # only applies to the generation it was recorded for.
+                return
+            task = self._task_registry.pop(token, None)
+            self._task_generations.pop(token, None)
+            if task is not None:
+                task.cancel()
+            return
+        child = spec.task
+        if isinstance(child, Task):
+            child.cancel()
+        elif isawaitable(child):
+            with suppress(RuntimeError):
+                child.close()
 
     def add_task(
         self,
@@ -1762,34 +1913,57 @@ class Sanic(
                 task, self, loop, name=name, register=register
             )
         except SanicException:
-            task_name = f"sanic.delayed_task.{hash(task)}"
-            if not self._delayed_tasks:
-                self.after_server_start(partial(self.dispatch_delayed_tasks))
-
             if name:
                 raise RuntimeError(
                     "Cannot name task outside of a running application"
                 )
 
-            self.signal(task_name)(partial(self.run_delayed_task, task=task))
+            task_name = f"sanic.delayed_task.{hash(task)}"
+            self._withdraw_delayed_task(task_name)
+
+            if not self._delayed_tasks:
+                self.after_server_start(partial(self.dispatch_delayed_tasks))
+
+            generation = self._next_task_generation(self)
+            self._delayed_task_specs[task_name] = _DelayedTask(
+                token=task_name, task=task, generation=generation
+            )
             self._delayed_tasks.append(task_name)
             return None
 
     @overload
     def get_task(
-        self, name: str, *, raise_exception: Literal[True]
+        self,
+        name: str,
+        *,
+        raise_exception: Literal[True],
+        generation: int | None = None,
     ) -> Task: ...
 
     @overload
     def get_task(
-        self, name: str, *, raise_exception: Literal[False]
+        self,
+        name: str,
+        *,
+        raise_exception: Literal[False],
+        generation: int | None = None,
     ) -> Task | None: ...
 
     @overload
-    def get_task(self, name: str, *, raise_exception: bool) -> Task | None: ...
+    def get_task(
+        self,
+        name: str,
+        *,
+        raise_exception: bool,
+        generation: int | None = None,
+    ) -> Task | None: ...
 
     def get_task(
-        self, name: str, *, raise_exception: bool = True
+        self,
+        name: str,
+        *,
+        raise_exception: bool = True,
+        generation: int | None = None,
     ) -> Task | None:
         """Get a named task.
 
@@ -1800,18 +1974,20 @@ class Sanic(
             name (str): The name of the task to be retrieved.
             raise_exception (bool): If `True`, an exception will be raised if
                 the task is not found. Defaults to `True`.
+            generation (Optional[int]): When given, only return the task if it
+                still belongs to that generation. A stale owner never sees the
+                task that replaced it.
 
         Returns:
             Optional[Task]: The task, if found.
         """
-        try:
-            return self._task_registry[name]
-        except KeyError:
-            if raise_exception:
-                raise SanicException(
-                    f'Registered task named "{name}" not found.'
-                )
-            return None
+        task = self._task_registry.get(name)
+        if task is not None and generation is not None:
+            if self._task_generations.get(name) != generation:
+                task = None
+        if task is None and raise_exception:
+            raise SanicException(f'Registered task named "{name}" not found.')
+        return task
 
     async def cancel_task(
         self,
@@ -1819,6 +1995,7 @@ class Sanic(
         msg: str | None = None,
         *,
         raise_exception: bool = True,
+        generation: int | None = None,
     ) -> None:
         """Cancel a named task.
 
@@ -1849,7 +2026,9 @@ class Sanic(
                 await app.cancel_task("sleepy_task", msg="No more sleeping!")
             ```
         """  # noqa: E501
-        task = self.get_task(name, raise_exception=raise_exception)
+        task = self.get_task(
+            name, raise_exception=raise_exception, generation=generation
+        )
         if task and not task.cancelled():
             if msg and sys.version_info < (3, 14):
                 task.cancel(msg)
@@ -1866,6 +2045,9 @@ class Sanic(
         This method iterates through the task registry, identifying any tasks
         that are either done or cancelled, and then removes those tasks,
         leaving only the pending tasks in the registry.
+
+        Delayed task bookkeeping is cleared alongside the task that owned it,
+        so a token is not released until its child has actually returned.
         """
         for key, task in self._task_registry.items():
             if task is None:
@@ -1876,6 +2058,17 @@ class Sanic(
         self._task_registry = {
             k: v for k, v in self._task_registry.items() if v is not None
         }
+        self._task_generations = {
+            k: v
+            for k, v in self._task_generations.items()
+            if k in self._task_registry
+        }
+        for token, spec in list(self._delayed_task_specs.items()):
+            if spec.task is None or (
+                isinstance(spec.task, Task) and spec.task.done()
+            ):
+                del self._delayed_task_specs[token]
+                self._delayed_tasks.detach(token)
 
     def shutdown_tasks(
         self, timeout: float | None = None, increment: float = 0.1
@@ -1897,11 +2090,13 @@ class Sanic(
         for task in self.tasks:
             if task.get_name() != "RunServer":
                 task.cancel()
+        for token in list(self._delayed_task_specs):
+            self._withdraw_delayed_task(token)
 
         if timeout is None:
             timeout = self.config.GRACEFUL_SHUTDOWN_TIMEOUT
 
-        while len(self._task_registry) and timeout:
+        while (self._task_registry or self._delayed_task_specs) and timeout:
             with suppress(RuntimeError):
                 running_loop = get_running_loop()
                 running_loop.run_until_complete(asyncio.sleep(increment))

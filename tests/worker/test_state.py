@@ -89,3 +89,33 @@ def test_state_restricted_operation(key):
 
     with pytest.raises(LookupError, match=message):
         state.update({"okay": True, key: "bad"})
+
+
+def test_newer_incarnation_ignores_late_writes():
+    state = {"Server-0": {"server": True, "incarnation": 1}}
+    old = WorkerState(state, "Server-0", 1)
+
+    # A restart claims the same name with a new incarnation.
+    state["Server-0"]["incarnation"] = 2
+    new = WorkerState(state, "Server-0", 2)
+
+    old["serving"] = True
+    old.update({"custom": 10})
+    assert state["Server-0"] == {"server": True, "incarnation": 2}
+
+    new["serving"] = True
+    assert state["Server-0"]["serving"] is True
+
+
+def test_stale_incarnation_cannot_release_new_entry():
+    state = {"Server-0": {"server": True, "incarnation": 1}}
+    old = WorkerState(state, "Server-0", 1)
+    state["Server-0"]["incarnation"] = 2
+
+    old.release()
+    assert "Server-0" in state
+
+    current = WorkerState(state, "Server-0", 2)
+    current.release()
+    assert "Server-0" not in state
+

@@ -24,9 +24,10 @@ class WorkerMultiplexer:
         self,
         monitor_publisher: Connection,
         worker_state: dict[str, Any],
+        incarnation: int | None = None,
     ):
         self._monitor_publisher = monitor_publisher
-        self._state = WorkerState(worker_state, self.name)
+        self._state = WorkerState(worker_state, self.name, incarnation)
 
     def ack(self):
         """Acknowledge the worker is ready."""
@@ -36,6 +37,8 @@ class WorkerMultiplexer:
             self.name,
             self.pid,
         )
+        if not self._state._owns():
+            return
         self._state._state[self.name] = {
             **self._state._state[self.name],
             "state": ProcessState.ACKED.name,
@@ -89,6 +92,8 @@ class WorkerMultiplexer:
         Args:
             serving (bool): Whether the worker is serving.
         """
+        if not self._state._owns():
+            return
         self._state._state[self.name] = {
             **self._state._state[self.name],
             "serving": serving,
@@ -97,7 +102,7 @@ class WorkerMultiplexer:
     def exit(self):
         """Run cleanup at worker exit."""
         try:
-            del self._state._state[self.name]
+            self._state.release()
         except ConnectionRefusedError:
             logger.debug("Monitor process has already exited.")
 

@@ -83,6 +83,7 @@ class WorkerManager:
         self._serve = serve
         self._server_settings = server_settings
         self._server_count = count()
+        self._retired: list[WorkerProcess] = []
 
         if number == 0:
             raise RuntimeError("Cannot serve with no workers")
@@ -193,6 +194,15 @@ class WorkerManager:
             process.terminate()
 
         del self.transient[worker.name]
+        for process in worker.processes:
+            entry = self.worker_state.get(process.name)
+            if entry is not None:
+                self.worker_state[process.name] = {
+                    **entry,
+                    "retired": True,
+                    "state": ProcessState.TERMINATED.name,
+                }
+            self._retired.append(process)
 
     def run(self):
         """Run the worker manager."""
@@ -303,6 +313,7 @@ class WorkerManager:
                 elif cycle is MonitorCycle.CONTINUE:
                     continue
                 self._sync_states()
+                self._retire_finished()
                 self._cleanup_non_tracked_workers()
             except InterruptedError:
                 if not OS_IS_WINDOWS:
@@ -431,10 +442,15 @@ class WorkerManager:
         return os.getpid()
 
     def _all_workers_ack(self):
-        acked = [
-            worker_state.get("state") == ProcessState.ACKED.name
+        live = [
+            worker_state
             for worker_state in self.worker_state.values()
             if worker_state.get("server")
+            and not worker_state.get("retired")
+        ]
+        acked = [
+            worker_state.get("state") == ProcessState.ACKED.name
+            for worker_state in live
         ]
         return all(acked) and len(acked) == self.num_server
 
@@ -448,10 +464,27 @@ class WorkerManager:
             # Skip state sync if process is restarting to avoid race condition
             if process.state == ProcessState.RESTARTING:
                 continue
+            entry = self.worker_state.get(process.name) or {}
+            if entry.get("retired"):
+                continue
             if not process.is_alive():
                 state = "FAILED" if process.exitcode else "COMPLETED"
             if state and process.state.name != state:
                 process.set_state(ProcessState[state], True)
+
+    def _retire_finished(self) -> None:
+        """Forget state entries once a retired process has fully exited."""
+        if not self._retired:
+            return
+        still_running = []
+        for process in self._retired:
+            if process.is_alive():
+                still_running.append(process)
+                continue
+            entry = self.worker_state.get(process.name)
+            if entry is not None and entry.get("retired"):
+                self.worker_state.pop(process.name, None)
+        self._retired = still_running
 
     def _cleanup_non_tracked_workers(self) -> None:
         to_remove = [

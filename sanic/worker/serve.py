@@ -85,6 +85,7 @@ def worker_serve(
 
         # When in a worker process, do some init
         worker_name = os.environ.get("SANIC_WORKER_NAME")
+        worker_incarnation = os.environ.get("SANIC_WORKER_INCARNATION")
         if worker_name and worker_name.startswith(
             "-".join([Worker.WORKER_PREFIX, WorkerProcess.SERVER_LABEL])
         ):
@@ -102,7 +103,11 @@ def worker_serve(
             app.before_server_start(partial(app._start_servers, apps=apps))
             for a in apps:
                 a.multiplexer = WorkerMultiplexer(
-                    monitor_publisher, worker_state
+                    monitor_publisher,
+                    worker_state,
+                    int(worker_incarnation)
+                    if worker_incarnation
+                    else None,
                 )
 
         if app.debug:

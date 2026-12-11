@@ -45,11 +45,26 @@ class WorkerProcess:
         self.kwargs = kwargs
         self.worker_state = worker_state
         self.restartable = restartable
+        self._incarnation = 0
         if self.name not in self.worker_state:
             self.worker_state[self.name] = {
                 "server": self.SERVER_LABEL in self.name
             }
+        self._claim()
         self.spawn()
+
+    def _claim(self) -> None:
+        """Claim the next incarnation of this process name."""
+        entry = dict(self.worker_state.get(self.name, {}))
+        self._incarnation = int(entry.get("incarnation", 0)) + 1
+        self.worker_state[self.name] = {
+            **entry,
+            "incarnation": self._incarnation,
+        }
+
+    @property
+    def incarnation(self) -> int:
+        return self._incarnation
 
     def set_state(self, state: ProcessState, force=False):
         if not force and state < self.state:
@@ -63,6 +78,7 @@ class WorkerProcess:
     def start(self):
         os.environ["SANIC_WORKER_NAME"] = self.name
         os.environ["SANIC_WORKER_IDENTIFIER"] = self.ident
+        os.environ["SANIC_WORKER_INCARNATION"] = str(self._incarnation)
         logger.debug(
             f"{Colors.BLUE}Starting a process: {Colors.BOLD}"
             f"{Colors.SANIC}%s{Colors.END}",
@@ -77,9 +93,11 @@ class WorkerProcess:
                 "pid": self.pid,
                 "start_at": get_now(),
                 "starts": 1,
+                "incarnation": self._incarnation,
             }
         del os.environ["SANIC_WORKER_NAME"]
         del os.environ["SANIC_WORKER_IDENTIFIER"]
+        del os.environ["SANIC_WORKER_INCARNATION"]
 
     def join(self):
         self.set_state(ProcessState.JOINED)
@@ -93,7 +111,13 @@ class WorkerProcess:
 
         if not self.is_alive():
             try:
-                del self.worker_state[self.name]
+                entry = self.worker_state.get(self.name)
+                if (
+                    entry is not None
+                    and entry.get("incarnation", self._incarnation)
+                    == self._incarnation
+                ):
+                    del self.worker_state[self.name]
             except (
                 BrokenPipeError,
                 ConnectionRefusedError,
@@ -130,6 +154,7 @@ class WorkerProcess:
             self.pid,
         )
         self.set_state(ProcessState.RESTARTING, force=True)
+        self._claim()
         if restart_order is RestartOrder.SHUTDOWN_FIRST:
             self._terminate_now()
         else:
@@ -150,8 +175,9 @@ class WorkerProcess:
         self.worker_state[self.name] = {
             **self.worker_state[self.name],
             "pid": self.pid,
-            "starts": self.worker_state[self.name]["starts"] + 1,
+            "starts": self.worker_state[self.name].get("starts", 1) + 1,
             "restart_at": get_now(),
+            "incarnation": self._incarnation,
         }
 
     def is_alive(self):
