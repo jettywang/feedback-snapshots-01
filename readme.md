@@ -43,6 +43,8 @@ Please see the [project documentation](https://socketry.github.io/falcon/) for m
 
   - [Interim Responses](https://socketry.github.io/falcon/guides/interim-responses/index) - This guide explains how to use interim responses in Falcon to send early hints to the client.
 
+  - [Access Logging](https://socketry.github.io/falcon/guides/access-logging/index) - This guide explains how to send request logs to a local receiver and change the destination at runtime.
+
   - [How It Works](https://socketry.github.io/falcon/guides/how-it-works/index) - This guide gives an overview of how Falcon handles an incoming web request.
 
 ## Releases

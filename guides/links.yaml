@@ -12,5 +12,7 @@ websockets:
   order: 6
 interim-responses:
   order: 7
+access-logging:
+  order: 8
 how-it-works:
   order: 10

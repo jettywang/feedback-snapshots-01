@@ -37,6 +37,10 @@ module Falcon
 				
 				option "--cache", "Enable the response cache."
 				
+				option "--access-log <destination>", "Send access logs to the given destination, e.g. `unix:/path`, `tcp://host:port` or `stderr`."
+				option "--access-log-control <path>", "Bind a local control socket for changing the access log destination."
+				option "--access-log-capacity <bytes>", "Maximum number of buffered access log bytes.", type: Integer
+				
 				option "--forked | --threaded | --hybrid", "Select a specific parallelism model.", key: :container, default: :forked
 				
 				option "-n/--count <count>", "Number of instances to start.", default: Async::Container.processor_count, type: Integer
@@ -77,6 +81,10 @@ module Falcon
 					
 					verbose: self.parent&.verbose?,
 					cache: @options[:cache],
+					
+					access_log: @options[:access_log],
+					access_log_control: @options[:access_log_control],
+					access_log_capacity: @options[:access_log_capacity] || Falcon::AccessLog::Sink::DEFAULT_CAPACITY,
 					
 					container_options: self.container_options,
 					endpoint_options: self.endpoint_options,

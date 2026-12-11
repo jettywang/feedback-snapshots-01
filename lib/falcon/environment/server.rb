@@ -8,6 +8,7 @@ require "async/http/endpoint"
 
 require_relative "../service/server"
 require_relative "../server"
+require_relative "../access_log"
 
 module Falcon
 	module Environment
@@ -61,6 +62,30 @@ module Falcon
 				false
 			end
 			
+			# The access log destination, if access logging is enabled.
+			#
+			# This may be a destination string (e.g. `unix:/run/falcon/access.sock`,
+			# `tcp://127.0.0.1:9000` or `stderr`), or `nil` to disable access
+			# logging.
+			#
+			# @returns [String | nil]
+			def access_log
+				nil
+			end
+			
+			# The maximum number of buffered access log bytes.
+			# @returns [Integer]
+			def access_log_capacity
+				::Falcon::AccessLog::Sink::DEFAULT_CAPACITY
+			end
+			
+			# The control socket used to change the access log destination at runtime.
+			#
+			# @returns [String | nil]
+			def access_log_control
+				nil
+			end
+			
 			# A client endpoint that can be used to connect to the server.
 			# @returns [Async::HTTP::Endpoint] The client endpoint.
 			def client_endpoint
@@ -80,7 +105,13 @@ module Falcon
 			# @parameter endpoint [IO::Endpoint] The endpoint to bind to.
 			# @returns [Falcon::Server] The server instance.
 			def make_server(endpoint)
-				Falcon::Server.new(self.middleware, endpoint, protocol: self.endpoint.protocol, scheme: self.endpoint.scheme, utilization_registry: self[:utilization_registry])
+				Falcon::Server.new(self.middleware, endpoint,
+					protocol: self.endpoint.protocol,
+					scheme: self.endpoint.scheme,
+					access_log: self.access_log,
+					access_log_capacity: self.access_log_capacity,
+					utilization_registry: self[:utilization_registry],
+				)
 			end
 		end
 	end

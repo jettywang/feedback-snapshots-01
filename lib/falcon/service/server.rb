@@ -9,6 +9,7 @@ require "async/http/endpoint"
 
 require_relative "../listener"
 require_relative "../server"
+require_relative "../access_log/control"
 
 module Falcon
 	# @namespace
@@ -113,10 +114,24 @@ module Falcon
 				
 				server = evaluator.make_server(listener.endpoint)
 				
+				# Start the local access log control socket before accepting
+				# requests, so the destination can be changed without restarting
+				# the process. The control server runs on its own thread and does
+				# not depend on the request reactor.
+				control = nil
+				if server.respond_to?(:access_log_dispatcher) and dispatcher = server.access_log_dispatcher
+					if evaluator.respond_to?(:access_log_control) and control_path = evaluator.access_log_control
+						control = AccessLog::Control.new(dispatcher, path: control_path)
+						control.start
+					end
+				end
+				
 				Async do |task|
 					server.run
 					
 					task.children&.each(&:wait)
+				ensure
+					control&.close
 				end
 				
 				server
