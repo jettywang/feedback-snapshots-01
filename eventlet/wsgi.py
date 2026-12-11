@@ -21,6 +21,8 @@ MAX_REQUEST_LINE = 8192
 MAX_HEADER_LINE = 8192
 MAX_TOTAL_HEADER_SIZE = 65536
 MINIMUM_CHUNK_SIZE = 4096
+# A request body size limit of None means "no limit".
+DEFAULT_MAX_REQUEST_BODY_SIZE = None
 # %(client_port)s is also available
 DEFAULT_LOG_FORMAT = ('%(client_ip)s - - [%(date_time)s] "%(request_line)s"'
                       ' %(status_code)s %(body_length)s %(wall_seconds).6f')
@@ -105,6 +107,27 @@ class ChunkReadError(ValueError):
     pass
 
 
+class RequestBodyLimitExceeded(IOError):
+    """Raised when a request body is larger than the configured limit.
+
+    The offending connection cannot be reused: the framing of the remaining
+    body is no longer trusted once reading stops, so the server closes it.
+    """
+
+    def __init__(self, limit, received):
+        self.limit = limit
+        self.received = received
+        super().__init__(
+            errno.EMSGSIZE,
+            'request body of at least %d bytes exceeds the %d byte limit'
+            % (received, limit))
+
+
+RESPONSE_413 = b'''HTTP/1.1 413 Request Entity Too Large\r\n\
+Connection: close\r\n\
+Content-Length: 0\r\n\r\n'''
+
+
 WSGI_LOCAL = local()
 
 
@@ -116,7 +139,8 @@ class Input:
                  sock,
                  wfile=None,
                  wfile_line=None,
-                 chunked_input=False):
+                 chunked_input=False,
+                 max_body_size=None):
 
         self.rfile = rfile
         self._sock = sock
@@ -130,6 +154,22 @@ class Input:
         self.position = 0
         self.chunked_input = chunked_input
         self.chunk_length = -1
+
+        # Maximum number of request-body bytes the application is allowed to
+        # consume (chunk framing and trailers do not count). None = unlimited.
+        self.max_body_size = max_body_size
+        # Bytes of actual body content handed to the application so far.
+        self.bytes_received = 0
+
+        # True once the complete request body has been framed: a fixed-length
+        # body has been fully read, or a chunked body reached its zero chunk
+        # (and its trailers). While false, a blocking read is waiting on real
+        # body bytes; once true any further read returns b'' without touching
+        # the socket, so a finished body can never be mistaken for a wait for
+        # the next pipelined request.
+        self.body_end_reached = False
+        # Trailer fields seen after the final chunk, kept for inspection.
+        self.trailers = ()
 
         # (optional) headers to send with a "100 Continue" response. Set by
         # calling set_hundred_continue_respose_headers() on env['wsgi.input']
@@ -168,32 +208,61 @@ class Input:
 
         # Reinitialize chunk_length (expect more data)
         self.chunk_length = -1
+        if self.chunked_input:
+            # A second 100 Continue reuses this input for another streamed
+            # chunked message, so the previous message's end state no longer
+            # applies. position is chunk-relative and must be reset; for a
+            # fixed-length body it is an absolute offset into the body and is
+            # left untouched.
+            self.body_end_reached = False
+            self.position = 0
 
     @property
     def should_send_hundred_continue(self):
         return self.wfile is not None and not self.is_hundred_continue_response_sent
+
+    def _check_body_limit(self, additional):
+        if self.max_body_size is None or additional <= 0:
+            return
+        if self.bytes_received + additional > self.max_body_size:
+            raise RequestBodyLimitExceeded(
+                self.max_body_size, self.bytes_received + additional)
 
     def _do_read(self, reader, length=None):
         if self.should_send_hundred_continue:
             # 100 Continue response
             self.send_hundred_continue_response()
             self.is_hundred_continue_response_sent = True
-        if length is None or length > self.content_length - self.position:
-            length = self.content_length - self.position
+        if self.body_end_reached:
+            return b''
+        remaining = self.content_length - self.position
+        if length is None or length > remaining:
+            length = remaining
         if not length:
+            self.body_end_reached = True
             return b''
         try:
             read = reader(length)
         except greenio.SSL.ZeroReturnError:
             read = b''
+        self._check_body_limit(len(read))
         self.position += len(read)
+        self.bytes_received += len(read)
+        if self.position >= self.content_length:
+            self.body_end_reached = True
         return read
 
     def _discard_trailers(self, rfile):
+        trailers = []
         while True:
             line = rfile.readline()
             if not line or line in (b'\r\n', b'\n', b''):
                 break
+            name, _, value = line.partition(b':')
+            trailers.append((name.strip().decode('latin-1'),
+                             value.strip().decode('latin-1')))
+        self.trailers = tuple(trailers)
+        self.body_end_reached = True
 
     def _chunked_read(self, rfile, length=None, use_readline=False):
         if self.should_send_hundred_continue:
@@ -206,6 +275,12 @@ class Input:
 
             if length and length < 0:
                 length = None
+
+            # The whole chunked body (zero chunk and trailers) was already
+            # framed. Return immediately instead of reading the next pipelined
+            # request's bytes as if they were another chunk.
+            if self.body_end_reached:
+                return b""
 
             if use_readline:
                 reader = self.rfile.readline
@@ -227,7 +302,9 @@ class Input:
                     datalen = len(data)
                     response.append(data)
 
+                    self._check_body_limit(datalen)
                     self.position += datalen
+                    self.bytes_received += datalen
                     if self.chunk_length == self.position:
                         rfile.readline()
 
@@ -279,6 +356,17 @@ class Input:
     def get_socket(self):
         return self._sock
 
+    @property
+    def body_bytes_remaining(self):
+        """Body bytes still owed by the client (0 once the body is complete)."""
+        if self.body_end_reached:
+            return 0
+        if self.chunked_input:
+            # A chunked body has no advertised length; callers must read to
+            # the zero chunk to find the real end.
+            return None
+        return max(0, (self.content_length or 0) - self.position)
+
     def set_hundred_continue_response_headers(self, headers,
                                               capitalize_response_headers=True):
         # Response headers capitalization (default)
@@ -292,8 +380,14 @@ class Input:
         self.hundred_continue_headers = headers
 
     def discard(self, buffer_size=16 << 10):
-        while self.read(buffer_size):
-            pass
+        # Read in bounded chunks so discarding an oversized body never buffers
+        # more than buffer_size bytes in memory at once. Stops on its own once
+        # body_end_reached is set, without issuing a blocking socket read that
+        # could swallow the next pipelined request.
+        while not self.body_end_reached:
+            chunk = self.read(buffer_size)
+            if not chunk:
+                break
 
 
 class HeaderLineTooLong(Exception):
@@ -526,6 +620,15 @@ class HttpProtocol(BaseHTTPServer.BaseHTTPRequestHandler):
                     self.close_connection = 1
                     return
 
+            # Reject an advertised over-limit body before the application ever
+            # reads it. Chunked requests have no declared length, so they are
+            # enforced incrementally while reading instead.
+            limit = self.server.max_request_body_size
+            if (limit is not None and content_length is not None
+                    and int(content_length) > limit):
+                self._reject_request_body_too_large()
+                return
+
         self.environ = self.get_environ()
         self.application = self.server.app
         try:
@@ -692,6 +795,16 @@ class HttpProtocol(BaseHTTPServer.BaseHTTPRequestHandler):
                     write(b''.join(towrite))
                 if not headers_sent or (use_chunked[0] and just_written_size):
                     write(b'')
+            except RequestBodyLimitExceeded:
+                # A chunked (or partially streamed) body crossed the limit while
+                # the application was reading it. If no response bytes went out
+                # yet, answer 413; either way the connection must close.
+                self.close_connection = 1
+                if not headers_sent:
+                    start_response("413 Request Entity Too Large",
+                                   [('Content-type', 'text/plain'),
+                                    ('Content-length', '0')])
+                    write(b'')
             except (Exception, eventlet.Timeout):
                 self.close_connection = 1
                 tb = traceback.format_exc()
@@ -717,12 +830,20 @@ class HttpProtocol(BaseHTTPServer.BaseHTTPRequestHandler):
                 # Note that we likely *won't* send a Connection: close header at this point
                 self.close_connection = 1
 
-            if (request_input.chunked_input or
+            if not request_input.body_end_reached and (
+                    request_input.chunked_input or
                     request_input.position < (request_input.content_length or 0)):
-                # Read and discard body if connection is going to be reused
+                # Read and discard the unread body if the connection is going to
+                # be reused. body_end_reached guarantees discard() will not issue
+                # a blocking read that could swallow the next pipelined request.
                 if self.close_connection == 0:
                     try:
                         request_input.discard()
+                    except RequestBodyLimitExceeded:
+                        # The remainder pushed the body past the limit; the
+                        # response already went out, so just stop reusing the
+                        # connection rather than trying to frame the rest.
+                        self.close_connection = 1
                     except ChunkReadError as e:
                         self.close_connection = 1
                         self.server.log.error((
@@ -850,7 +971,8 @@ class HttpProtocol(BaseHTTPServer.BaseHTTPRequestHandler):
             length = '0'
         env['wsgi.input'] = env['eventlet.input'] = Input(
             self.rfile, length, self.connection, wfile=wfile, wfile_line=wfile_line,
-            chunked_input=chunked)
+            chunked_input=chunked,
+            max_body_size=self.server.max_request_body_size)
         env['eventlet.posthooks'] = []
 
         # WebSocketWSGI needs a way to flag the connection as idle,
@@ -874,6 +996,21 @@ class HttpProtocol(BaseHTTPServer.BaseHTTPRequestHandler):
     def handle_expect_100(self):
         return True
 
+    def _reject_request_body_too_large(self):
+        # The remaining body framing cannot be trusted after we stop reading,
+        # so this connection is not safe to reuse.
+        try:
+            self.wfile.write(RESPONSE_413)
+            self.wfile.flush()
+        except OSError as e:
+            if support.get_errno(e) not in BROKEN_SOCK:
+                raise
+        self.close_connection = 1
+        self.server.log.info(
+            '(%s) rejected request body over the %s byte limit client=%s request="%s"',
+            self.server.pid, self.server.max_request_body_size,
+            self.get_client_address()[0], getattr(self, 'requestline', ''))
+
 
 class Server(BaseHTTPServer.HTTPServer):
 
@@ -893,7 +1030,8 @@ class Server(BaseHTTPServer.HTTPServer):
                  url_length_limit=MAX_REQUEST_LINE,
                  debug=True,
                  socket_timeout=None,
-                 capitalize_response_headers=True):
+                 capitalize_response_headers=True,
+                 max_request_body_size=DEFAULT_MAX_REQUEST_BODY_SIZE):
 
         self.outstanding_requests = 0
         self.socket = socket
@@ -915,6 +1053,7 @@ class Server(BaseHTTPServer.HTTPServer):
         self.debug = debug
         self.socket_timeout = socket_timeout
         self.capitalize_response_headers = capitalize_response_headers
+        self.max_request_body_size = max_request_body_size
 
         if not self.capitalize_response_headers:
             warnings.warn("""capitalize_response_headers is disabled.
@@ -1002,7 +1141,8 @@ def server(sock, site,
            url_length_limit=MAX_REQUEST_LINE,
            debug=True,
            socket_timeout=None,
-           capitalize_response_headers=True):
+           capitalize_response_headers=True,
+           max_request_body_size=DEFAULT_MAX_REQUEST_BODY_SIZE):
     """Start up a WSGI server handling requests from the supplied server
     socket.  This function loops forever.  The *sock* object will be
     closed after server exits, but the underlying file descriptor will
@@ -1058,6 +1198,10 @@ def server(sock, site,
                 wait forever.
     :param capitalize_response_headers: Normalize response headers' names to Foo-Bar.
                 Default is True.
+    :param max_request_body_size: Maximum number of request-body bytes an application may read,
+                in bytes. Bodies larger than this are rejected with ``413 Request Entity Too
+                Large`` (the connection is then closed); ``None`` (the default) means no limit.
+                Applies only to requests accepted while the limit is in force.
     """
     serv = Server(
         sock, sock.getsockname(),
@@ -1074,6 +1218,7 @@ def server(sock, site,
         debug=debug,
         socket_timeout=socket_timeout,
         capitalize_response_headers=capitalize_response_headers,
+        max_request_body_size=max_request_body_size,
     )
     if server_event is not None:
         warnings.warn(

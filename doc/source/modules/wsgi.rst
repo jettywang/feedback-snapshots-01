@@ -40,6 +40,34 @@ Creating a secure server is only slightly more involved than the base example.  
 Applications can detect whether they are inside a secure server by the value of the ``env['wsgi.url_scheme']`` environment variable.
 
 
+Limiting Request Body Size
+--------------------------
+
+Pass ``max_request_body_size`` (in bytes) to :func:`~eventlet.wsgi.server` to
+cap how much request body an application is allowed to read::
+
+    wsgi.server(eventlet.listen(('', 8090)), hello_world,
+                max_request_body_size=1 << 20)  # 1 MiB
+
+A request whose advertised ``Content-Length`` exceeds the limit is rejected
+with ``413 Request Entity Too Large`` before the application runs; a chunked
+request is enforced incrementally as the body is read. Because the framing of
+the unread remainder cannot be trusted, a rejected connection is always closed
+rather than reused. The default ``None`` means no limit. The value is read for
+every request, so changing it at runtime only affects requests accepted
+afterwards.
+
+The ``env['wsgi.input']`` object also exposes observable framing state:
+
+* ``body_end_reached`` -- ``True`` once the whole body (including chunked
+  trailers) has been framed; further reads then return ``b''`` without touching
+  the socket, so a finished body never blocks reuse of a keep-alive connection.
+* ``body_bytes_remaining`` -- body bytes still owed for a fixed-length body
+  (``0`` when complete, ``None`` for a chunked body whose length is unknown).
+* ``bytes_received`` -- body bytes handed to the application so far.
+* ``trailers`` -- tuple of ``(name, value)`` trailer fields from a chunked body.
+
+
 Non-Standard Extension to Support Post Hooks
 --------------------------------------------
 Eventlet's WSGI server supports a non-standard extension to the WSGI

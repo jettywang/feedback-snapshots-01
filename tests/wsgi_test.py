@@ -173,6 +173,15 @@ def send_expect_close(sock, buf):
     except OSError as exc:
         if support.get_errno(exc) != errno.EPIPE:
             raise
+    # Some tests will induce behavior that causes the remote end to
+    # close the connection before all of the data has been written.
+    # With small kernel buffer sizes, this can cause an EPIPE error.
+    # Since the test expects an early close, this can be ignored.
+    try:
+        sock.sendall(buf)
+    except OSError as exc:
+        if support.get_errno(exc) != errno.EPIPE:
+            raise
 
 
 def read_http(sock):
@@ -2503,3 +2512,229 @@ class TestChunkedInput(_TestBase):
             signal.signal(signal.SIGALRM, signal.SIG_DFL)
 
         assert not got_signal, "caught alarm signal. infinite loop detected."
+
+
+class TestRequestBodyLimit(_TestBase):
+    LIMIT = 32
+
+    def set_site(self):
+        self.site = Site()
+
+    def spawn_server(self, **kwargs):
+        kwargs.setdefault('max_request_body_size', self.LIMIT)
+        super().spawn_server(**kwargs)
+
+    def _read_one(self, fd):
+        line = fd.readline()
+        headers = {}
+        while True:
+            header = fd.readline()
+            if header in (b'\r\n', b''):
+                break
+            key, _, value = header.partition(b':')
+            headers[key.strip().lower()] = value.strip()
+        body = fd.read(int(headers.get(b'content-length', b'0')))
+        return line, headers, body
+
+    def _echo_state_app(self, states):
+        def application(env, start_response):
+            request_input = env['wsgi.input']
+            body = request_input.read()
+            states.append({
+                'end': request_input.body_end_reached,
+                'remaining': request_input.body_bytes_remaining,
+                'received': request_input.bytes_received,
+                'trailers': request_input.trailers,
+                'chunked': request_input.chunked_input,
+            })
+            start_response('200 OK', [('Content-Length', str(len(body)))])
+            return [body]
+        return application
+
+    def test_healthy_content_length_upload_is_echoed_and_connection_reused(self):
+        states = []
+        self.site.application = self._echo_state_app(states)
+        sock = eventlet.connect(self.server_addr)
+        fd = sock.makefile('rwb')
+        body = b'a' * 30
+        fd.write(b'POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: 30\r\n\r\n' + body)
+        fd.write(b'GET /echo HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n')
+        fd.flush()
+
+        line, _headers, echoed = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK')
+        assert echoed == body
+        assert states[0]['end'] is True
+        assert states[0]['remaining'] == 0
+        assert states[0]['received'] == 30
+
+        line, _headers, echoed = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK')
+        assert echoed == b''
+        sock.close()
+
+    def test_content_length_at_exact_limit_is_accepted(self):
+        states = []
+        self.site.application = self._echo_state_app(states)
+        sock = eventlet.connect(self.server_addr)
+        fd = sock.makefile('rwb')
+        body = b'm' * self.LIMIT
+        fd.write(b'POST /echo HTTP/1.1\r\nHost: x\r\n'
+                 b'Content-Length: %d\r\nConnection: close\r\n\r\n' % self.LIMIT)
+        fd.write(body)
+        fd.flush()
+        line, _headers, echoed = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK')
+        assert echoed == body
+        assert states[0]['received'] == self.LIMIT
+        sock.close()
+
+    def test_oversized_content_length_rejected_before_app_and_closed(self):
+        def application(env, start_response):
+            raise AssertionError('application must not run for an over-limit body')
+        self.site.application = application
+        sock = eventlet.connect(self.server_addr)
+        fd = sock.makefile('rwb')
+        fd.write(b'POST /echo HTTP/1.1\r\nHost: x\r\n'
+                 b'Content-Length: %d\r\n\r\n' % (self.LIMIT + 1))
+        fd.write(b'z' * (self.LIMIT + 1))
+        fd.flush()
+        line, headers, _body = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 413')
+        assert headers[b'connection'] == b'close'
+        # server tears the connection down instead of waiting for more data
+        assert fd.readline() == b''
+        sock.close()
+
+    def test_oversized_chunked_body_rejected_mid_stream_and_closed(self):
+        states = []
+        self.site.application = self._echo_state_app(states)
+        sock = eventlet.connect(self.server_addr)
+        fd = sock.makefile('rwb')
+        oversized = (
+            b'POST /echo HTTP/1.1\r\nHost: x\r\n'
+            b'Transfer-Encoding: chunked\r\n\r\n'
+            b'21\r\n' + b'q' * (self.LIMIT + 1) + b'\r\n0\r\n\r\n')
+        fd.write(oversized)
+        fd.flush()
+        line, _headers, _body = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 413')
+        assert fd.readline() == b''
+        assert states == []
+        sock.close()
+
+    def test_chunked_trailers_are_kept_and_body_end_is_observable(self):
+        states = []
+        self.site.application = self._echo_state_app(states)
+        sock = eventlet.connect(self.server_addr)
+        fd = sock.makefile('rwb')
+        request = (
+            b'POST /echo HTTP/1.1\r\nHost: x\r\n'
+            b'Transfer-Encoding: chunked\r\n\r\n'
+            b'5\r\nhello\r\n3\r\nabc\r\n0\r\nX-Trailer: tv\r\n\r\n'
+            b'GET /echo HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n')
+        fd.write(request)
+        fd.flush()
+        line, _headers, echoed = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK')
+        assert echoed == b'helloabc'
+        assert states[0]['end'] is True
+        assert states[0]['trailers'] == (('X-Trailer', 'tv'),)
+        # the finished chunked body must not block reuse for the next request
+        line, _headers, echoed = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK')
+        sock.close()
+
+    def test_partial_read_discards_remainder_before_reuse(self):
+        seen = []
+
+        def application(env, start_response):
+            request_input = env['wsgi.input']
+            part = request_input.read(4)
+            seen.append((request_input.body_end_reached,
+                         request_input.body_bytes_remaining))
+            start_response('200 OK', [('Content-Length', str(len(part)))])
+            return [part]
+        self.site.application = application
+        sock = eventlet.connect(self.server_addr)
+        fd = sock.makefile('rwb')
+        fd.write(b'POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: 10\r\n\r\n'
+                 + b'p' * 10)
+        fd.write(b'GET /echo HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\n\r\n')
+        fd.flush()
+        line, _headers, body = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK') and body == b'pppp'
+        assert seen[0] == (False, 6)
+        line, _headers, _body = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK')
+        sock.close()
+
+    def test_limit_defaults_to_unlimited(self):
+        self.spawn_server(max_request_body_size=None)
+        states = []
+        self.site.application = self._echo_state_app(states)
+        sock = eventlet.connect(self.server_addr)
+        fd = sock.makefile('rwb')
+        body = b'b' * (self.LIMIT * 4)
+        fd.write(b'POST /echo HTTP/1.1\r\nHost: x\r\n'
+                 b'Content-Length: %d\r\nConnection: close\r\n\r\n' % len(body))
+        fd.write(body)
+        fd.flush()
+        line, _headers, echoed = self._read_one(fd)
+        assert line.startswith(b'HTTP/1.1 200 OK')
+        assert echoed == body
+        sock.close()
+
+
+class TestInputStateMachine:
+    """Pure state-machine checks for wsgi.Input using in-memory streams."""
+
+    def test_content_length_tracks_end_and_remaining(self):
+        request_input = wsgi.Input(io.BytesIO(b'abcdef'), 6, None)
+        assert request_input.body_end_reached is False
+        assert request_input.body_bytes_remaining == 6
+        assert request_input.read(3) == b'abc'
+        assert request_input.body_end_reached is False
+        assert request_input.body_bytes_remaining == 3
+        assert request_input.read() == b'def'
+        assert request_input.body_end_reached is True
+        assert request_input.body_bytes_remaining == 0
+        # reads after the end return empty without touching the stream
+        assert request_input.read(10) == b''
+        assert request_input.read() == b''
+
+    def test_chunked_end_does_not_consume_next_message(self):
+        stream = io.BytesIO(
+            b'5\r\nhello\r\n3\r\nabc\r\n0\r\nX-Trailer: tv\r\n\r\nNEXT')
+        request_input = wsgi.Input(stream, None, None, chunked_input=True)
+        assert request_input.body_bytes_remaining is None
+        assert request_input.read() == b'helloabc'
+        assert request_input.body_end_reached is True
+        assert request_input.trailers == (('X-Trailer', 'tv'),)
+        # a finished chunked body must not block or read "NEXT" as a chunk
+        assert request_input.read(16) == b''
+        assert request_input.readline() == b''
+        assert stream.read() == b'NEXT'
+
+    def test_chunked_partial_read_reports_in_progress(self):
+        stream = io.BytesIO(b'5\r\nhello\r\n0\r\n\r\n')
+        request_input = wsgi.Input(stream, None, None, chunked_input=True)
+        assert request_input.read(2) == b'he'
+        assert request_input.body_end_reached is False
+        assert request_input.bytes_received == 2
+        assert request_input.read() == b'llo'
+        assert request_input.body_end_reached is True
+
+    def test_limit_enforced_on_content_length_stream(self):
+        request_input = wsgi.Input(io.BytesIO(b'xyzabc'), 6, None,
+                                   max_body_size=4)
+        assert request_input.read(4) == b'xyza'
+        with pytest.raises(wsgi.RequestBodyLimitExceeded):
+            request_input.read(4)
+
+    def test_limit_enforced_on_chunked_stream(self):
+        stream = io.BytesIO(b'5\r\nhello\r\n0\r\n\r\n')
+        request_input = wsgi.Input(stream, None, None,
+                                   chunked_input=True, max_body_size=4)
+        with pytest.raises(wsgi.RequestBodyLimitExceeded):
+            request_input.read()

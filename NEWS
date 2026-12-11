@@ -1,5 +1,13 @@
 Unreleased
 ==========
+* wsgi: Add ``max_request_body_size`` to reject oversized request bodies with
+  ``413 Request Entity Too Large`` (the offending connection is closed); the
+  limit is read per request, so runtime changes only affect new requests.
+* wsgi: Track explicit request-body end state on ``wsgi.input``
+  (``body_end_reached``, ``body_bytes_remaining``, ``bytes_received`` and
+  ``trailers``); a fully read chunked or content-length body no longer blocks
+  reuse on a pipelined connection, and chunked trailers are retained for
+  inspection.
 
 0.41.4
 ======
