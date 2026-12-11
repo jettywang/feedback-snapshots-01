@@ -384,6 +384,18 @@ class TestAdjustments(unittest.TestCase):
         inst = self._makeOne(ident="specific_header")
         self.assertEqual(inst.ident, "specific_header")
 
+    def test_max_spool_default(self):
+        inst = self._makeOne()
+        self.assertEqual(inst.max_spool, 32 * 1024 * 1024)
+
+    def test_max_spool_cast(self):
+        inst = self._makeOne(max_spool="4096")
+        self.assertEqual(inst.max_spool, 4096)
+
+    def test_max_spool_must_be_positive(self):
+        self.assertRaises(ValueError, self._makeOne, max_spool=0)
+        self.assertRaises(ValueError, self._makeOne, max_spool=-1)
+
 
 class TestCLI(unittest.TestCase):
     def parse(self, argv):

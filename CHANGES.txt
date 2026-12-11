@@ -102,6 +102,17 @@ Features
 - Added support for Python 3.13.
   See https://github.com/Pylons/waitress/pull/445.
 
+- Added a ``max_spool`` adjustment (default 32 MiB) that bounds the total
+  amount of response data the process may spill into temporary files across
+  all connections. A slow client whose socket stops draining now blocks its
+  task at this budget instead of growing a temp file without bound; small
+  responses stay in memory and are unaffected, delivered bytes are pruned
+  from the temp file as the socket drains, and disconnecting a client
+  releases its reservation immediately and wakes any blocked task. Channels
+  also keep watching for client disconnects while output is buffered, so a
+  stalled peer that goes away is noticed even when its quota wait would
+  otherwise block the worker thread.
+
 Security
 ~~~~~~~~
 

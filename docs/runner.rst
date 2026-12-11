@@ -247,6 +247,10 @@ Tuning options:
     and will resume once enough data is written to the socket to fall below
     this threshold. Default is 16777216 (16MB).
 
+``--max-spool=INT``
+    Process-wide cap in bytes on response data held in temporary files by
+    all connections. Default is 33554432 (32MB).
+
 ``--inbuf-overflow=INT``
     A temporary file should be created if the pending input is larger than
     this. Default is 524288 (512KB).

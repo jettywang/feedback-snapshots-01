@@ -134,6 +134,7 @@ class Adjustments:
         ("send_bytes", int),
         ("outbuf_overflow", int),
         ("outbuf_high_watermark", int),
+        ("max_spool", int),
         ("inbuf_overflow", int),
         ("connection_limit", int),
         ("cleanup_interval", int),
@@ -230,6 +231,13 @@ class Adjustments:
     # The app_iter will pause when pending output is larger than this value
     # in bytes.
     outbuf_high_watermark = 16777216
+
+    # Process-wide cap, in bytes, on output spilled to temporary files by
+    # all channels combined. A task whose response needs more disk space
+    # blocks until other channels drain or disconnect; small responses that
+    # stay below outbuf_overflow never touch the budget. The default of
+    # 32 MiB keeps extra disk usage bounded even with several slow clients.
+    max_spool = 33554432
 
     # A tempfile should be created if the pending input is larger than
     # inbuf_overflow, which is measured in bytes. The default is 512K.  This
@@ -334,6 +342,9 @@ class Adjustments:
             if k not in self._param_map:
                 raise ValueError("Unknown adjustment %r" % k)
             setattr(self, k, self._param_map[k](v))
+
+        if self.max_spool < 1:
+            raise ValueError("max_spool must be a positive number of bytes")
 
         if not isinstance(self.host, _str_marker) or not isinstance(
             self.port, _int_marker

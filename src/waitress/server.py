@@ -19,6 +19,7 @@ import time
 
 from waitress import trigger
 from waitress.adjustments import Adjustments
+from waitress.buffers import SpoolQuota
 from waitress.channel import HTTPChannel
 from waitress.compat import IPPROTO_IPV6, IPV6_V6ONLY
 from waitress.task import ThreadedTaskDispatcher
@@ -70,6 +71,9 @@ def create_server(
 
     effective_listen = []
     last_serv = None
+    # One spool budget for the whole process, shared across every listen
+    # socket and every channel they accept.
+    spool_quota = SpoolQuota(adj.max_spool)
     if not adj.sockets:
         for sockinfo in adj.listen:
             # When TcpWSGIServer is called, it registers itself in the map. This
@@ -83,6 +87,7 @@ def create_server(
                 dispatcher=dispatcher,
                 adj=adj,
                 sockinfo=sockinfo,
+                spool_quota=spool_quota,
             )
             effective_listen.append(
                 (last_serv.effective_host, last_serv.effective_port)
@@ -100,6 +105,7 @@ def create_server(
                 adj=adj,
                 bind_socket=False,
                 sockinfo=sockinfo,
+                spool_quota=spool_quota,
             )
             effective_listen.append(
                 (last_serv.effective_host, last_serv.effective_port)
@@ -114,6 +120,7 @@ def create_server(
                 adj=adj,
                 bind_socket=False,
                 sockinfo=sockinfo,
+                spool_quota=spool_quota,
             )
             effective_listen.append(
                 (last_serv.effective_host, last_serv.effective_port)
@@ -193,6 +200,7 @@ class BaseWSGIServer(wasyncore.dispatcher):
         adj=None,  # adjustments
         sockinfo=None,  # opaque object
         bind_socket=True,
+        spool_quota=None,
         **kw,
     ):
         if adj is None:
@@ -245,6 +253,9 @@ class BaseWSGIServer(wasyncore.dispatcher):
         self.effective_host, self.effective_port = self.getsockname()
         self.server_name = adj.server_name
         self.active_channels = {}
+        if spool_quota is None:
+            spool_quota = SpoolQuota(adj.max_spool)
+        self.spool_quota = spool_quota
         if _start:
             self.accept_connections()
 

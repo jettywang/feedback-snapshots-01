@@ -237,6 +237,28 @@ outbuf_high_watermark
 
     Default: ``16777216`` (16MB)
 
+max_spool
+    A process-wide cap, measured in bytes, on the total amount of response
+    data that may be held in temporary files by all connections combined.
+    Only output that has already overflowed ``outbuf_overflow`` onto disk
+    counts against this budget, so small responses never contend for it.
+
+    When a slow client stops reading, the task producing its response blocks
+    once the budget is exhausted instead of letting the temp file grow
+    without bound. Other connections, including fast ones serving small
+    responses, keep working because their data stays in memory. If the slow
+    client disconnects, its reservation is released immediately and any
+    blocked task is woken. Bytes already delivered are pruned from the temp
+    file as the socket drains, so on-disk usage tracks the pending output
+    rather than the full response size.
+
+    Lowering this value at runtime (via the server's ``spool_quota``) does
+    not reclaim bytes already spooled, but stops in-flight transfers from
+    growing against the previous, larger budget; the held bytes are freed as
+    those transfers drain or their clients leave.
+
+    Default: ``33554432`` (32MB)
+
 inbuf_overflow
     A tempfile should be created if the pending input is larger than
     inbuf_overflow, which is measured in bytes. The default is conservative.

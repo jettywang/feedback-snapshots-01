@@ -172,8 +172,39 @@ class TestHTTPChannel(unittest.TestCase):
         self.assertFalse(inst.readable())
 
     def test_readable_with_requests(self):
+        # a normal in-flight request suppresses read events, as before
+        inst, sock, map = self._makeOneWithMap()
+        inst.adj.channel_request_lookahead = 0
+        inst.requests = [True]
+        self.assertFalse(inst.readable())
+
+    def test_readable_when_blocked_on_spool_quota(self):
+        # while the task is blocked waiting for spool budget the channel
+        # keeps watching for read events so a disconnecting client is noticed
+        inst, sock, map = self._makeOneWithMap()
+        inst.adj.channel_request_lookahead = 0
+        inst.requests = [True]
+        inst.total_outbufs_len = 12345
+        inst.spool_waiting = True
+        self.assertTrue(inst.readable())
+
+    def test_readable_spool_waiting_but_closing(self):
         inst, sock, map = self._makeOneWithMap()
         inst.requests = [True]
+        inst.spool_waiting = True
+        inst.close_when_flushed = True
+        self.assertFalse(inst.readable())
+
+    def test_readable_close_when_flushed(self):
+        inst, sock, map = self._makeOneWithMap()
+        inst.requests = [True]
+        inst.close_when_flushed = True
+        self.assertFalse(inst.readable())
+
+    def test_readable_lookahead_exceeded(self):
+        inst, sock, map = self._makeOneWithMap()
+        inst.adj.channel_request_lookahead = 0
+        inst.requests = [True, True]
         self.assertFalse(inst.readable())
 
     def test_handle_read_no_error(self):
@@ -768,6 +799,73 @@ class TestHTTPChannel(unittest.TestCase):
         inst.cancel()
         self.assertListEqual(inst.requests, [])
 
+    def test_outbufs_share_server_spool_quota(self):
+        inst, sock, map = self._makeOneWithMap()
+        self.assertIs(inst.spool_quota, inst.server.spool_quota)
+        self.assertIs(inst.outbufs[0].spool_quota, inst.server.spool_quota)
+
+    def test_handle_close_wakes_spool_waiters(self):
+        from waitress.buffers import SpoolQuota
+
+        quota = SpoolQuota(10)
+        quota.acquire(10)
+        inst, sock, map = self._makeOneWithMap()
+        inst.connected = True
+        inst.spool_quota = quota
+        import threading
+
+        holder = {}
+        started = threading.Event()
+
+        def waiter():
+            started.set()
+            # abortable wait so the test thread never leaks past the test
+            holder["result"] = quota.acquire_unless(
+                20, lambda: not inst.connected
+            )
+
+        thread = threading.Thread(target=waiter, daemon=True)
+        thread.start()
+        started.wait(2)
+        thread.join(0.2)
+        self.assertTrue(thread.is_alive())
+        inst.handle_close()
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertFalse(inst.connected)
+        # the abortable waiter returned without acquiring anything
+        self.assertEqual(holder["result"], 0)
+        self.assertEqual(quota.used, 10)
+
+    def test_cancel_wakes_spool_waiters(self):
+        import threading
+
+        inst, sock, map = self._makeOneWithMap()
+        inst.connected = True
+        # exhaust the whole budget so any further acquisition must block
+        budget = inst.spool_quota.limit
+        inst.spool_quota.acquire(budget)
+        holder = {}
+        started = threading.Event()
+
+        def waiter():
+            started.set()
+            holder["result"] = inst.spool_quota.acquire_unless(
+                20, lambda: not inst.connected
+            )
+
+        thread = threading.Thread(target=waiter, daemon=True)
+        thread.start()
+        started.wait(2)
+        # give the waiter a moment to actually block on the condition
+        thread.join(0.2)
+        self.assertTrue(thread.is_alive())
+        inst.cancel()
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertFalse(inst.connected)
+        self.assertEqual(holder["result"], 0)
+
 
 class TestHTTPChannelLookahead(TestHTTPChannel):
     def app_check_disconnect(self, environ, start_response):
@@ -1094,6 +1192,9 @@ class DummyServer:
     def __init__(self):
         self.tasks = []
         self.active_channels = {}
+        from waitress.buffers import SpoolQuota
+
+        self.spool_quota = SpoolQuota(32 * 1024 * 1024)
 
     def add_task(self, task):
         self.tasks.append(task)

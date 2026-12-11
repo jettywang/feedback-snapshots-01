@@ -16,7 +16,11 @@ import threading
 import time
 import traceback
 
-from waitress.buffers import OverflowableBuffer, ReadOnlyFileBasedBuffer
+from waitress.buffers import (
+    OverflowableBuffer,
+    ReadOnlyFileBasedBuffer,
+    SpoolAborted,
+)
 from waitress.parser import HTTPRequestParser
 from waitress.task import ErrorTask, WSGITask
 from waitress.utilities import InternalServerError
@@ -48,6 +52,11 @@ class HTTPChannel(wasyncore.dispatcher):
     sent_continue = False  # used as a latch after sending 100 continue
     total_outbufs_len = 0  # total bytes ready to send
     current_outbuf_count = 0  # total bytes written to current outbuf
+    # True while the task thread is blocked waiting for spool quota. In that
+    # state the channel must still be polled for reading so a disconnecting
+    # client is noticed even though output is buffered (which would otherwise
+    # make readable() return False).
+    spool_waiting = False
 
     #
     # ASYNCHRONOUS METHODS (including __init__)
@@ -56,7 +65,14 @@ class HTTPChannel(wasyncore.dispatcher):
     def __init__(self, server, sock, addr, adj, map=None):
         self.server = server
         self.adj = adj
-        self.outbufs = [OverflowableBuffer(adj.outbuf_overflow)]
+        self.spool_quota = getattr(server, "spool_quota", None)
+        self.outbufs = [
+            OverflowableBuffer(
+                adj.outbuf_overflow,
+                self.spool_quota,
+                abort_check=lambda: not self.connected,
+            )
+        ]
         self.creation_time = self.last_activity = time.time()
         self.sendbuf_len = sock.getsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF)
 
@@ -142,9 +158,20 @@ class HTTPChannel(wasyncore.dispatcher):
         # 1. We're not already about to close the connection.
         # 2. We're not waiting to flush remaining data before closing the
         #    connection
-        # 3. There are not too many tasks already queued (if lookahead is enabled)
-        # 4. There's no data in the output buffer that needs to be sent
+        # 3. There are not too many tasks already queued (if lookahead is
+        #    enabled)
+        # 4. There is no data in the output buffer that needs to be sent
         #    before we potentially create a new task.
+        #
+        # Exception: while the task thread is blocked on the shared spool
+        # budget we keep watching for read events. A client that disconnects
+        # in that state makes the socket readable with EOF, which is the only
+        # way to notice it, because buffered output would otherwise suppress
+        # reading entirely.
+        if self.spool_waiting and not (
+            self.will_close or self.close_when_flushed
+        ):
+            return True
 
         return not (
             self.will_close
@@ -167,8 +194,12 @@ class HTTPChannel(wasyncore.dispatcher):
             self.last_activity = time.time()
             self.received(data)
         else:
-            # Client disconnected.
+            # Client disconnected. Wake any task blocked on spool quota at
+            # once instead of waiting for its poll timeout, then close.
             self.connected = False
+            if self.spool_quota is not None:
+                self.spool_quota.wake_all()
+            self.handle_close()
 
     def send_continue(self):
         """
@@ -278,6 +309,13 @@ class HTTPChannel(wasyncore.dispatcher):
                     outbuflen -= num_sent
                     sent += num_sent
                     self.total_outbufs_len -= num_sent
+                    if getattr(outbuf, "overflowed", False):
+                        # Rewrite the temp file without the bytes already
+                        # delivered, releasing their spool quota at the same
+                        # time, so disk usage tracks pending output rather
+                        # than growing to the full response size.
+                        outbuf.prune()
+                        outbuflen = outbuf.__len__()
                 else:
                     # failed to write anything, break out entirely
                     dobreak = True
@@ -307,6 +345,14 @@ class HTTPChannel(wasyncore.dispatcher):
         return False
 
     def handle_close(self):
+        # Mark the channel gone and wake any task blocked on the shared spool
+        # budget *before* taking outbuf_lock. A task thread that is waiting for
+        # quota holds that lock, so trying to acquire it here first would
+        # deadlock until the wait ended. Once woken, the task sees the
+        # disconnect, aborts its quota wait and releases the lock.
+        self.connected = False
+        if self.spool_quota is not None:
+            self.spool_quota.wake_all()
         with self.outbuf_lock:
             for outbuf in self.outbufs:
                 try:
@@ -317,6 +363,7 @@ class HTTPChannel(wasyncore.dispatcher):
                     )
             self.total_outbufs_len = 0
             self.connected = False
+            self.spool_waiting = False
             self.outbuf_lock.notify()
         wasyncore.dispatcher.close(self)
 
@@ -344,6 +391,20 @@ class HTTPChannel(wasyncore.dispatcher):
     # SYNCHRONOUS METHODS
     #
 
+    def _new_outbuf(self):
+        return OverflowableBuffer(
+            self.adj.outbuf_overflow,
+            self.spool_quota,
+            abort_check=lambda: not self.connected,
+        )
+
+    def _release_pending_spool(self):
+        for outbuf in self.outbufs:
+            pending = getattr(outbuf, "_pending_spool", 0)
+            if pending:
+                outbuf._release_spool(pending)
+                outbuf._pending_spool = 0
+
     def write_soon(self, data):
         if not self.connected:
             # if the socket is closed then interrupt the task so that it
@@ -353,41 +414,75 @@ class HTTPChannel(wasyncore.dispatcher):
         if data:
             # the async mainloop might be popping data off outbuf; we can
             # block here waiting for it because we're in a task thread
-            with self.outbuf_lock:
-                self._flush_outbufs_below_high_watermark()
-
-                if not self.connected:
-                    raise ClientDisconnected
-                num_bytes = len(data)
-
-                if isinstance(data, ReadOnlyFileBasedBuffer):
-                    # they used wsgi.file_wrapper
-                    self.outbufs.append(data)
-                    nextbuf = OverflowableBuffer(self.adj.outbuf_overflow)
-                    self.outbufs.append(nextbuf)
-                    self.current_outbuf_count = 0
-                else:
-                    if self.current_outbuf_count >= self.adj.outbuf_high_watermark:
-                        # rotate to a new buffer if the current buffer has hit
-                        # the watermark to avoid it growing unbounded
-                        nextbuf = OverflowableBuffer(self.adj.outbuf_overflow)
-                        self.outbufs.append(nextbuf)
-                        self.current_outbuf_count = 0
-                    self.outbufs[-1].append(data)
-                    self.current_outbuf_count += num_bytes
-                self.total_outbufs_len += num_bytes
-
-                if self.total_outbufs_len >= self.adj.send_bytes:
-                    flushed, exception = self._flush_exception(
-                        self._flush_some, do_close=False
+            try:
+                if not isinstance(data, ReadOnlyFileBasedBuffer):
+                    # Reserve spool quota *before* taking outbuf_lock. A
+                    # blocked wait here does not hold the outbuf lock, so the
+                    # mainloop can still notice the client disconnecting and
+                    # wake us up. While waiting we mark the channel readable
+                    # (see readable()) so a disconnecting peer is polled.
+                    reserve = getattr(
+                        self.outbufs[-1], "reserve_spool_for_append", None
                     )
+                    if reserve is not None:
+                        self.spool_waiting = True
+                        try:
+                            reserve(len(data))
+                        finally:
+                            self.spool_waiting = False
 
-                    if (
-                        exception
-                        or not flushed
-                        or self.total_outbufs_len >= self.adj.send_bytes
-                    ):
-                        self.server.pull_trigger()
+                with self.outbuf_lock:
+                    self._flush_outbufs_below_high_watermark()
+
+                    if not self.connected:
+                        # roll back the up-front reservation; nothing was
+                        # appended to consume it
+                        self._release_pending_spool()
+                        raise ClientDisconnected
+                    num_bytes = len(data)
+
+                    if isinstance(data, ReadOnlyFileBasedBuffer):
+                        # they used wsgi.file_wrapper
+                        self.outbufs.append(data)
+                        self.outbufs.append(self._new_outbuf())
+                        self.current_outbuf_count = 0
+                    else:
+                        if (
+                            self.current_outbuf_count
+                            >= self.adj.outbuf_high_watermark
+                        ):
+                            # rotate to a new buffer if the current buffer has
+                            # hit the watermark to avoid it growing unbounded
+                            previous = self.outbufs[-1]
+                            nextbuf = self._new_outbuf()
+                            # carry over any quota reserved up-front against
+                            # the old buffer for this very append
+                            transfer = getattr(
+                                previous, "transfer_pending_spool", None
+                            )
+                            if transfer is not None:
+                                transfer(nextbuf)
+                            self.outbufs.append(nextbuf)
+                        self.outbufs[-1].append(data)
+                        self.current_outbuf_count += num_bytes
+                    self.total_outbufs_len += num_bytes
+
+                    if self.total_outbufs_len >= self.adj.send_bytes:
+                        flushed, exception = self._flush_exception(
+                            self._flush_some, do_close=False
+                        )
+
+                        if (
+                            exception
+                            or not flushed
+                            or self.total_outbufs_len >= self.adj.send_bytes
+                        ):
+                            self.server.pull_trigger()
+            except SpoolAborted:
+                # The quota wait ended because this channel's client went
+                # away; surface it as a disconnect so the task unwinds and
+                # the app_iter is closed.
+                raise ClientDisconnected
 
             return num_bytes
 
@@ -415,6 +510,11 @@ class HTTPChannel(wasyncore.dispatcher):
                 ):
                     self.server.pull_trigger()
                     self.outbuf_lock.wait()
+
+                if not self.connected:
+                    # The client went away while we were waiting; stop the
+                    # task instead of buffering more output for a dead peer.
+                    raise ClientDisconnected
 
     def service(self):
         """Execute one request. If there are more, we add another task to the
@@ -521,3 +621,5 @@ class HTTPChannel(wasyncore.dispatcher):
         self.connected = False
         self.last_activity = time.time()
         self.requests = []
+        if self.spool_quota is not None:
+            self.spool_quota.wake_all()

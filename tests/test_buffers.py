@@ -89,24 +89,25 @@ class TestFileBasedBuffer(unittest.TestCase):
         self.assertRaises(NotImplementedError, inst.newfile)
 
     def test_prune_remain_notzero(self):
-        f = io.BytesIO(b"d")
+        f = io.BytesIO(b"xyzd")
         inst = self._makeOne(f)
         inst.remain = 1
-        nf = io.BytesIO()
-        inst.newfile = lambda *x: nf
+        # simulate one byte already consumed by the reader
+        f.seek(3)
         inst.prune()
-        self.assertIsNot(inst.file, f)
-        self.assertEqual(nf.getvalue(), b"d")
+        self.assertIs(inst.file, f)
+        self.assertEqual(f.getvalue(), b"d")
+        self.assertEqual(f.tell(), 0)
 
     def test_prune_remain_zero_tell_notzero(self):
-        f = io.BytesIO(b"d")
+        f = io.BytesIO(b"xyzd")
         inst = self._makeOne(f)
-        nf = io.BytesIO(b"d")
-        inst.newfile = lambda *x: nf
         inst.remain = 0
+        # all bytes have been consumed already
+        f.seek(4)
         inst.prune()
-        self.assertIsNot(inst.file, f)
-        self.assertEqual(nf.getvalue(), b"d")
+        self.assertIs(inst.file, f)
+        self.assertEqual(f.getvalue(), b"")
 
     def test_prune_remain_zero_tell_zero(self):
         f = io.BytesIO()
@@ -418,6 +419,8 @@ class TestOverflowableBuffer(unittest.TestCase):
         inst = self._makeOne()
 
         class Buf:
+            remain = 0
+
             def prune(self):
                 self.pruned = True
 
@@ -525,3 +528,200 @@ class DummyBuffer:
 
     def close(self):
         pass
+
+
+class TestSpoolQuota(unittest.TestCase):
+    def _makeOne(self, limit=100):
+        from waitress.buffers import SpoolQuota
+
+        return SpoolQuota(limit)
+
+    def test_acquire_within_budget(self):
+        quota = self._makeOne()
+        quota.acquire(40)
+        self.assertEqual(quota.used, 40)
+        quota.acquire(60)
+        self.assertEqual(quota.used, 100)
+
+    def test_release_caps_at_zero_and_wakes(self):
+        quota = self._makeOne()
+        quota.acquire(50)
+        quota.release(70)
+        self.assertEqual(quota.used, 0)
+
+    def test_acquire_blocks_until_release(self):
+        import threading
+
+        quota = self._makeOne(10)
+        quota.acquire(10)
+        errors = []
+
+        def worker():
+            try:
+                quota.acquire(5)
+            except Exception as exc:  # pragma: no cover
+                errors.append(exc)
+
+        thread = threading.Thread(target=worker)
+        thread.start()
+        thread.join(0.2)
+        self.assertTrue(thread.is_alive())
+        quota.release(10)
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(errors, [])
+        self.assertEqual(quota.used, 5)
+
+    def test_acquire_unless_aborts(self):
+        quota = self._makeOne(10)
+        quota.acquire(10)
+        aborted = False
+
+        def abort_check():
+            return aborted
+
+        holder = {}
+
+        import threading
+
+        def worker():
+            holder["result"] = quota.acquire_unless(5, abort_check)
+
+        thread = threading.Thread(target=worker)
+        thread.start()
+        thread.join(0.2)
+        self.assertTrue(thread.is_alive())
+        aborted = True
+        quota.wake_all()
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(holder["result"], 0)
+        self.assertEqual(quota.used, 10)
+
+    def test_set_limit_wakes_waiters(self):
+        import threading
+
+        quota = self._makeOne(10)
+        quota.acquire(10)
+        holder = {}
+
+        def worker():
+            quota.acquire(10)
+            holder["done"] = True
+
+        thread = threading.Thread(target=worker)
+        thread.start()
+        thread.join(0.2)
+        self.assertTrue(thread.is_alive())
+        quota.release(10)
+        quota.set_limit(20)
+        thread.join(2)
+        self.assertTrue(holder.get("done"))
+
+
+class TestOverflowableBufferSpoolQuota(unittest.TestCase):
+    # data must exceed STRBUF_LIMIT (8192) for a temp file to be created
+    BIG = b"x" * 10000
+
+    def _makeQuota(self, limit=1024 * 1024):
+        from waitress.buffers import SpoolQuota
+
+        return SpoolQuota(limit)
+
+    def _makeBuf(self, overflow=4096, quota=None, abort_check=None):
+        from waitress.buffers import OverflowableBuffer
+
+        return OverflowableBuffer(overflow, quota, abort_check=abort_check)
+
+    def test_small_data_does_not_touch_quota(self):
+        quota = self._makeQuota(64)
+        buf = self._makeBuf(overflow=1024, quota=quota)
+        buf.append(b"x" * 32)
+        self.assertEqual(quota.used, 0)
+        self.assertFalse(buf.overflowed)
+        buf.close()
+
+    def test_overflow_reserves_and_close_releases(self):
+        quota = self._makeQuota()
+        buf = self._makeBuf(quota=quota)
+        buf.append(self.BIG)
+        self.assertTrue(buf.overflowed)
+        self.assertEqual(quota.used, len(self.BIG))
+        self.assertEqual(buf.spooled, len(self.BIG))
+        buf.close()
+        self.assertEqual(quota.used, 0)
+
+    def test_incremental_appends_are_accounted(self):
+        quota = self._makeQuota()
+        buf = self._makeBuf(quota=quota)
+        buf.append(self.BIG)
+        buf.append(b"y" * 1000)
+        self.assertEqual(quota.used, len(self.BIG) + 1000)
+        buf.close()
+        self.assertEqual(quota.used, 0)
+
+    def test_prune_releases_consumed_quota(self):
+        quota = self._makeQuota()
+        buf = self._makeBuf(overflow=1024, quota=quota)
+        payload = self.BIG
+        buf.append(payload)
+        half = len(payload) // 2
+        chunk = buf.get(half, skip=True)
+        self.assertEqual(len(chunk), half)
+        buf.prune()
+        self.assertTrue(buf.overflowed)
+        self.assertEqual(quota.used, half)
+        self.assertEqual(buf.get(half, skip=True), payload[half:])
+        buf.close()
+        self.assertEqual(quota.used, 0)
+
+    def test_disk_contents_shrink_to_pending_bytes(self):
+        import os
+
+        quota = self._makeQuota()
+        buf = self._makeBuf(overflow=1024, quota=quota)
+        payload = bytes((i % 256 for i in range(20000)))
+        buf.append(payload)
+        self.assertTrue(buf.overflowed)
+        disk_size = os.fstat(buf.getfile().fileno()).st_size
+        self.assertEqual(disk_size, len(payload))
+        buf.get(10000, skip=True)
+        buf.prune()
+        disk_size = os.fstat(buf.getfile().fileno()).st_size
+        self.assertEqual(disk_size, 10000)
+        self.assertEqual(buf.get(10000, skip=True), payload[10000:])
+        buf.close()
+
+    def test_abort_during_quota_wait_raises(self):
+        from waitress.buffers import SpoolAborted
+
+        quota = self._makeQuota(limit=12000)
+        holder = self._makeBuf(quota=quota)
+        holder.append(self.BIG)  # reserves 10000 of 12000
+        self.assertEqual(quota.used, 10000)
+
+        aborted = {"value": False}
+        blocked = self._makeBuf(quota=quota, abort_check=lambda: aborted["value"])
+        results = {}
+
+        import threading
+
+        def attempt():
+            try:
+                # needs 10000 bytes but only 2000 remain, so it must wait
+                blocked.append(self.BIG)
+            except SpoolAborted:
+                results["raised"] = True
+
+        thread = threading.Thread(target=attempt)
+        thread.start()
+        thread.join(0.3)
+        self.assertTrue(thread.is_alive())
+        aborted["value"] = True
+        quota.wake_all()
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertTrue(results.get("raised"))
+        self.assertEqual(quota.used, 10000)
+        holder.close()
+        blocked.close()
