@@ -8,6 +8,18 @@ All notable changes to this project will be documented in this file.
 `Unreleased`_
 -------------
 
+Added
+^^^^^
+
+* Added |FallbackBackend|, a result backend that writes new results to
+  its primary backend while reading from every wrapped backend in turn.
+  This keeps results produced before a switch (for example toggling
+  ``use_namespace_prefix_keys`` or moving to a new archive) resolvable.
+  Reads are keyed by the original message, so duplicated terminal
+  notifications return a single value and late callbacks never change
+  another job's terminal state.  Subscriptions can be switched or
+  withdrawn; a cancelled blocking wait raises |ResultCancelled| promptly.
+
 Fixed
 ^^^^^
 

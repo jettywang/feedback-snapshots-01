@@ -9,6 +9,7 @@
 .. |CurrentMessage| replace:: :class:`CurrentMessage<dramatiq.middleware.CurrentMessage>`
 .. |DramatiqError| replace:: :class:`DramatiqError<dramatiq.DramatiqError>`
 .. |Encoders| replace:: :class:`Encoders<dramatiq.Encoder>`
+.. |FallbackBackend| replace:: :class:`FallbackBackend<dramatiq.results.FallbackBackend>`
 .. |GenericActors| replace:: :class:`class-based actors<dramatiq.GenericActor>`
 .. |Groups| replace:: :func:`Groups<dramatiq.group>`
 .. |GroupCallbacks| replace:: :class:`GroupCallbacks<dramatiq.middleware.GroupCallbacks>`
@@ -28,6 +29,7 @@
 .. |RedisResBackend| replace:: :class:`Redis<dramatiq.results.backends.RedisBackend>`
 .. |ResultBackends| replace:: :class:`ResultBackends<dramatiq.results.ResultBackend>`
 .. |ResultBackend| replace:: :class:`ResultBackend<dramatiq.results.ResultBackend>`
+.. |ResultCancelled| replace:: :class:`ResultCancelled<dramatiq.results.ResultCancelled>`
 .. |ResultFailure| replace:: :class:`ResultFailure<dramatiq.results.ResultFailure>`
 .. |ResultMissing| replace:: :class:`ResultMissing<dramatiq.results.ResultMissing>`
 .. |ResultTimeout| replace:: :class:`ResultTimeout<dramatiq.results.ResultTimeout>`

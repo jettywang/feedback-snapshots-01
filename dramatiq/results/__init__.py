@@ -18,15 +18,19 @@
 from __future__ import annotations
 
 from .backend import Missing, ResultBackend
-from .errors import ResultError, ResultFailure, ResultMissing, ResultTimeout
+from .errors import ResultCancelled, ResultError, ResultFailure, ResultMissing, ResultTimeout
+from .fallback import FallbackBackend, ResultSubscription
 from .middleware import Results
 
 __all__ = [
     "Missing",
     "ResultBackend",
+    "ResultCancelled",
     "ResultError",
     "ResultFailure",
     "ResultTimeout",
     "ResultMissing",
     "Results",
+    "FallbackBackend",
+    "ResultSubscription",
 ]

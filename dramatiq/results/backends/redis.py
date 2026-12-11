@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import redis
 
-from ..backend import DEFAULT_TIMEOUT, ResultBackend, ResultMissing, ResultTimeout
+from ..backend import DEFAULT_TIMEOUT, Missing, ResultBackend, ResultMissing, ResultTimeout
 
 
 class RedisBackend(ResultBackend):
@@ -101,6 +101,13 @@ class RedisBackend(ResultBackend):
                 raise ResultMissing(message)
 
         return self.unwrap_result(self.encoder.decode(data))
+
+    def peek_result(self, message):
+        message_key = self.build_message_key(message)
+        data = self.client.lindex(message_key, 0)
+        if data is None:
+            return Missing
+        return self.encoder.decode(data)
 
     def _store(self, message_key, result, ttl):
         with self.client.pipeline() as pipe:

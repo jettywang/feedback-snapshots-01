@@ -464,6 +464,9 @@ or keys being plain MD5 hashes.
    if you change the value of ``use_namespace_prefix_keys``.
    Results stored when ``use_namespace_prefix_keys=False`` won't
    be read when ``use_namespace_prefix_keys=True``, and vice versa.
+   To keep reading results written under the previous format while new
+   results use the new one, wrap both backends in a |FallbackBackend|
+   as shown in `Reading results from more than one backend`_.
 
 If you need complete control over the format of result keys, you can subclass
 the result backend class you are using and override
@@ -482,6 +485,52 @@ the result backend class you are using and override
 
    result_backend = CustomRedisBackend()
    broker.add_middleware(Results(backend=result_backend))
+
+
+Reading results from more than one backend
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+When you temporarily route new results to a different archive -- for
+example while switching the ``use_namespace_prefix_keys`` option or
+moving to a new Redis instance -- results produced before the switch
+still have to be resolvable.  The |FallbackBackend| writes every new
+result to its primary backend but reads from each wrapped backend in
+turn, so a result that only exists in the old archive is still found.
+
+.. code-block:: python
+
+   from dramatiq.results import FallbackBackend, Results
+   from dramatiq.results.backends import RedisBackend
+
+   old_archive = RedisBackend(namespace="dramatiq-results", use_namespace_prefix_keys=False)
+   new_archive = RedisBackend(namespace="dramatiq-results", use_namespace_prefix_keys=True)
+
+   # New results are written to the first backend; reads fan out over all of them.
+   result_backend = FallbackBackend([new_archive, old_archive])
+   broker.add_middleware(Results(backend=result_backend))
+
+Reads are always keyed by the original message, so a result can only
+ever resolve to the business item that produced it.  A terminal result
+that exists in more than one archive is returned exactly once and a late
+callback never changes the terminal state of a different job.
+
+If you need to stop waiting before the result arrives, subscribe to it
+and cancel the subscription.  A cancelled wait raises
+|ResultCancelled| promptly without touching the stored result or any
+other subscription.
+
+.. code-block:: python
+
+   subscription = result_backend.subscribe(message)
+   try:
+       result = subscription.wait(block=True, timeout=30_000)
+   except ResultCancelled:
+       # The subscription was withdrawn from another thread.
+       pass
+
+   # Elsewhere, withdraw the subscription (the same PID may switch or
+   # withdraw its subscription at any time).
+   subscription.cancel()
 
 
 Custom Middleware

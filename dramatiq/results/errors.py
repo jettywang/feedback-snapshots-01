@@ -32,6 +32,12 @@ class ResultMissing(ResultError):
     """Raised when a result can't be found."""
 
 
+class ResultCancelled(ResultError):
+    """Raised when waiting for a result is cancelled before the
+    result becomes available.
+    """
+
+
 class ResultFailure(ResultError):
     """Raised when getting a result from an actor that failed."""
 

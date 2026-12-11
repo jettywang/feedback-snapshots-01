@@ -180,6 +180,23 @@ class ResultBackend:
             }
         )
 
+    def peek_result(self, message) -> MResult:
+        """Return the stored, still-wrapped result for a message
+        without blocking.
+
+        Unlike :meth:`get_result`, this never raises
+        :class:`ResultMissing` and never unwraps an exception result.
+        It returns the :data:`Missing` canary when no result is stored,
+        which makes it suitable for polling several backends in turn.
+
+        Parameters:
+          message(Message)
+
+        Returns:
+          object: The encoded result or :data:`Missing`.
+        """
+        return self._get(self.build_message_key(message))
+
     def _store(self, message_key: str, result: Result, ttl: int) -> None:  # pragma: no cover
         """Store a result in the backend.  Subclasses may implement
         this method if they want to use the default implementation of
