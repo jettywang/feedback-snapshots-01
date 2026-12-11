@@ -248,7 +248,12 @@ class MemoryDataStore(BaseDataStore):
                 if job.acquired_until >= now:
                     continue
                 else:
+                    # The previous claim has expired: its running-job count is
+                    # settled here. Clear the stale ownership so a later discard or
+                    # release of this job does not decrement the counter again.
                     task.running_jobs -= 1
+                    job.acquired_by = None
+                    job.acquired_until = None
 
             # Discard the job if its start deadline has passed
             if job.start_deadline and job.start_deadline < now:

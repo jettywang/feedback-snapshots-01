@@ -4,7 +4,7 @@ import platform
 from collections.abc import AsyncGenerator
 from contextlib import AsyncExitStack, asynccontextmanager
 from datetime import UTC, datetime, timedelta
-from logging import Logger
+from logging import Logger, getLogger
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
@@ -38,6 +38,7 @@ from apscheduler.datastores.base import BaseExternalDataStore
 from apscheduler.datastores.memory import MemoryDataStore
 from apscheduler.datastores.mongodb import MongoDBDataStore
 from apscheduler.datastores.sqlalchemy import SQLAlchemyDataStore
+from apscheduler.eventbrokers.local import LocalEventBroker
 from apscheduler.triggers.date import DateTrigger
 
 if TYPE_CHECKING:
@@ -651,6 +652,51 @@ async def test_acquire_jobs_max_number_exceeded(datastore: DataStore) -> None:
     acquired_jobs = await datastore.acquire_jobs("worker1", timedelta(seconds=30), 3)
     assert [job.id for job in acquired_jobs] == [jobs[2].id]
     assert (await datastore.get_task("task1")).running_jobs == 2
+
+
+async def test_expired_claim_discarded_before_start_keeps_quota_balanced() -> None:
+    """
+    An expired claim whose job is then discarded (missed start deadline) must
+    not decrement the task's running-job counter twice.
+
+    Reclaiming the expired claim settles the previous count once; the internal
+    discard release must not see the stale owner as a live claim.
+    """
+    store = MemoryDataStore()
+    broker = LocalEventBroker()
+    logger = getLogger("apscheduler.test.memory-quota")
+    async with AsyncExitStack() as exit_stack:
+        await broker.start(exit_stack, logger)
+        await store.start(exit_stack, broker, logger)
+
+        await store.add_task(
+            Task(
+                id="task1",
+                func="contextlib:asynccontextmanager",
+                job_executor="async",
+            )
+        )
+        job = Job(task_id="task1", executor="async")
+        await store.add_job(job)
+
+        # Claim the job with a lease that is already in the past.
+        stale_claims = await store.acquire_jobs("worker1", timedelta(seconds=-1), 1)
+        assert len(stale_claims) == 1
+        assert (await store.get_task("task1")).running_jobs == 1
+
+        # The stale job has also passed its start deadline (Job is frozen).
+        object.__setattr__(
+            stale_claims[0],
+            "start_deadline",
+            datetime.now(UTC) - timedelta(seconds=10),
+        )
+
+        # A new acquirer reclaims the expired claim and discards the job.
+        assert await store.acquire_jobs("worker2", timedelta(seconds=30), 1) == []
+
+        task = await store.get_task("task1")
+        assert task.running_jobs == 0
+        assert not await store.get_jobs()
 
 
 async def test_add_get_task(datastore: DataStore) -> None:

@@ -10,10 +10,12 @@ from contextlib import AsyncExitStack
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from inspect import signature
+from logging import getLogger
 from queue import Queue
 from types import ModuleType
 from typing import Any, cast
 from unittest.mock import patch
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 import anyio
@@ -1263,6 +1265,183 @@ class TestAsyncScheduler:
             # Check that the job outcome was set to "cancelled"
             result = await scheduler.get_job_result(job_id)
             assert result.outcome is JobOutcome.cancelled
+
+    async def test_hot_lease_change_keeps_admitted_lease_duration(self) -> None:
+        """
+        Changing ``lease_duration`` while a long job is running must not change
+        the lease used to renew that already admitted job.
+
+        The renewal heartbeat records the duration passed to
+        ``extend_acquired_job_leases``. After shortening the configured lease,
+        every renewal of the running job still uses the duration captured when
+        the job was acquired.
+        """
+        store = MemoryDataStore()
+        renewal_durations: list[float] = []
+        original_extend = store.extend_acquired_job_leases
+
+        async def recording_extend(
+            scheduler_id: str, job_ids: set[UUID], duration: timedelta
+        ) -> None:
+            renewal_durations.append(duration.total_seconds())
+            await original_extend(scheduler_id, job_ids, duration)
+
+        release_long = anyio.Event()
+        long_started = anyio.Event()
+
+        async def long_job() -> None:
+            long_started.set()
+            await release_long.wait()
+
+        scheduler = AsyncScheduler(
+            data_store=store,
+            lease_duration=timedelta(milliseconds=400),
+            logger=getLogger("apscheduler.test.lease-hot"),
+        )
+        with patch.object(store, "extend_acquired_job_leases", new=recording_extend):
+            async with scheduler:
+                await scheduler.configure_task(
+                    "long_job", func=long_job, max_running_jobs=1
+                )
+                job_id = await scheduler.add_job("long_job", result_expiration_time=30)
+                await scheduler.start_in_background()
+                with fail_after(5):
+                    await long_started.wait()
+
+                # Collect renewals issued under the admission-time 0.4 s lease.
+                await sleep(0.7)
+                assert renewal_durations, "the lease loop never renewed the job"
+
+                # Hot-shorten the lease while the admitted long job is still running.
+                scheduler.lease_duration = timedelta(milliseconds=50)
+                await sleep(0.8)
+
+                release_long.set()
+                result = await scheduler.get_job_result(job_id)
+                assert result.outcome is JobOutcome.success
+
+        assert renewal_durations[-1] == pytest.approx(0.4, abs=1e-6)
+        assert all(
+            duration == pytest.approx(0.4, abs=1e-6) for duration in renewal_durations
+        ), renewal_durations
+
+    async def test_missing_executor_releases_acquired_slot(self) -> None:
+        """
+        A job claimed by the store but handed to a missing executor must record
+        an error result and release the per-task quota instead of leaking it.
+        """
+        released: list[JobReleased] = []
+        scheduler = AsyncScheduler(logger=getLogger("apscheduler.test.start-fail"))
+        async with scheduler:
+            scheduler.subscribe(released.append, {JobReleased})
+            await scheduler.configure_task(
+                "broken",
+                func=lambda: None,
+                job_executor="does-not-exist",
+                max_running_jobs=1,
+            )
+            first_id = await scheduler.add_job("broken", result_expiration_time=15)
+            second_id = await scheduler.add_job("broken", result_expiration_time=15)
+            await scheduler.start_in_background()
+
+            with fail_after(5):
+                while (
+                    sum(
+                        event.job_id in (first_id, second_id)
+                        and event.outcome is JobOutcome.error
+                        for event in released
+                    )
+                    < 2
+                ):
+                    await sleep(0.01)
+
+            task = await scheduler.data_store.get_task("broken")
+            assert task.running_jobs == 0
+            assert not scheduler._running_jobs
+            assert not await scheduler.get_jobs()
+            for job_id in (first_id, second_id):
+                result = await scheduler.get_job_result(job_id)
+                assert result is not None
+                assert result.outcome is JobOutcome.error
+                assert result.started_at is None
+
+    async def test_unresolvable_callable_releases_acquired_slot(self) -> None:
+        """
+        Failure to resolve a claimed job's callable must not crash the job loop
+        or leave the claim and its quota stranded.
+        """
+        scheduler = AsyncScheduler(logger=getLogger("apscheduler.test.callable"))
+        async with scheduler:
+            await scheduler.configure_task(
+                "ghost", func=lambda: None, max_running_jobs=1
+            )
+            # Simulate a worker that lost its local callable mapping.
+            scheduler._task_callables.clear()
+            first_id = await scheduler.add_job("ghost", result_expiration_time=15)
+            second_id = await scheduler.add_job("ghost", result_expiration_time=15)
+            await scheduler.start_in_background()
+
+            with fail_after(5):
+                while True:
+                    first = await scheduler.get_job_result(first_id)
+                    second = await scheduler.get_job_result(second_id)
+                    if (
+                        first is not None
+                        and second is not None
+                        and first.outcome is JobOutcome.error
+                        and second.outcome is JobOutcome.error
+                    ):
+                        break
+                    await sleep(0.01)
+
+            assert scheduler.state is RunState.started
+            task = await scheduler.data_store.get_task("ghost")
+            assert task.running_jobs == 0
+            assert not scheduler._running_jobs
+            assert not await scheduler.get_jobs()
+
+    async def test_raising_task_concurrency_wakes_waiting_jobs(self) -> None:
+        """
+        Raising a task's ``max_running_jobs`` (TaskUpdated) must wake the job
+        processing loop so an already queued waiter starts promptly.
+        """
+        starts = 0
+        slow_started = anyio.Event()
+        release_slow = anyio.Event()
+
+        async def capped_job() -> None:
+            nonlocal starts
+            starts += 1
+            if starts == 1:
+                slow_started.set()
+                await release_slow.wait()
+
+        scheduler = AsyncScheduler(max_concurrent_jobs=10)
+        async with scheduler:
+            await scheduler.configure_task(
+                "capped", func=capped_job, max_running_jobs=1
+            )
+            first_id = await scheduler.add_job("capped", result_expiration_time=15)
+            second_id = await scheduler.add_job("capped", result_expiration_time=15)
+            await scheduler.start_in_background()
+            with fail_after(5):
+                await slow_started.wait()
+
+            # The second job is queued behind the single per-task slot.
+            await sleep(0.25)
+            assert starts == 1
+
+            # Raising the task cap publishes TaskUpdated, which must wake the
+            # processing loop without needing another JobAdded event.
+            await scheduler.configure_task("capped", max_running_jobs=2)
+            with fail_after(2):
+                while starts < 2:
+                    await sleep(0.01)
+
+            release_slow.set()
+            with fail_after(5):
+                await scheduler.get_job_result(first_id)
+                await scheduler.get_job_result(second_id)
 
 
 class TestSyncScheduler:

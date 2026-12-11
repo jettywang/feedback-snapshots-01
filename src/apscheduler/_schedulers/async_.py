@@ -39,6 +39,8 @@ from .._events import (
     SchedulerStopped,
     ScheduleUpdated,
     T_Event,
+    TaskAdded,
+    TaskUpdated,
 )
 from .._exceptions import (
     CallableLookupError,
@@ -135,6 +137,7 @@ class AsyncScheduler:
     _services_initialized: bool = attrs.field(init=False, default=False)
     _scheduler_cancel_scope: CancelScope | None = attrs.field(init=False, default=None)
     _running_jobs: set[Job] = attrs.field(init=False, factory=set)
+    _job_lease_durations: dict[UUID, timedelta] = attrs.field(init=False, factory=dict)
     _task_callables: dict[str, Callable] = attrs.field(init=False, factory=dict)
 
     def __attrs_post_init__(self) -> None:
@@ -1108,18 +1111,80 @@ class AsyncScheduler:
 
     async def _process_jobs(self, *, task_status: TaskStatus[None]) -> None:
         wakeup_event = anyio.Event()
+        lease_wakeup = anyio.Event()
 
         async def check_queue_capacity(event: Event) -> None:
             if len(self._running_jobs) < self.max_concurrent_jobs:
                 wakeup_event.set()
 
         async def extend_job_leases() -> None:
+            # Heartbeat for the claims held by this runner. Every job is renewed
+            # with the lease duration that was in effect when it was admitted and
+            # at half that interval. The configured ``lease_duration`` is hot
+            # adjustable; reading it here would shorten the protection window of
+            # already admitted long-running jobs after a shortening change, so
+            # their claims could lapse and let another scheduler start the same
+            # work again.
+            nonlocal lease_wakeup
+            next_renewal: dict[UUID, datetime] = {}
             while self._state in (RunState.starting, RunState.started):
-                await sleep(self.lease_duration.total_seconds() / 2)
-                if job_ids := {job.id for job in self._running_jobs}:
-                    await self.data_store.extend_acquired_job_leases(
-                        self.identity, job_ids, self.lease_duration
+                now = datetime.now(UTC)
+                due_groups: dict[timedelta, set[UUID]] = {}
+                live_job_ids = {job.id for job in self._running_jobs}
+
+                for job in self._running_jobs:
+                    duration = self._job_lease_durations.get(job.id)
+                    if duration is None:
+                        # Defensive fallback for jobs without recorded admission
+                        # state (e.g. claims acquired through another code path).
+                        duration = self.lease_duration
+                        self._job_lease_durations[job.id] = duration
+
+                    deadline = next_renewal.get(job.id)
+                    if deadline is None:
+                        deadline = now + duration / 2
+                        next_renewal[job.id] = deadline
+
+                    if deadline <= now:
+                        due_groups.setdefault(duration, set()).add(job.id)
+                        next_renewal[job.id] = now + duration / 2
+
+                for job_id in [
+                    job_id for job_id in next_renewal if job_id not in live_job_ids
+                ]:
+                    next_renewal.pop(job_id, None)
+                    self._job_lease_durations.pop(job_id, None)
+
+                for duration, job_ids in due_groups.items():
+                    try:
+                        await self.data_store.extend_acquired_job_leases(
+                            self.identity, job_ids, duration
+                        )
+                    except get_cancelled_exc_class():
+                        raise
+                    except Exception:
+                        self.logger.exception(
+                            "Failed to extend the leases of jobs %s", job_ids
+                        )
+
+                if live_job_ids:
+                    next_deadline = min(
+                        next_renewal[job_id]
+                        for job_id in live_job_ids
+                        if job_id in next_renewal
                     )
+                    delay = max(
+                        0.0, (next_deadline - datetime.now(UTC)).total_seconds()
+                    )
+                else:
+                    # Nothing running: a newly admitted job nudges this loop.
+                    delay = 1.0
+
+                with move_on_after(delay):
+                    await lease_wakeup.wait()
+
+                # Replace the event so the next wait is edge-triggered.
+                lease_wakeup = anyio.Event()
 
         # If there are any jobs marked as being acquired by this scheduler, release them
         # with the "abandoned" outcome right away
@@ -1139,7 +1204,8 @@ class AsyncScheduler:
             # Fetch new jobs every time
             exit_stack.enter_context(
                 self.event_broker.subscribe(
-                    check_queue_capacity, {JobAdded, JobReleased}
+                    check_queue_capacity,
+                    {JobAdded, JobReleased, TaskAdded, TaskUpdated},
                 )
             )
 
@@ -1150,26 +1216,83 @@ class AsyncScheduler:
             while self._state is RunState.started:
                 limit = self.max_concurrent_jobs - len(self._running_jobs)
                 if limit > 0:
+                    # Snapshot the effective lease for this acquisition batch so
+                    # the heartbeat keeps the admitted claims alive with the same
+                    # duration even if lease_duration is changed mid-run.
+                    admitted_lease = self.lease_duration
                     jobs = await self.data_store.acquire_jobs(
-                        self.identity, self.lease_duration, limit
+                        self.identity, admitted_lease, limit
                     )
                     for job in jobs:
-                        task = await self.data_store.get_task(job.task_id)
-                        func = self._get_task_callable(task)
+                        try:
+                            task = await self.data_store.get_task(job.task_id)
+                            func = self._get_task_callable(task)
+                            # Validate the executor before reserving a run slot.
+                            self.job_executors[job.executor]
+                        except get_cancelled_exc_class():
+                            # Shutting down while handing the claim to an executor:
+                            # release the acquired slot as cancelled and propagate.
+                            with CancelScope(shield=True):
+                                result = JobResult.from_job(job, JobOutcome.cancelled)
+                                await self.data_store.release_job(
+                                    self.identity, job, result
+                                )
+                            raise
+                        except BaseException as exc:
+                            await self._release_unstartable_job(job, exc)
+                            if not isinstance(exc, Exception):
+                                raise
+                            continue
+
+                        self._job_lease_durations[job.id] = admitted_lease
                         self._running_jobs.add(job)
-                        task_group.start_soon(
-                            self._run_job,
-                            job,
-                            func,
-                            job.executor,
-                            name=(
-                                f"Scheduler {self.identity!r} job {job.id} "
-                                f"({job.executor!r})"
-                            ),
-                        )
+                        try:
+                            task_group.start_soon(
+                                self._run_job,
+                                job,
+                                func,
+                                job.executor,
+                                name=(
+                                    f"Scheduler {self.identity!r} job {job.id} "
+                                    f"({job.executor!r})"
+                                ),
+                            )
+                        except BaseException as exc:
+                            self._running_jobs.remove(job)
+                            self._job_lease_durations.pop(job.id, None)
+                            await self._release_unstartable_job(job, exc)
+                            if not isinstance(exc, Exception):
+                                raise
+                            continue
+
+                        # Wake the lease heartbeat so the first renewal deadline
+                        # for this admission is scheduled promptly.
+                        lease_wakeup.set()
 
                 await wakeup_event.wait()
                 wakeup_event = anyio.Event()
+
+    async def _release_unstartable_job(self, job: Job, exc: BaseException) -> None:
+        """
+        Terminate a claim that was acquired but could not be handed to an executor.
+
+        The data store already counted the claim against the task's running-job
+        quota, so the job must be released with a terminal result here; otherwise
+        the slot stays reserved and starves the remaining jobs of the task.
+
+        """
+        if isinstance(exc, Exception):
+            self.logger.exception("Job %s could not be started", job.id)
+        else:
+            self.logger.error(
+                "Job %s could not be started due to %s",
+                job.id,
+                exc.__class__.__name__,
+            )
+
+        result = JobResult.from_job(job, JobOutcome.error, exception=exc)
+        with CancelScope(shield=True):
+            await self.data_store.release_job(self.identity, job, result)
 
     async def _run_job(self, job: Job, func: Callable[..., Any], executor: str) -> None:
         try:
@@ -1184,7 +1307,12 @@ class AsyncScheduler:
 
             try:
                 job_executor = self.job_executors[executor]
-            except KeyError:
+            except KeyError as exc:
+                # The executor disappeared between handoff and launch. Record a
+                # terminal error and release the claimed slot instead of leaving
+                # the job (and its quota) stranded.
+                result = JobResult.from_job(job, JobOutcome.error, exception=exc)
+                await self.data_store.release_job(self.identity, job, result)
                 return
 
             token = current_job.set(job)
@@ -1227,3 +1355,4 @@ class AsyncScheduler:
                 current_job.reset(token)
         finally:
             self._running_jobs.remove(job)
+            self._job_lease_durations.pop(job.id, None)
