@@ -1,0 +1,11 @@
+# A registry of Rack sites served by a single `falcon sites` listener.
+#
+# Each site points at a Rack configuration file and is reloaded independently.
+# The listener, the process and the other sites are never replaced.
+sites:
+  - name: alpha
+    authority: alpha.localhost
+    path: apps/alpha/config.ru
+  - name: beta
+    authority: beta.localhost
+    path: apps/beta/config.ru

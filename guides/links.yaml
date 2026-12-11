@@ -14,3 +14,5 @@ interim-responses:
   order: 7
 how-it-works:
   order: 10
+sites:
+  order: 8

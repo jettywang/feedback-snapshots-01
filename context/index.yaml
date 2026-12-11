@@ -37,3 +37,7 @@ files:
   title: How It Works
   description: This guide gives an overview of how Falcon handles an incoming web
     request.
+- path: sites.md
+  title: Sites
+  description: This guide explains how to host several Rack sites behind a single
+    listener and reload one site without interrupting the others.
