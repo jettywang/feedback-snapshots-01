@@ -88,52 +88,85 @@ module Async
 				def call(request)
 					# We don't want to follow redirects for HEAD requests:
 					return super if request.head?
-					
+
+					# The redirect contract is captured when the request is accepted. Raising or lowering `maximum_hops` afterwards (for example, while hot-reloading configuration) must not change how many hops this request is allowed to follow.
+					maximum_hops = @maximum_hops
+
 					body = ::Protocol::HTTP::Body::Rewindable.wrap(request)
 					hops = 0
-					
-					while hops <= @maximum_hops
-						response = super(request)
-						
-						if response.redirection?
-							hops += 1
-							
+
+					# The response we currently own and must release if we leave this method abnormally (e.g. the client cancels while we are reading a redirect body).
+					response = nil
+
+					begin
+						while true
+							response = super(request)
+
+							unless response.redirection?
+								# The final response is handed over to the caller, together with its (unread) body:
+								result = response
+								response = nil
+								return result
+							end
+
 							# Get the redirect location:
-							unless location = response.headers["location"]
-								return response
+							location = response.headers["location"]
+
+							unless location
+								# This is a redirect we cannot follow, so return it as-is, including its body:
+								result = response
+								response = nil
+								return result
 							end
-							
-							response.finish
-							
+
+							# Determine whether the redirect is followable before consuming the response body, so that a redirect returned to the caller keeps its body intact. `handle_redirect` only mutates the request when it returns true.
 							unless handle_redirect(request, location)
-								return response
+								result = response
+								response = nil
+								return result
 							end
-							
+
+							# We have followed `hops` redirects already. Following this one would exceed the contract captured above, so release the intermediate response and report the failure without issuing another request. We close rather than drain the response, because its body will be discarded and we do not want to wait for it (or hold its connection) any longer than necessary.
+							if hops >= maximum_hops
+								response.close
+								response = nil
+
+								raise TooManyRedirects, "Redirected #{hops + 1} times, exceeded maximum!"
+							end
+
+							hops += 1
+
+							# Capture whether the method is preserved before releasing the redirect response:
+							preserve_method = response.preserve_method?
+
+							# Release the redirect response (and therefore its connection) before issuing the next request. This also makes the connection available to other tasks while this request is between hops.
+							response.finish
+							response = nil
+
 							# Ensure the request (body) is finished and set to nil before we manipulate the request:
 							request.finish
-							
-							if request.method == GET or response.preserve_method?
+
+							if request.method == GET or preserve_method
 								# We (might) need to rewind the body so that it can be submitted again:
 								body&.rewind
 								request.body = body
 							else
 								# We are changing the method to GET:
 								request.method = GET
-								
+
 								# We will no longer be submitting the body:
 								body = nil
-								
+
 								# Remove any headers which are not allowed in a GET request:
 								PROHIBITED_GET_HEADERS.each do |header|
 									request.headers.delete(header)
 								end
 							end
-						else
-							return response
 						end
+					ensure
+						# If we are leaving abnormally (for example, the task was cancelled while reading an intermediate response), the response is still ours to release. Closing it promptly discards any remaining body and releases the connection (or, for HTTP/2, resets the stream) instead of leaving it checked out of the pool.
+						response&.close
 					end
-					
-					raise TooManyRedirects, "Redirected #{hops} times, exceeded maximum!"
 				end
 			end
 		end

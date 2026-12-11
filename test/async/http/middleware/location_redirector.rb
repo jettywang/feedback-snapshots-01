@@ -121,9 +121,71 @@ describe Async::HTTP::Middleware::LocationRedirector do
 			
 			it "should redirect with same method" do
 				response = relative_location.post("/")
-				
+
 				expect(response).to be(:success?)
 				expect(response.read).to be == "POST"
+			end
+		end
+
+		with "redirect contract" do
+			with "maximum hops of zero" do
+				let(:zero_hops) {subject.new(@client, 0)}
+
+				let(:app) do
+					Protocol::HTTP::Middleware.for do |request|
+						case request.path
+						when "/"
+							Protocol::HTTP::Response[301, {"location" => "/index.html"}, []]
+						end
+					end
+				end
+
+				it "should not follow any redirect" do
+					expect do
+						zero_hops.get("/")
+					end.to raise_exception(subject::TooManyRedirects)
+				end
+			end
+
+			with "the maximum hops changing while a request is in flight" do
+				let(:redirector) {subject.new(@client, 1)}
+
+				let(:app) do
+					Protocol::HTTP::Middleware.for do |request|
+						case request.path
+						when "/"
+							# Simulate an operator raising the limit while this request is being served:
+							redirector.instance_variable_set(:@maximum_hops, 5)
+							Protocol::HTTP::Response[301, {"location" => "/index.html"}, []]
+						when "/index.html"
+							Protocol::HTTP::Response[301, {"location" => "/finally"}, []]
+						when "/finally"
+							Protocol::HTTP::Response[200, {}, ["Reached!"]]
+						end
+					end
+				end
+
+				it "should not observe the new limit" do
+					# The request was accepted with a limit of one hop, so it must not follow the second redirect even though the limit has since increased:
+					expect do
+						redirector.get("/")
+					end.to raise_exception(subject::TooManyRedirects)
+				end
+			end
+
+			with "an unfollowed redirect" do
+				let(:app) do
+					Protocol::HTTP::Middleware.for do |request|
+						Protocol::HTTP::Response[302, {"location" => "https://example.com/"}, ["Unfollowed body"]]
+					end
+				end
+
+				it "should preserve the response body" do
+					response = relative_location.get("/")
+
+					expect(response).to be(:redirection?)
+					expect(response.read).to be == "Unfollowed body"
+				end
 			end
 		end
 	end
