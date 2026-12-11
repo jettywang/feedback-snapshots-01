@@ -984,7 +984,11 @@ class Request(BaseRequest):
 
     async def _prepare_hook(self, response: StreamResponse) -> None:
         match_info = self._match_info
-        assert match_info is not None
+        if match_info is None:
+            # The request was answered before reaching the application
+            # (e.g. rejected by a paused site), so no application signals
+            # should fire for it.
+            return
         for app in match_info._apps:
             if on_response_prepare := app.on_response_prepare:
                 await on_response_prepare.send(self, response)

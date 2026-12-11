@@ -8,7 +8,7 @@ from unittest import mock
 
 import pytest
 
-from aiohttp import web, web_runner as web_runner_module
+from aiohttp import ClientSession, web, web_runner as web_runner_module
 from aiohttp.abc import AbstractAccessLogger
 from aiohttp.test_utils import REUSE_ADDRESS
 from aiohttp.web_log import AccessLogger
@@ -277,7 +277,12 @@ async def test_tcpsite_default_host(make_runner: _RunnerMaker) -> None:
 
         create_server.assert_called_once()
         args, kwargs = create_server.call_args
-        assert args == (asyncio.get_running_loop(), runner.server, None, 8080)
+        assert args[0] is asyncio.get_running_loop()
+        assert args[2:] == (None, 8080)
+        # The protocol factory tags each handler with the site that
+        # accepted its connection.
+        handler = args[1]()
+        assert handler.site is site
 
 
 async def test_tcpsite_empty_str_host(make_runner: _RunnerMaker) -> None:
@@ -323,3 +328,200 @@ def test_run_after_asyncio_run() -> None:
 
     web.run_app(app)
     assert called, "run_app() should work after asyncio.run()."
+
+
+async def _make_two_sites(
+    runner: web.AppRunner,
+) -> tuple[web.TCPSite, web.TCPSite]:
+    await runner.setup()
+    internal = web.TCPSite(runner, "127.0.0.1", 0)
+    external = web.TCPSite(runner, "127.0.0.1", 0)
+    await internal.start()
+    await external.start()
+    return internal, external
+
+
+def _site_url(site: web.TCPSite) -> str:
+    return f"http://127.0.0.1:{site.port}/"
+
+
+async def test_pause_accepting_rejects_only_that_site(
+    app: web.Application, make_runner: _RunnerMaker
+) -> None:
+    async def handler(request: web.Request) -> web.Response:
+        return web.Response(text="ok")
+
+    app.router.add_get("/", handler)
+    runner = make_runner()
+    internal, external = await _make_two_sites(runner)
+
+    internal.pause_accepting()
+    assert not internal.is_accepting
+    assert external.is_accepting
+
+    async with ClientSession() as session:
+        async with session.get(_site_url(internal)) as resp:
+            assert resp.status == 503
+        async with session.get(_site_url(external)) as resp:
+            assert resp.status == 200
+            assert await resp.text() == "ok"
+
+
+async def test_pause_accepting_keeps_listening_socket(
+    app: web.Application, make_runner: _RunnerMaker
+) -> None:
+    async def handler(request: web.Request) -> web.Response:
+        return web.Response()
+
+    app.router.add_get("/", handler)
+    runner = make_runner()
+    internal, external = await _make_two_sites(runner)
+
+    internal.pause_accepting()
+
+    # The listening socket is not closed while admission is paused.
+    assert internal._server is not None
+    assert internal._server.sockets is not None
+    assert external._server is not None
+    assert external._server.sockets is not None
+    # A new TCP connection is still accepted and answered explicitly.
+    reader, writer = await asyncio.open_connection("127.0.0.1", internal.port)
+    try:
+        writer.write(b"GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")
+        response = await reader.readuntil(b"\r\n")
+        assert response.startswith(b"HTTP/1.1 503")
+    finally:
+        writer.close()
+
+
+async def test_pause_accepting_lets_in_flight_request_finish(
+    app: web.Application, make_runner: _RunnerMaker
+) -> None:
+    started = asyncio.Event()
+    finish = asyncio.Event()
+
+    async def handler(request: web.Request) -> web.Response:
+        started.set()
+        await finish.wait()
+        # The body received before the pause is still fully processed.
+        body = await request.read()
+        return web.Response(text=body.decode())
+
+    app.router.add_post("/", handler)
+    runner = make_runner()
+    internal, external = await _make_two_sites(runner)
+
+    async with ClientSession() as session:
+        in_flight = asyncio.create_task(
+            session.post(_site_url(internal), data="payload")
+        )
+        await started.wait()
+        internal.pause_accepting()
+
+        # Requests dispatched after the boundary are rejected...
+        async with session.post(_site_url(internal), data="payload") as resp:
+            assert resp.status == 503
+        # ...while the in-flight request completes normally.
+        finish.set()
+        async with await in_flight as resp:
+            assert resp.status == 200
+            assert await resp.text() == "payload"
+
+
+async def test_resume_accepting(
+    app: web.Application, make_runner: _RunnerMaker
+) -> None:
+    async def handler(request: web.Request) -> web.Response:
+        return web.Response(text="ok")
+
+    app.router.add_get("/", handler)
+    runner = make_runner()
+    internal, external = await _make_two_sites(runner)
+
+    internal.pause_accepting()
+    async with ClientSession() as session:
+        async with session.get(_site_url(internal)) as resp:
+            assert resp.status == 503
+
+        internal.resume_accepting()
+        assert internal.is_accepting
+        async with session.get(_site_url(internal)) as resp:
+            assert resp.status == 200
+
+
+async def test_pause_accepting_logs_rejection(
+    app: web.Application, make_runner: _RunnerMaker
+) -> None:
+    records = []
+
+    class CaptureLogger(AbstractAccessLogger):
+        def log(
+            self, request: web.BaseRequest, response: web.StreamResponse, time: float
+        ) -> None:
+            records.append(response.status)
+
+    async def handler(request: web.Request) -> web.Response:
+        return web.Response()
+
+    app.router.add_get("/", handler)
+    runner = make_runner(access_log_class=CaptureLogger)
+    internal, external = await _make_two_sites(runner)
+
+    internal.pause_accepting()
+    async with ClientSession() as session:
+        async with session.get(_site_url(internal)) as resp:
+            assert resp.status == 503
+        async with session.get(_site_url(external)) as resp:
+            assert resp.status == 200
+
+    assert records == [503, 200]
+
+
+async def test_request_handler_bound_to_its_site(
+    app: web.Application, make_runner: _RunnerMaker
+) -> None:
+    seen = []
+
+    async def handler(request: web.Request) -> web.Response:
+        seen.append(request.protocol.site)
+        return web.Response()
+
+    app.router.add_get("/", handler)
+    runner = make_runner()
+    internal, external = await _make_two_sites(runner)
+
+    async with ClientSession() as session:
+        async with session.get(_site_url(internal)) as resp:
+            assert resp.status == 200
+        async with session.get(_site_url(external)) as resp:
+            assert resp.status == 200
+
+    assert seen == [internal, external]
+
+
+async def test_pause_accepting_under_mixed_load(
+    app: web.Application, make_runner: _RunnerMaker
+) -> None:
+    async def handler(request: web.Request) -> web.Response:
+        return web.Response(text="ok")
+
+    app.router.add_get("/", handler)
+    runner = make_runner()
+    internal, external = await _make_two_sites(runner)
+
+    internal.pause_accepting()
+    async with ClientSession() as session:
+
+        async def fetch(url: str) -> int:
+            async with session.get(url) as resp:
+                return resp.status
+
+        results = await asyncio.gather(
+            *(fetch(_site_url(external)) for _ in range(50)),
+            *(fetch(_site_url(internal)) for _ in range(50)),
+        )
+
+    # The external site is unaffected: every request succeeds.
+    assert results[:50] == [200] * 50
+    # The paused site rejects every request explicitly.
+    assert results[50:] == [503] * 50

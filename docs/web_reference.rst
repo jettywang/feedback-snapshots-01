@@ -3019,6 +3019,13 @@ application on specific TCP or Unix socket, e.g.::
       An identifier for site, read-only :class:`str` property. Could
       be a handled URL or UNIX socket path.
 
+   .. attribute:: is_accepting
+
+      Read-only :class:`bool`, ``True`` while the site admits new
+      requests, see :meth:`pause_accepting`.
+
+      .. versionadded:: 4.0
+
    .. method:: start()
       :async:
 
@@ -3028,6 +3035,24 @@ application on specific TCP or Unix socket, e.g.::
       :async:
 
       Stop handling a site.
+
+   .. method:: pause_accepting()
+
+      Stop admitting new requests on this site only.
+
+      The listening socket stays open and other sites serving the
+      same application are not affected. Requests already being
+      processed run to completion; newly received requests are
+      rejected with ``503 Service Unavailable`` and logged to the
+      access log.
+
+      .. versionadded:: 4.0
+
+   .. method:: resume_accepting()
+
+      Resume admitting new requests after :meth:`pause_accepting`.
+
+      .. versionadded:: 4.0
 
 
 .. class:: TCPSite(runner, host=None, port=None, *, \

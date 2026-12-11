@@ -90,7 +90,7 @@ def _raise_graceful_exit() -> None:
 
 
 class BaseSite(ABC):
-    __slots__ = ("_runner", "_ssl_context", "_backlog", "_server")
+    __slots__ = ("_runner", "_ssl_context", "_backlog", "_server", "_accepting")
 
     def __init__(
         self,
@@ -105,11 +105,43 @@ class BaseSite(ABC):
         self._ssl_context = ssl_context
         self._backlog = backlog
         self._server: asyncio.Server | None = None
+        self._accepting = True
 
     @property
     @abstractmethod
     def name(self) -> str:
         """Return the name of the site (e.g. a URL)."""
+
+    @property
+    def is_accepting(self) -> bool:
+        """Whether the site is admitting new requests."""
+        return self._accepting
+
+    def pause_accepting(self) -> None:
+        """Stop admitting new requests on this site only.
+
+        The listening socket stays open and other sites serving the same
+        application are not affected. Requests already being processed run
+        to completion; newly received requests are rejected with
+        ``503 Service Unavailable`` and logged to the access log.
+        """
+        self._accepting = False
+
+    def resume_accepting(self) -> None:
+        """Resume admitting new requests after pause_accepting()."""
+        self._accepting = True
+
+    def _protocol_factory(self) -> Callable[[], RequestHandler[Any]]:
+        """Build a protocol factory that tags handlers with this site."""
+        server = self._runner.server
+        assert server is not None
+
+        def factory() -> RequestHandler[Any]:
+            handler = server()
+            handler._site = self
+            return handler
+
+        return factory
 
     @abstractmethod
     async def start(self) -> None:
@@ -173,11 +205,9 @@ class TCPSite(BaseSite):
     async def start(self) -> None:
         await super().start()
         loop = asyncio.get_running_loop()
-        server = self._runner.server
-        assert server is not None
         self._server = await create_server(
             loop,
-            server,
+            self._protocol_factory(),
             self._host,
             self._port,
             ssl=self._ssl_context,
@@ -217,10 +247,8 @@ class UnixSite(BaseSite):
     async def start(self) -> None:
         await super().start()
         loop = asyncio.get_running_loop()
-        server = self._runner.server
-        assert server is not None
         self._server = await loop.create_unix_server(
-            server,
+            self._protocol_factory(),
             self._path,
             ssl=self._ssl_context,
             backlog=self._backlog,
@@ -248,10 +276,8 @@ class NamedPipeSite(BaseSite):
     async def start(self) -> None:
         await super().start()
         loop = asyncio.get_running_loop()
-        server = self._runner.server
-        assert server is not None
         _server = await loop.start_serving_pipe(  # type: ignore[attr-defined]
-            server, self._path
+            self._protocol_factory(), self._path
         )
         self._server = _server[0]
 
@@ -288,10 +314,12 @@ class SockSite(BaseSite):
     async def start(self) -> None:
         await super().start()
         loop = asyncio.get_running_loop()
-        server = self._runner.server
-        assert server is not None
         self._server = await create_server(
-            loop, server, sock=self._sock, ssl=self._ssl_context, backlog=self._backlog
+            loop,
+            self._protocol_factory(),
+            sock=self._sock,
+            ssl=self._ssl_context,
+            backlog=self._backlog,
         )
 
 

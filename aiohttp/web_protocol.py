@@ -34,7 +34,12 @@ from .http import (
 from .log import access_logger, server_logger
 from .streams import EMPTY_PAYLOAD, StreamReader
 from .tcp_helpers import tcp_keepalive
-from .web_exceptions import HTTPBadRequest, HTTPException, HTTPInternalServerError
+from .web_exceptions import (
+    HTTPBadRequest,
+    HTTPException,
+    HTTPInternalServerError,
+    HTTPServiceUnavailable,
+)
 from .web_log import AccessLogger
 from .web_request import BaseRequest
 from .web_response import Response, StreamResponse
@@ -49,6 +54,7 @@ MAX_MSG_QUEUE_SIZE = 32
 if TYPE_CHECKING:
     import ssl
 
+    from .web_runner import BaseSite
     from .web_server import Server
 
 
@@ -215,6 +221,7 @@ class RequestHandler(BaseProtocol, Generic[_Request]):
         "_request_in_progress",
         "_logging_enabled",
         "_cache",
+        "_site",
     )
 
     def __init__(
@@ -316,6 +323,9 @@ class RequestHandler(BaseProtocol, Generic[_Request]):
         self._force_close = False
         self._request_in_progress = False
         self._cache: dict[str, Any] = {}
+        # The site that accepted this connection, set by BaseSite.start().
+        # None for handlers created without a site (e.g. a bare Server).
+        self._site: BaseSite | None = None
 
     def __repr__(self) -> str:
         return "<{} {}>".format(
@@ -357,6 +367,16 @@ class RequestHandler(BaseProtocol, Generic[_Request]):
     @property
     def keepalive_timeout(self) -> float:
         return self._keepalive_timeout
+
+    @property
+    def site(self) -> "BaseSite | None":
+        """The site that accepted this connection.
+
+        ``None`` if the handler was not created by a site (e.g. a bare
+        :class:`~aiohttp.web_server.Server` passed directly to
+        :meth:`asyncio.loop.create_server`).
+        """
+        return self._site
 
     async def shutdown(self, timeout: float | None = 15.0) -> None:
         """Do worker process exit preparations.
@@ -690,6 +710,12 @@ class RequestHandler(BaseProtocol, Generic[_Request]):
         try:
             try:
                 self._current_request = request
+                if (site := self._site) is not None and not site.is_accepting:
+                    # The site paused admission after this request was
+                    # received: reject it explicitly instead of dispatching.
+                    raise HTTPServiceUnavailable(
+                        text="Site is not accepting requests"
+                    )
                 resp = await request_handler(request)
             finally:
                 self._current_request = None

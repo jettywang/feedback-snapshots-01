@@ -1,0 +1,1 @@
+Added per-site request admission control: :meth:`BaseSite.pause_accepting() <aiohttp.web_runner.BaseSite.pause_accepting>` temporarily rejects new requests on a single site with ``503 Service Unavailable`` while keeping its listening socket open and letting in-flight requests finish, without affecting other sites serving the same application -- by :user:`aio-libs`.
