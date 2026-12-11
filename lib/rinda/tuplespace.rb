@@ -188,6 +188,11 @@ module Rinda
       @place = place
       @cond = place.new_cond
       @found = nil
+      @delivered = false
+      @wait_deadline =
+        if Numeric === expires
+          Process.clock_gettime(Process::CLOCK_MONOTONIC) + expires
+        end
     end
 
     def cancel
@@ -196,10 +201,36 @@ module Rinda
     end
 
     def wait
-      @cond.wait
+      if @wait_deadline
+        remaining = @wait_deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        @cond.wait(remaining) if remaining > 0
+      else
+        @cond.wait
+      end
     end
 
+    ##
+    # A waiting template with a numeric timeout is expired once its
+    # monotonic deadline passes.  Checking the deadline directly keeps a
+    # read or take from lingering on a coarse keeper scan, and makes the
+    # timeout independent of wall-clock adjustments.
+
+    def expired?
+      if @wait_deadline &&
+          Process.clock_gettime(Process::CLOCK_MONOTONIC) >= @wait_deadline
+        return true
+      end
+      super
+    end
+
+    ##
+    # Records the value published by a live write.  A waiting read observes
+    # that write even if a real take claims the entry immediately after.
+    # Only one published value is delivered to a given waiter.
+
     def read(tuple)
+      return if @delivered
+      @delivered = true
       @found = tuple
       signal
     end
@@ -245,26 +276,49 @@ module Rinda
     def initialize(place, event, tuple, expires=nil)
       ary = [event, Rinda::Template.new(tuple)]
       super(ary, expires)
+      @place = place
       @queue = Thread::Queue.new
       @done = false
+      @detached = false
     end
 
     ##
     # Called by TupleSpace to notify this NotifyTemplateEntry of a new event.
+    # Events are only queued while the subscription is still registered.
 
     def notify(ev)
-      @queue.push(ev)
+      @queue.push(ev) unless @detached
     end
 
     ##
     # Retrieves a notification.  Raises RequestExpiredError when this
-    # NotifyTemplateEntry expires.
+    # NotifyTemplateEntry expires.  Returns while blocking once the entry
+    # is detached from its TupleSpace so a withdrawn observer does not keep
+    # a caller parked forever.
 
     def pop
       raise RequestExpiredError if @done
       it = @queue.pop
+      return nil if it.nil?
       @done = true if it[0] == 'close'
       return it
+    end
+
+    def cancel
+      return if @detached
+      super
+      @detached = true
+      @queue.push(nil)
+      @place.__send__(:detach_notify, self)
+    end
+
+    ##
+    # Releases a blocked #pop without withdrawing the subscription.  Used by
+    # the TupleSpace when it closes an expired observation.
+
+    def detach
+      @detached = true
+      @queue.push(nil)
     end
 
     ##
@@ -273,6 +327,7 @@ module Rinda
     def each # :yields: event, tuple
       while !@done
         it = pop
+        break if it.nil?
         yield(it)
       end
     rescue
@@ -451,16 +506,15 @@ module Rinda
       entry = create_entry(tuple, sec)
       synchronize do
         if entry.expired?
-          @read_waiter.find_all_template(entry).each do |template|
-            template.read(tuple)
-          end
+          # A dead tuple never reaches the bag, so it cannot satisfy a
+          # waiting read.  Observers still see the write/delete pair.
           notify_event('write', entry.value)
           notify_event('delete', entry.value)
         else
           @bag.push(entry)
           start_keeper if entry.expires
           @read_waiter.find_all_template(entry).each do |template|
-            template.read(tuple)
+            template.read(entry.value)
           end
           @take_waiter.find_all_template(entry).each do |template|
             template.signal
@@ -529,10 +583,16 @@ module Rinda
         begin
           @read_waiter.push(template)
           start_keeper if template.expires
-          template.wait
-          raise RequestCanceledError if template.canceled?
-          raise RequestExpiredError if template.expired?
-          return template.found
+          while true
+            raise RequestCanceledError if template.canceled?
+            raise RequestExpiredError if template.expired?
+            return template.found if template.found
+            entry = @bag.find(template)
+            return entry.value if entry
+            template.wait
+            raise RequestCanceledError if template.canceled?
+            raise RequestExpiredError if template.expired?
+          end
         ensure
           @read_waiter.delete(template)
         end
@@ -567,12 +627,32 @@ module Rinda
     def notify(event, tuple, sec=nil)
       template = NotifyTemplateEntry.new(self, event, tuple, sec)
       synchronize do
+        prune_observers
         @notify_waiter.push(template)
       end
       template
     end
 
     private
+
+    ##
+    # Drops observers that have been withdrawn or have expired so a
+    # replacement subscription does not inherit stale entries.
+
+    def prune_observers
+      @notify_waiter.delete_unless_alive.each do |e|
+        e.detach
+      end
+    end
+
+    ##
+    # Removes a withdrawn observation from the waiter set immediately.
+
+    def detach_notify(template)
+      synchronize do
+        @notify_waiter.delete(template)
+      end
+    end
 
     def create_entry(tuple, sec)
       TupleEntry.new(tuple, sec)
@@ -591,6 +671,7 @@ module Rinda
         end
         @notify_waiter.delete_unless_alive.each do |e|
           e.notify(['close'])
+          e.detach
         end
         @bag.delete_unless_alive.each do |e|
           notify_event('delete', e.value)
