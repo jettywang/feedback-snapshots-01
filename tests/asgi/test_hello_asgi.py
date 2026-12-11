@@ -1,3 +1,4 @@
+import asyncio
 import io
 import os
 import tempfile
@@ -312,16 +313,25 @@ class TestHelloWorld:
             assert resource.stream.close_called
 
     @pytest.mark.skipif(aiofiles is None, reason='aiofiles is required for this test')
-    def test_filelike_closing_aiofiles(self, client):
+    async def test_filelike_closing_aiofiles(self):
         resource = AIOFilesHelloResource()
         try:
-            client.app.add_route('/filelike-closing', resource)
+            app = falcon.asgi.App()
+            app.add_route('/filelike-closing', resource)
 
-            result = client.simulate_get('/filelike-closing')
+            # NOTE: Use the streamed-result simulation so that the
+            #   conductor does not emit an immediate client disconnect,
+            #   which would (correctly) cut the streaming response short.
+            async with testing.ASGIConductor(app) as conductor:
+                async with conductor.simulate_get_stream('/filelike-closing') as result:
+                    assert result.status_code == 200
+                    assert 'content-length' not in result.headers
 
-            assert result.status_code == 200
-            assert 'content-length' not in result.headers
-            assert result.content == resource.sample_utf8
+                    content = b''
+                    while len(content) < len(resource.sample_utf8):
+                        content += await result.stream.read()
+
+                    assert content == resource.sample_utf8
 
             assert resource.aiofiles_closed
 
@@ -391,3 +401,167 @@ class TestHelloWorld:
             wsgi_app.add_route('/', PartialCoroutineResource())
 
         assert 'responder must be a regular synchronous method' in str(exinfo.value)
+
+
+class TestStreamClientDisconnect:
+    @staticmethod
+    def _create_app(resource):
+        app = falcon.asgi.App()
+        app.add_route('/', resource)
+        return app
+
+    @staticmethod
+    async def _simulate(app, req_event_emitter, resp_event_collector):
+        return asyncio.create_task(
+            app(
+                testing.create_scope(),
+                req_event_emitter,
+                resp_event_collector,
+            )
+        )
+
+    async def test_asyncgen_disconnect(self):
+        yielded = []
+
+        class SomeResource:
+            async def on_get(self, req, resp):
+                async def emitter():
+                    for index in range(1000):
+                        yielded.append(index)
+                        yield b'chunk\n'
+                        await asyncio.sleep(0.001)
+
+                resp.stream = emitter()
+
+        app = self._create_app(SomeResource())
+        req_event_emitter = testing.ASGIRequestEventEmitter(b'')
+        resp_event_collector = testing.ASGIResponseEventCollector()
+
+        task = await self._simulate(app, req_event_emitter, resp_event_collector)
+
+        # NOTE: Wait until the streaming is well underway.
+        while len(resp_event_collector.body_chunks) < 3:
+            await asyncio.sleep(0.001)
+
+        req_event_emitter.disconnect()
+        await asyncio.wait_for(task, timeout=5)
+
+        # NOTE: Iteration stopped soon after the disconnect instead of
+        #   running to completion.
+        assert 0 < len(yielded) < 1000
+
+        # NOTE: The disconnect itself is the terminal state of the request;
+        #   no final EOF body event is emitted afterwards.
+        last_event = resp_event_collector.events[-1]
+        assert last_event['type'] == 'http.response.body'
+        assert last_event['more_body']
+
+        # NOTE: The disconnect watcher does not outlive the request.
+        await asyncio.sleep(0.01)
+        other_tasks = [
+            t for t in asyncio.all_tasks() if t is not asyncio.current_task()
+        ]
+        assert not other_tasks
+
+    async def test_filelike_disconnect(self):
+        class SlowReader:
+            def __init__(self):
+                self.close_calls = 0
+                self.remaining = 1000
+
+            async def read(self, size):
+                if self.remaining <= 0:
+                    return b''
+
+                self.remaining -= 1
+                await asyncio.sleep(0.001)
+                return b'chunk\n'
+
+            async def close(self):
+                self.close_calls += 1
+
+        reader = SlowReader()
+
+        class SomeResource:
+            async def on_get(self, req, resp):
+                resp.stream = reader
+
+        app = self._create_app(SomeResource())
+        req_event_emitter = testing.ASGIRequestEventEmitter(b'')
+        resp_event_collector = testing.ASGIResponseEventCollector()
+
+        task = await self._simulate(app, req_event_emitter, resp_event_collector)
+
+        # NOTE: Wait until the streaming is well underway.
+        while len(resp_event_collector.body_chunks) < 3:
+            await asyncio.sleep(0.001)
+
+        req_event_emitter.disconnect()
+        await asyncio.wait_for(task, timeout=5)
+
+        # NOTE: The stream is closed exactly once, and the remaining data
+        #   is not delivered.
+        assert reader.close_calls == 1
+        assert reader.remaining > 0
+
+        last_event = resp_event_collector.events[-1]
+        assert last_event['type'] == 'http.response.body'
+        assert last_event['more_body']
+
+    async def test_completion_releases_disconnect_watcher(self):
+        class SlowReader:
+            def __init__(self):
+                self.close_calls = 0
+                self.remaining = 3
+
+            async def read(self, size):
+                if self.remaining <= 0:
+                    return b''
+
+                self.remaining -= 1
+                await asyncio.sleep(0.001)
+                return b'chunk\n'
+
+            async def close(self):
+                self.close_calls += 1
+
+        reader = SlowReader()
+
+        class SomeResource:
+            async def on_get(self, req, resp):
+                resp.stream = reader
+
+        app = self._create_app(SomeResource())
+        req_event_emitter = testing.ASGIRequestEventEmitter(b'')
+        resp_event_collector = testing.ASGIResponseEventCollector()
+
+        task = await self._simulate(app, req_event_emitter, resp_event_collector)
+
+        # NOTE: No disconnect is ever simulated; the request must still
+        #   complete promptly instead of waiting on the disconnect watcher.
+        await asyncio.wait_for(task, timeout=5)
+
+        assert reader.close_calls == 1
+        assert b''.join(resp_event_collector.body_chunks) == b'chunk\n' * 3
+        assert resp_event_collector.events[-1] == {'type': 'http.response.body'}
+        assert resp_event_collector.more_body is False
+
+    async def test_stream_error_releases_disconnect_watcher(self):
+        class SomeResource:
+            async def on_get(self, req, resp):
+                async def emitter():
+                    yield b'chunk\n'
+                    raise ValueError('stream failed')
+
+                resp.stream = emitter()
+
+        app = self._create_app(SomeResource())
+        req_event_emitter = testing.ASGIRequestEventEmitter(b'')
+        resp_event_collector = testing.ASGIResponseEventCollector()
+
+        task = await self._simulate(app, req_event_emitter, resp_event_collector)
+
+        # NOTE: A missing watcher cleanup would surface as a TimeoutError
+        #   here instead of the original error.
+        with pytest.raises(ValueError, match='stream failed'):
+            await asyncio.wait_for(task, timeout=5)

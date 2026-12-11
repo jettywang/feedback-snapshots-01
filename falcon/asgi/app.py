@@ -837,7 +837,23 @@ class App(falcon.app.App[_ReqT, _RespT]):
             }
         )
 
+        disconnected = False
+
         if stream:
+            # NOTE(kgriffs): Watching for a client disconnect must be done in
+            #   a separate task because receive() can block for some time
+            #   (until the connection is actually closed). The watcher is
+            #   only engaged for streamed responses, so that the hot path
+            #   for short responses is unaffected; it is always cancelled
+            #   below once the request has been rendered, one way or another.
+            async def watch_disconnect() -> None:
+                while True:
+                    received_event = await receive()
+                    if received_event['type'] == EventType.HTTP_DISCONNECT:
+                        break
+
+            watcher = asyncio.create_task(watch_disconnect())
+
             # Detect whether this is one of the following:
             #
             #   (a) async file-like object (e.g., aiofiles)
@@ -845,67 +861,100 @@ class App(falcon.app.App[_ReqT, _RespT]):
             #   (c) async iterator
             #
 
-            if hasattr(stream, 'read'):
-                try:
-                    while True:
-                        data = await stream.read(self._STREAM_BLOCK_SIZE)
-                        if data == b'':
-                            break
-                        else:
+            try:
+                if hasattr(stream, 'read'):
+                    try:
+                        while True:
+                            data = await stream.read(self._STREAM_BLOCK_SIZE)
+                            if data == b'':
+                                break
+                            else:
+                                await send(
+                                    {
+                                        'type': EventType.HTTP_RESPONSE_BODY,
+                                        # NOTE(kgriffs): Handle the case in which
+                                        #   data is None
+                                        'body': data or b'',
+                                        'more_body': True,
+                                    }
+                                )
+
+                            # NOTE(kgriffs): According to the ASGI spec, once
+                            #   the client disconnects, send() acts as a no-op.
+                            #   We have to check the connection state using
+                            #   watch_disconnect() above.
+                            if watcher.done():
+                                disconnected = True
+                                break
+                    finally:
+                        if hasattr(stream, 'close'):
+                            await stream.close()
+                else:
+                    # NOTE(kgriffs): Works for both async generators and
+                    #   iterators
+                    try:
+                        async for data in stream:
+                            # NOTE(kgriffs): We can not rely on StopIteration
+                            #   because of Pep 479 that is implemented starting
+                            #   with Python 3.7. AFAICT this is only an issue
+                            #   when using an async iterator instead of an async
+                            #   generator.
+                            if data is None:
+                                break
+
                             await send(
                                 {
                                     'type': EventType.HTTP_RESPONSE_BODY,
-                                    # NOTE(kgriffs): Handle the case in which
-                                    #   data is None
-                                    'body': data or b'',
+                                    'body': data,
                                     'more_body': True,
                                 }
                             )
-                finally:
-                    if hasattr(stream, 'close'):
-                        await stream.close()
-            else:
-                # NOTE(kgriffs): Works for both async generators and iterators
-                try:
-                    async for data in stream:
-                        # NOTE(kgriffs): We can not rely on StopIteration
-                        #   because of Pep 479 that is implemented starting
-                        #   with Python 3.7. AFAICT this is only an issue
-                        #   when using an async iterator instead of an async
-                        #   generator.
-                        if data is None:
-                            break
 
-                        await send(
-                            {
-                                'type': EventType.HTTP_RESPONSE_BODY,
-                                'body': data,
-                                'more_body': True,
-                            }
-                        )
-                except TypeError as ex:
-                    if isasyncgenfunction(stream):
+                            # NOTE(kgriffs): According to the ASGI spec, once
+                            #   the client disconnects, send() acts as a no-op.
+                            #   We have to check the connection state using
+                            #   watch_disconnect() above.
+                            if watcher.done():
+                                disconnected = True
+                                break
+                    except TypeError as ex:
+                        if isasyncgenfunction(stream):
+                            raise TypeError(
+                                'The object assigned to Response.stream appears '
+                                'to be an async generator function. A generator '
+                                'object is expected instead. This can be '
+                                'obtained simply by calling the generator '
+                                'function, e.g.: '
+                                'resp.stream = some_asyncgen_function()'
+                            )
+
                         raise TypeError(
-                            'The object assigned to Response.stream appears to '
-                            'be an async generator function. A generator '
-                            'object is expected instead. This can be obtained '
-                            'simply by calling the generator function, e.g.: '
-                            'resp.stream = some_asyncgen_function()'
+                            'Response.stream must be a generator or implement '
+                            'an __aiter__ method. Error raised while iterating '
+                            'over Response.stream: ' + str(ex)
                         )
+                    finally:
+                        # NOTE(vytas): This could be DRYed with the above
+                        #   identical twoliner in a one large block, but OTOH
+                        #   we would be unable to reuse the current
+                        #   try.. except.
+                        if hasattr(stream, 'close'):  # pragma: no py314 cover
+                            await stream.close()
+            finally:
+                # NOTE(kgriffs): Ensure the watcher does not outlive the
+                #   request, whether the stream was rendered normally, the
+                #   client disconnected, or an error was raised.
+                watcher.cancel()  # pragma: no py314 cover
+                try:
+                    await watcher
+                except asyncio.CancelledError:
+                    pass
 
-                    raise TypeError(
-                        'Response.stream must be a generator or implement an '
-                        '__aiter__ method. Error raised while iterating over '
-                        'Response.stream: ' + str(ex)
-                    )
-                finally:
-                    # NOTE(vytas): This could be DRYed with the above identical
-                    #   twoliner in a one large block, but OTOH we would be
-                    #   unable to reuse the current try.. except.
-                    if hasattr(stream, 'close'):  # pragma: no py314 cover
-                        await stream.close()
-
-        await send(_EVT_RESP_EOF)
+        # NOTE(kgriffs): When the client has disconnected, the disconnect
+        #   itself is the terminal state of the request; do not emit a
+        #   second one.
+        if not disconnected:
+            await send(_EVT_RESP_EOF)
 
         # PERF(vytas): Check resp._registered_callbacks directly to shave
         #   off a function call since this is a hot/critical code path.

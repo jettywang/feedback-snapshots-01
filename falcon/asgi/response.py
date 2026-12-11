@@ -80,6 +80,13 @@ class Response(response.Response):
     will be called after exhausting the iterable or file-like object.
 
     Note:
+        If the client disconnects while the response is still being
+        streamed, Falcon stops iterating over the object assigned to
+        :attr:`~.stream` (calling its ``close()`` method, if any), and
+        does not emit the final "http.response.body" event, since the
+        disconnect itself is the terminal state of the request.
+
+    Note:
         In order to be compatible with Python 3.7+ and PEP 479,
         async iterators must return ``None`` instead of raising
         :class:`StopIteration`. This requirement does not
