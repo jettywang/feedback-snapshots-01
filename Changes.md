@@ -1,5 +1,16 @@
 # Changes
 
+## Unreleased
+
+- Add `Faktory::Client#cancel_job` / `#job_state` for migration-safe,
+  broker-scoped cancellation by exact JID. The API resolves the job's real
+  state across retries/scheduled/dead/busy/queue, verifies an optional
+  business identity before mutating, and returns an explicit
+  `Faktory::CancellationResult` (`canceled`, `killed`, `running`, `queued`,
+  `dead`, `not_found`, `identity_mismatch`, `uncertain`, `failed`) so an
+  already-started job or a same-number job on another broker can never be
+  silently mis-targeted.
+
 ## 2.2.0
 
 - Add support for Active Job's transaction and iteration adapter hooks [#92]

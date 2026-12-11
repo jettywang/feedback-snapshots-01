@@ -1,0 +1,205 @@
+{
+  "question": "feedback-20261210-system-storage-400-T020",
+  "title": "跨库回退后手工撤销待重试定位错件",
+  "tag": "fsf78b177eec204b09",
+  "mode": "solo",
+  "peers": 1,
+  "old_host": "10.4.2.2",
+  "new_host": "10.4.2.3",
+  "all_ok": false,
+  "fatal": "TypeError: Hash can't be coerced into Float",
+  "checks": [
+    {
+      "name": "A1 old pending-retry exact JID cancel => canceled",
+      "ok": true,
+      "detail": {
+        "status": "canceled",
+        "jid": "sum-A-old-6cf815b8b3a86254",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "retries",
+        "location_after": "none",
+        "jobtype": "SummaryAggregateJob",
+        "queue": "cancel-A",
+        "business_key": "SUMMARY-fsf78b177eec204b09-A",
+        "message": null,
+        "elapsed_ms": 14.46,
+        "checked_at": "2026-12-11T20:37:18.950Z"
+      }
+    },
+    {
+      "name": "A2 cancellation disposition returned within 2s",
+      "ok": true,
+      "detail": {
+        "ms": 14.52
+      }
+    },
+    {
+      "name": "A3 old broker no longer holds the canceled JID",
+      "ok": true,
+      "detail": {
+        "location": "none",
+        "jid": "sum-A-old-6cf815b8b3a86254",
+        "queue": null,
+        "jobtype": null,
+        "score": null,
+        "retry_count": null,
+        "args": null,
+        "custom": {},
+        "business_key": null,
+        "detail_path": null,
+        "message": null,
+        "checked_at": "2026-12-11T20:37:18.963Z"
+      }
+    },
+    {
+      "name": "A4 new broker same-number twin untouched in retries",
+      "ok": true,
+      "detail": {
+        "location": "retries",
+        "jid": "sum-A-new-baa7e52e2ce43422",
+        "queue": "cancel-A",
+        "jobtype": "SummaryAggregateJob",
+        "score": "2026-12-11T20:37:54.923030614Z",
+        "retry_count": 0,
+        "args": {
+          "case": "A",
+          "side": "new",
+          "summary_no": "SUMMARY-fsf78b177eec204b09-A"
+        },
+        "custom": {
+          "case": "A",
+          "side": "new",
+          "business_key": "SUMMARY-fsf78b177eec204b09-A"
+        },
+        "business_key": "SUMMARY-fsf78b177eec204b09-A",
+        "detail_path": "/retries/2026-12-11T20%3A37%3A54.923030614Z%7Csum-A-new-baa7e52e2ce43422",
+        "message": null,
+        "checked_at": "2026-12-11T20:37:18.965Z"
+      }
+    },
+    {
+      "name": "A5 result names the old broker endpoint",
+      "ok": true,
+      "detail": "10.4.2.2:7419"
+    },
+    {
+      "name": "C1 mismatched business key aborts without mutation",
+      "ok": true,
+      "detail": {
+        "status": "identity_mismatch",
+        "jid": "sum-C-old-4813ab852f4f801a",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "retries",
+        "location_after": null,
+        "jobtype": "SummaryAggregateJob",
+        "queue": "cancel-C",
+        "business_key": "SUMMARY-fsf78b177eec204b09-C",
+        "message": "resolved job on 10.4.2.2:7419 carries business identity \"SUMMARY-fsf78b177eec204b09-C\", expected \"SUMMARY-WRONG-fsf78b177eec204b09\"; cancellation refused",
+        "elapsed_ms": 1.34,
+        "checked_at": "2026-12-11T20:37:18.967Z"
+      }
+    },
+    {
+      "name": "C2 guard left the C retry entry in place",
+      "ok": true,
+      "detail": {
+        "location": "retries",
+        "jid": "sum-C-old-4813ab852f4f801a",
+        "queue": "cancel-C",
+        "jobtype": "SummaryAggregateJob",
+        "score": "2026-12-11T20:37:52.934663295Z",
+        "retry_count": 0,
+        "args": {
+          "case": "C",
+          "side": "old",
+          "summary_no": "SUMMARY-fsf78b177eec204b09-C"
+        },
+        "custom": {
+          "case": "C",
+          "side": "old",
+          "business_key": "SUMMARY-fsf78b177eec204b09-C"
+        },
+        "business_key": "SUMMARY-fsf78b177eec204b09-C",
+        "detail_path": "/retries/2026-12-11T20%3A37%3A52.934663295Z%7Csum-C-old-4813ab852f4f801a",
+        "message": null,
+        "checked_at": "2026-12-11T20:37:18.969Z"
+      }
+    },
+    {
+      "name": "C3 correct identity + exact JID cancels C",
+      "ok": true,
+      "detail": {
+        "status": "canceled",
+        "jid": "sum-C-old-4813ab852f4f801a",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "retries",
+        "location_after": "none",
+        "jobtype": "SummaryAggregateJob",
+        "queue": "cancel-C",
+        "business_key": "SUMMARY-fsf78b177eec204b09-C",
+        "message": null,
+        "elapsed_ms": 6.74,
+        "checked_at": "2026-12-11T20:37:18.976Z"
+      }
+    },
+    {
+      "name": "B1 already-running job gets :running disposition",
+      "ok": true,
+      "detail": {
+        "status": "running",
+        "jid": "sum-B-old-02fa6d8bccaee7d3",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "busy",
+        "location_after": null,
+        "jobtype": null,
+        "queue": null,
+        "business_key": null,
+        "message": "job is already executing on this broker (Busy); MUTATE cannot cancel a started job",
+        "elapsed_ms": 1.89,
+        "checked_at": "2026-12-11T20:37:18.978Z"
+      }
+    },
+    {
+      "name": "D1 unknown JID reports not_found",
+      "ok": true,
+      "detail": {
+        "status": "not_found",
+        "jid": "missing-jid-059d6b17832942290628",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "none",
+        "location_after": null,
+        "jobtype": null,
+        "queue": null,
+        "business_key": null,
+        "message": "no job with this JID exists on 10.4.2.2:7419",
+        "elapsed_ms": 4.32,
+        "checked_at": "2026-12-11T20:37:18.983Z"
+      }
+    },
+    {
+      "name": "Q1 every disposition query answers within 2s",
+      "ok": true,
+      "detail": {
+        "max_ms": 2.29,
+        "p99_ms": 2.29,
+        "samples": 20
+      }
+    },
+    {
+      "name": "operator_exception",
+      "ok": false,
+      "detail": "TypeError: Hash can't be coerced into Float"
+    }
+  ],
+  "metrics": {
+    "cancel_a_ms": 14.52,
+    "state_query_max_ms": 2.29,
+    "state_query_p99_ms": 2.29
+  },
+  "at": "2026-12-11T20:37:19.011Z"
+}

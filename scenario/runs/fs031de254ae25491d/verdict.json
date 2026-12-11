@@ -1,0 +1,347 @@
+{
+  "question": "feedback-20261210-system-storage-400-T020",
+  "title": "跨库回退后手工撤销待重试定位错件",
+  "tag": "fs031de254ae25491d",
+  "mode": "fleet",
+  "peers": 4,
+  "old_host": "10.4.2.2",
+  "new_host": "10.4.2.3",
+  "all_ok": true,
+  "fatal": null,
+  "checks": [
+    {
+      "name": "A1 old pending-retry exact JID cancel => canceled",
+      "ok": true,
+      "detail": {
+        "status": "canceled",
+        "jid": "sum-A-old-432759f9c4e6b781",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "retries",
+        "location_after": "none",
+        "jobtype": "SummaryAggregateJob",
+        "queue": "cancel-A",
+        "business_key": "SUMMARY-fs031de254ae25491d-A",
+        "message": null,
+        "elapsed_ms": 7.26,
+        "checked_at": "2026-12-11T20:47:15.108Z"
+      }
+    },
+    {
+      "name": "A2 cancellation disposition returned within 2s",
+      "ok": true,
+      "detail": {
+        "ms": 7.28
+      }
+    },
+    {
+      "name": "A3 old broker no longer holds the canceled JID",
+      "ok": true,
+      "detail": {
+        "location": "none",
+        "jid": "sum-A-old-432759f9c4e6b781",
+        "queue": null,
+        "jobtype": null,
+        "score": null,
+        "retry_count": null,
+        "args": null,
+        "custom": {},
+        "business_key": null,
+        "detail_path": null,
+        "message": null,
+        "checked_at": "2026-12-11T20:47:15.113Z"
+      }
+    },
+    {
+      "name": "A4 new broker same-number twin untouched in retries",
+      "ok": true,
+      "detail": {
+        "location": "retries",
+        "jid": "sum-A-new-81a8dee164013668",
+        "queue": "cancel-A",
+        "jobtype": "SummaryAggregateJob",
+        "score": "2026-12-11T20:47:40.09093976Z",
+        "retry_count": 0,
+        "args": {
+          "case": "A",
+          "side": "new",
+          "summary_no": "SUMMARY-fs031de254ae25491d-A"
+        },
+        "custom": {
+          "side": "new",
+          "business_key": "SUMMARY-fs031de254ae25491d-A",
+          "case": "A"
+        },
+        "business_key": "SUMMARY-fs031de254ae25491d-A",
+        "detail_path": "/retries/2026-12-11T20%3A47%3A40.09093976Z%7Csum-A-new-81a8dee164013668",
+        "message": null,
+        "checked_at": "2026-12-11T20:47:15.114Z"
+      }
+    },
+    {
+      "name": "A5 result names the old broker endpoint",
+      "ok": true,
+      "detail": "10.4.2.2:7419"
+    },
+    {
+      "name": "C1 mismatched business key aborts without mutation",
+      "ok": true,
+      "detail": {
+        "status": "identity_mismatch",
+        "jid": "sum-C-old-d129dde50f09c449",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "retries",
+        "location_after": null,
+        "jobtype": "SummaryAggregateJob",
+        "queue": "cancel-C",
+        "business_key": "SUMMARY-fs031de254ae25491d-C",
+        "message": "resolved job on 10.4.2.2:7419 carries business identity \"SUMMARY-fs031de254ae25491d-C\", expected \"SUMMARY-WRONG-fs031de254ae25491d\"; cancellation refused",
+        "elapsed_ms": 1.28,
+        "checked_at": "2026-12-11T20:47:15.115Z"
+      }
+    },
+    {
+      "name": "C2 guard left the C retry entry in place",
+      "ok": true,
+      "detail": {
+        "location": "retries",
+        "jid": "sum-C-old-d129dde50f09c449",
+        "queue": "cancel-C",
+        "jobtype": "SummaryAggregateJob",
+        "score": "2026-12-11T20:47:50.097907066Z",
+        "retry_count": 0,
+        "args": {
+          "case": "C",
+          "side": "old",
+          "summary_no": "SUMMARY-fs031de254ae25491d-C"
+        },
+        "custom": {
+          "business_key": "SUMMARY-fs031de254ae25491d-C",
+          "case": "C",
+          "side": "old"
+        },
+        "business_key": "SUMMARY-fs031de254ae25491d-C",
+        "detail_path": "/retries/2026-12-11T20%3A47%3A50.097907066Z%7Csum-C-old-d129dde50f09c449",
+        "message": null,
+        "checked_at": "2026-12-11T20:47:15.116Z"
+      }
+    },
+    {
+      "name": "C3 correct identity + exact JID cancels C",
+      "ok": true,
+      "detail": {
+        "status": "canceled",
+        "jid": "sum-C-old-d129dde50f09c449",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "retries",
+        "location_after": "none",
+        "jobtype": "SummaryAggregateJob",
+        "queue": "cancel-C",
+        "business_key": "SUMMARY-fs031de254ae25491d-C",
+        "message": null,
+        "elapsed_ms": 7.44,
+        "checked_at": "2026-12-11T20:47:15.124Z"
+      }
+    },
+    {
+      "name": "B1 already-running job gets :running disposition",
+      "ok": true,
+      "detail": {
+        "status": "running",
+        "jid": "sum-B-old-1d3ec0f1311e7671",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "busy",
+        "location_after": null,
+        "jobtype": null,
+        "queue": null,
+        "business_key": null,
+        "message": "job is already executing on this broker (Busy); MUTATE cannot cancel a started job",
+        "elapsed_ms": 3.07,
+        "checked_at": "2026-12-11T20:47:15.127Z"
+      }
+    },
+    {
+      "name": "D1 unknown JID reports not_found",
+      "ok": true,
+      "detail": {
+        "status": "not_found",
+        "jid": "missing-jid-3a859a5865d99073851c",
+        "broker": "10.4.2.2:7419",
+        "action": "discard",
+        "location_before": "none",
+        "location_after": null,
+        "jobtype": null,
+        "queue": null,
+        "business_key": null,
+        "message": "no job with this JID exists on 10.4.2.2:7419",
+        "elapsed_ms": 5.19,
+        "checked_at": "2026-12-11T20:47:15.132Z"
+      }
+    },
+    {
+      "name": "Q1 every disposition query answers within 2s",
+      "ok": true,
+      "detail": {
+        "max_ms": 2.09,
+        "p99_ms": 2.09,
+        "samples": 20
+      }
+    },
+    {
+      "name": "A6 new twin retry delivered exactly one valid summary on new broker",
+      "ok": true,
+      "detail": {
+        "broker": "new",
+        "biz": "SUMMARY-fs031de254ae25491d-A",
+        "jid": "sum-A-new-81a8dee164013668",
+        "jobtype": "SummaryAggregateJob",
+        "outcome": "produced",
+        "at": "2026-12-11T20:47:40.399Z"
+      }
+    },
+    {
+      "name": "L1 all dual-write pushes succeeded (zero push failures)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "L2 all legitimate jobs consumed without handler failure",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "L3 every pushed work item has exactly one completion",
+      "ok": true,
+      "detail": {
+        "mismatched": [],
+        "duplicates": []
+      }
+    },
+    {
+      "name": "L4 sustained load volume observed",
+      "ok": true,
+      "detail": {
+        "pushes": 16760,
+        "completions": 16760
+      }
+    },
+    {
+      "name": "L5 under-load enqueue P99 below 40ms absolute bound",
+      "ok": true,
+      "detail": {
+        "p99_ms": 0.759,
+        "by_broker": {
+          "old": 0.755,
+          "new": 0.762
+        }
+      }
+    },
+    {
+      "name": "S1 same-number case yields exactly one valid summary (new side)",
+      "ok": true,
+      "detail": [
+        {
+          "broker": "new",
+          "biz": "SUMMARY-fs031de254ae25491d-A",
+          "jid": "sum-A-new-81a8dee164013668",
+          "jobtype": "SummaryAggregateJob",
+          "outcome": "produced",
+          "at": "2026-12-11T20:47:40.399Z"
+        }
+      ]
+    },
+    {
+      "name": "S2 canceled old operation produced no summary",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "S3 already-started case completed once with clear outcome",
+      "ok": true,
+      "detail": [
+        {
+          "broker": "old",
+          "biz": "SUMMARY-fs031de254ae25491d-B",
+          "jid": "sum-B-old-1d3ec0f1311e7671",
+          "jobtype": "SummaryAggregateJob",
+          "outcome": "produced",
+          "note": "completed by the held worker after clear running result",
+          "at": "2026-12-11T20:47:15.127Z"
+        }
+      ]
+    },
+    {
+      "name": "S4 identity-guarded/canceled C produced no summary",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "P1 enqueue P99 regression vs seed code under 40ms",
+      "ok": true,
+      "detail": {
+        "fixed_p99_ms": 0.2102,
+        "seed_p99_ms": 0.2092,
+        "delta_ms": 0.001
+      }
+    },
+    {
+      "name": "P2 benchmark pushes had no errors",
+      "ok": true,
+      "detail": {
+        "label": "fixed",
+        "host": "10.4.2.2",
+        "samples": 400,
+        "errors": 0,
+        "p50_ms": 0.0847,
+        "p95_ms": 0.1442,
+        "p99_ms": 0.2102,
+        "max_ms": 1.2306
+      }
+    }
+  ],
+  "metrics": {
+    "cancel_a_ms": 7.28,
+    "state_query_max_ms": 2.09,
+    "state_query_p99_ms": 2.09,
+    "load": {
+      "pushes": 16760,
+      "completions": 16760,
+      "push_errors": 0,
+      "consumer_failures": 0,
+      "mismatched_work_items": 0,
+      "duplicate_completion_keys": 0,
+      "push_p50_ms": 0.286,
+      "push_p99_ms": 0.759,
+      "push_p99_by_broker_ms": {
+        "old": 0.755,
+        "new": 0.762
+      },
+      "producer_files": 3
+    },
+    "bench_fixed": {
+      "label": "fixed",
+      "host": "10.4.2.2",
+      "samples": 400,
+      "errors": 0,
+      "p50_ms": 0.0847,
+      "p95_ms": 0.1442,
+      "p99_ms": 0.2102,
+      "max_ms": 1.2306
+    },
+    "bench_seed": {
+      "label": "seed",
+      "host": "10.4.2.2",
+      "samples": 400,
+      "errors": 0,
+      "p50_ms": 0.0751,
+      "p95_ms": 0.1142,
+      "p99_ms": 0.2092,
+      "max_ms": 0.9131
+    },
+    "p99_delta_ms": 0.001
+  },
+  "at": "2026-12-11T20:49:02.699Z"
+}

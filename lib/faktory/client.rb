@@ -44,6 +44,9 @@ module Faktory
 
     attr_accessor :middleware
 
+    # The URI of the single Faktory broker this client is connected to.
+    attr_reader :location
+
     # Best practice is to rely on the localhost default for development
     # and configure the environment variables for non-development environments.
     #

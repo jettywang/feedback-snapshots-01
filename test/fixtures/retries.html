@@ -1,0 +1,31 @@
+<!doctype html><html><body>
+<form action="/retries" method="post">
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Next Retry</th><th>Retry Count</th><th>Queue</th><th>Job</th><th>Arguments</th><th>Error</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="table-checkbox"><label>
+          <input type='checkbox' name='key' value='2026-12-11T20:13:22.587841749Z|jid-retry-0001' />
+        </label></td>
+        <td><a href="/retries/2026-12-11T20:13:22.587841749Z|jid-retry-0001">1 minute from now</a></td>
+        <td>0</td>
+        <td><a href="/queues/summaries">summaries</a></td>
+        <td><code>SummaryAggregateJob</code></td>
+        <td><div class="args">{&#34;summary_no&#34;:&#34;BIZ-0001&#34;}</div>
+</td>
+        <td><div>RuntimeError: simulated failure</div></td>
+      </tr>
+      <tr>
+        <td class="table-checkbox"><label>
+          <input type='checkbox' name='key' value='2026-12-11T20:14:00.000000000Z|jid-retry-0002' />
+        </label></td>
+        <td>3</td>
+        <td><a href="/queues/other">other</a></td>
+        <td><code>OtherJob</code></td>
+        <td><div class="args">[&#34;x&#34;]</div></td>
+        <td><div>Boom</div></td>
+      </tr>
+    </tbody>
+  </table></div>
+</form>
+</body></html>

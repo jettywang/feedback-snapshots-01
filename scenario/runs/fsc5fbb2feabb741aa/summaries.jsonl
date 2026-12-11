@@ -1,0 +1,2 @@
+{"broker":"old","biz":"SUMMARY-fsc5fbb2feabb741aa-B","jid":"sum-B-old-ad4c9b3fd4294c09","jobtype":"SummaryAggregateJob","outcome":"produced","note":"completed by the held worker after clear running result","at":"2026-12-11T20:40:19.595Z"}
+{"broker":"new","biz":"SUMMARY-fsc5fbb2feabb741aa-A","jid":"sum-A-new-42f916f26610cbfe","jobtype":"SummaryAggregateJob","outcome":"produced","at":"2026-12-11T20:40:50.147Z"}

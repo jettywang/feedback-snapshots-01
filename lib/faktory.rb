@@ -4,6 +4,7 @@ require "faktory/version"
 
 require "faktory/logging"
 require "faktory/client"
+require "faktory/mutate"
 require "faktory/middleware/chain"
 require "faktory/job"
 require "faktory/connection"

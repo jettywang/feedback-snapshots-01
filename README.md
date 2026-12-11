@@ -66,6 +66,46 @@ then just call `SomeJob.perform_async(...)` to create a job.
 Arguments to the perform method must be simple types supported
 by JSON, exactly like Sidekiq.
 
+## Cancelling jobs during a broker migration
+
+When migrating between two independent Faktory brokers with dual writes, the
+same business operation (for example a summary number) exists as two distinct
+jobs with different JIDs on different brokers. Cancellation must therefore be
+scoped to one broker connection and one exact JID; matching only the shared
+business number with a payload regexp can cancel the same-number job on the
+other broker.
+
+`Faktory::Client#cancel_job` provides that safe, outcome-aware path on top of
+the MUTATE API. It resolves the JID's real state on the connected broker (via
+the server's dashboard pages), optionally verifies the payload's business
+identity, issues an exact-JID MUTATE, and returns a structured
+`Faktory::CancellationResult`:
+
+```ruby
+client = Faktory::Client.new(url: "tcp://old-broker.example:7419")
+
+state = client.job_state(jid) # :retries, :scheduled, :dead, :busy, :queue, :none
+
+result = client.cancel_job(
+  jid,
+  business_key: "SUMMARY-20261212-001", # checked against custom.business_key and args
+  action: :discard                      # or :kill to move the entry to Dead
+)
+result.status
+# :canceled | :killed | :running | :queued | :dead |
+# :not_found | :identity_mismatch | :uncertain | :failed
+result.to_h # includes broker, location_before/after and elapsed_ms for audit
+```
+
+A job that has already been fetched is in Busy and cannot be removed by a
+state-set mutation; `cancel_job` returns `:running` with a clear message
+instead of silently reporting success. The low-level
+`Faktory::Mutator#discard`/`#kill` APIs remain available and accept
+`filter.jids = [jid]` for exact targeting. The multi-broker acceptance
+scenario under `scenario/` (`python3 scenario/run_lab.py fleet`) exercises the
+dual-broker, three-container migration window, disposition latency and enqueue
+P99 overhead.
+
 ## Start the worker
 
 Once you've created a job, you need to start a Worker process to execute

@@ -88,3 +88,5 @@ module Faktory
 end
 
 Faktory::Client.send(:include, Faktory::Mutator)
+
+require "faktory/cancellation"
