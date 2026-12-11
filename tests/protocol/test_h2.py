@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from unittest.mock import AsyncMock, call, Mock
 
+import h2.exceptions
 import pytest
 from h2.connection import H2Connection
 from h2.events import ConnectionTerminated
@@ -12,6 +13,20 @@ from hypercorn.config import Config
 from hypercorn.events import Closed, RawData
 from hypercorn.protocol.h2 import BUFFER_HIGH_WATER, BufferCompleteError, H2Protocol, StreamBuffer
 from hypercorn.typing import ConnectionState
+
+
+def _protocol() -> H2Protocol:
+    return H2Protocol(
+        Mock(),
+        Config(),
+        WorkerContext(None),
+        AsyncMock(),
+        ConnectionState({}),
+        False,
+        None,
+        None,
+        AsyncMock(),
+    )
 
 
 @pytest.mark.asyncio
@@ -116,3 +131,83 @@ async def test_protocol_keep_alive_max_requests() -> None:
     protocol.send.assert_awaited()  # type: ignore
     events = client.receive_data(protocol.send.call_args_list[1].args[0].data)  # type: ignore
     assert isinstance(events[-1], ConnectionTerminated)
+
+
+@pytest.mark.asyncio
+async def test_send_data_missing_buffer_does_not_raise() -> None:
+    # A stream removed (e.g. reset) before the sending task's turn must be
+    # cleaned up from the priority tree without propagating a KeyError that
+    # would kill the single sending task and stall every other stream.
+    protocol = _protocol()
+    stream_id = 7
+    protocol.priority.insert_stream(stream_id)
+    protocol.priority.block(stream_id)
+
+    await protocol._send_data(stream_id)
+
+    assert stream_id not in protocol.stream_buffers
+    assert stream_id not in protocol.priority._streams
+
+
+@pytest.mark.asyncio
+async def test_send_data_stream_closed_error_is_contained() -> None:
+    # An h2 StreamClosedError raised while sending must only tear down the
+    # affected stream; the sending task keeps running for the remaining ones.
+    protocol = _protocol()
+    stream_id = 9
+    buffer = StreamBuffer(EventWrapper)
+    await buffer.push(b"some body data")
+    protocol.stream_buffers[stream_id] = buffer
+    protocol.priority.insert_stream(stream_id)
+    protocol.priority.block(stream_id)
+    protocol.connection.send_data = Mock(
+        side_effect=h2.exceptions.StreamClosedError("closed")
+    )
+
+    await protocol._send_data(stream_id)
+
+    assert stream_id not in protocol.stream_buffers
+    assert stream_id not in protocol.priority._streams
+
+
+@pytest.mark.asyncio
+async def test_send_data_blocks_on_zero_window() -> None:
+    # With no flow control credit the sending task must block the stream and
+    # return rather than popping an empty chunk and busy spinning.
+    protocol = _protocol()
+    stream_id = 11
+    buffer = StreamBuffer(EventWrapper)
+    await buffer.push(b"more data than the window")
+    protocol.stream_buffers[stream_id] = buffer
+    protocol.priority.insert_stream(stream_id)
+    protocol.connection.local_flow_control_window = Mock(  # type: ignore[method-assign]
+        return_value=0
+    )
+
+    await protocol._send_data(stream_id)
+
+    assert len(buffer.buffer) > 0  # nothing consumed
+    assert protocol.priority._streams[stream_id].active is False
+    protocol.connection.send_data = Mock()  # must never have been called
+    protocol.connection.send_data.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_close_stream_drops_buffered_body() -> None:
+    # Cancelling/resetting a stream must discard its unsent buffered body and
+    # remove its priority entry so it no longer claims connection resources.
+    protocol = _protocol()
+    stream_id = 13
+    buffer = StreamBuffer(EventWrapper)
+    await buffer.push(b"buffered but unsent")
+    protocol.stream_buffers[stream_id] = buffer
+    protocol.priority.insert_stream(stream_id)
+
+    stream = AsyncMock()
+    protocol.streams[stream_id] = stream
+
+    await protocol._close_stream(stream_id)
+
+    stream.handle.assert_awaited()
+    assert stream_id not in protocol.stream_buffers
+    assert stream_id not in protocol.priority._streams

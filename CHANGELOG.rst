@@ -1,3 +1,12 @@
+Unreleased
+----------
+
+* Bugfix keep the HTTP/2 sending task alive when a stream is reset or closed
+  mid-transfer, so other streams on the connection keep making progress.
+* Bugfix block an HTTP/2 stream on an exhausted flow control window instead
+  of busy spinning, and discard its buffered body on reset so cancellation
+  only affects that stream.
+
 0.18.0 2025-11-08
 -----------------
 

@@ -155,19 +155,30 @@ class H2Protocol:
 
     async def _send_data(self, stream_id: int) -> None:
         try:
-            chunk_size = min(
-                self.connection.local_flow_control_window(stream_id),
-                self.connection.max_outbound_frame_size,
-            )
-            chunk_size = max(0, chunk_size)
-            data = await self.stream_buffers[stream_id].pop(chunk_size)
+            stream_buffer = self.stream_buffers[stream_id]
+        except KeyError:
+            # The stream was torn down (reset/cancelled) before this turn.
+            self._remove_priority_stream(stream_id)
+            return
+        try:
+            window = self.connection.local_flow_control_window(stream_id)
+            if window <= 0:
+                # No flow control credit (stream or connection window). Block
+                # and wait for a WINDOW_UPDATE rather than busy spinning. The
+                # buffered data stays queued and the stream is unblocked again
+                # from _window_updated.
+                self.priority.block(stream_id)
+                return
+
+            chunk_size = min(window, self.connection.max_outbound_frame_size)
+            data = await stream_buffer.pop(chunk_size)
             if data:
                 self.connection.send_data(stream_id, data)
                 await self._flush()
             else:
                 self.priority.block(stream_id)
 
-            if self.stream_buffers[stream_id].complete:
+            if stream_buffer.complete:
                 self.connection.end_stream(stream_id)
                 await self._flush()
                 del self.stream_buffers[stream_id]
@@ -175,9 +186,21 @@ class H2Protocol:
         except (h2.exceptions.StreamClosedError, KeyError, h2.exceptions.ProtocolError):
             # Stream or connection has closed whilst waiting to send
             # data, not a problem - just force close it.
+            await self._close_send_stream(stream_id)
+
+    def _remove_priority_stream(self, stream_id: int) -> None:
+        try:
+            self.priority.remove_stream(stream_id)
+        except priority.MissingStreamError:
+            pass
+
+    async def _close_send_stream(self, stream_id: int) -> None:
+        try:
             await self.stream_buffers[stream_id].close()
             del self.stream_buffers[stream_id]
-            self.priority.remove_stream(stream_id)
+        except KeyError:
+            pass
+        self._remove_priority_stream(stream_id)
 
     async def handle(self, event: Event) -> None:
         if isinstance(event, RawData):
@@ -397,4 +420,8 @@ class H2Protocol:
         if stream_id in self.streams:
             stream = self.streams.pop(stream_id)
             await stream.handle(StreamClosed(stream_id=stream_id))
+            # Drop any buffered, unsent body and its priority entry so a
+            # cancelled stream stops consuming connection flow control and
+            # cannot keep the sending task busy.
+            await self._close_send_stream(stream_id)
             await self.has_data.set()
