@@ -324,6 +324,81 @@ def test_scale(caplog):
         manager.scale(0)
 
 
+def test_scale_uses_monotonic_generation():
+    p1 = Mock()
+    p1.pid = 1234
+    p2 = Mock()
+    p2.pid = 3456
+    p3 = Mock()
+    p3.pid = 5678
+    context = Mock()
+    context.Process.side_effect = [p1, p2, p3]
+    worker_state = {}
+    manager = WorkerManager(
+        1, fake_serve, {}, context, (Mock(), Mock()), worker_state
+    )
+
+    assert worker_state["Sanic-Scale"]["committed"] == 1
+
+    manager.scale(3)
+    scale = worker_state["Sanic-Scale"]
+    assert scale["generation"] == 1
+    assert scale["target"] == 3
+    assert scale["committed"] == 1
+    assert scale["active"] == [
+        "Sanic-Server-0-0",
+        "Sanic-Server-1-0",
+        "Sanic-Server-2-0",
+    ]
+
+    with patch("sanic.worker.process.os.kill"):
+        manager.scale(1)
+
+    scale = worker_state["Sanic-Scale"]
+    assert scale["generation"] == 2
+    assert scale["target"] == 1
+    assert scale["committed"] == 1
+    assert len(scale["active"]) == 1
+    retained = scale["active"][0]
+    assert retained != "Sanic-Server-0-0"
+    assert len(scale["active"]) == scale["committed"]
+
+    # A late acknowledgement from a retired worker must not change the
+    # committed capacity of the latest generation.
+    worker_state["Sanic-Server-0-0"] = {
+        "server": True,
+        "state": "ACKED",
+        "serving": True,
+        "draining": True,
+    }
+    manager._publish_capacity()
+    assert worker_state["Sanic-Scale"]["committed"] == 1
+    assert worker_state["Sanic-Scale"]["generation"] == 2
+    assert worker_state["Sanic-Scale"]["active"] == [retained]
+
+
+def test_scale_commits_when_active_cohort_is_serving():
+    p1 = Mock()
+    p1.pid = 1234
+    context = Mock()
+    context.Process.return_value = p1
+    worker_state = {}
+    manager = WorkerManager(
+        1, fake_serve, {}, context, (Mock(), Mock()), worker_state
+    )
+    worker_state["Sanic-Server-0-0"] = {
+        "server": True,
+        "state": "ACKED",
+        "serving": True,
+    }
+
+    manager._publish_capacity()
+
+    scale = worker_state["Sanic-Scale"]
+    assert scale["committed"] == 1
+    assert scale["target"] == 1
+
+
 def test_manage_basic(manager: WorkerManager):
     assert len(manager.transient) == 1
     assert len(manager.durable) == 0

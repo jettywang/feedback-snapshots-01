@@ -23,3 +23,8 @@ class ProcessState(IntEnum):
     TERMINATED = auto()
     FAILED = auto()
     COMPLETED = auto()
+    DRAINING = auto()
+
+
+SCALE_KEY = "Sanic-Scale"
+"""Reserved worker state key holding the current scale generation."""

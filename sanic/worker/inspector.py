@@ -13,6 +13,7 @@ from sanic.helpers import Default
 from sanic.log import logger
 from sanic.request import Request
 from sanic.response import json
+from sanic.worker.constants import SCALE_KEY
 
 
 class Inspector:
@@ -112,9 +113,54 @@ class Inspector:
         return json({"meta": {"action": name}, "result": output})
 
     def _state_to_json(self) -> dict[str, Any]:
-        output = {"info": self.app_info}
-        output["workers"] = self._make_safe(dict(self.worker_state))
+        output: dict[str, Any] = {"info": self.app_info}
+        snapshot = {
+            name: dict(state) if isinstance(state, Mapping) else state
+            for name, state in dict(self.worker_state).items()
+        }
+        if SCALE_KEY in snapshot:
+            output["capacity"] = self._capacity(snapshot)
+        snapshot.pop(SCALE_KEY, None)
+        output["workers"] = snapshot
+        self._make_safe(snapshot)
         return output
+
+    @staticmethod
+    def _capacity(workers: Mapping[str, Any]) -> dict[str, Any]:
+        """Compute the serving capacity for the current scale generation.
+
+        Only the active cohort of the latest scale generation is considered.
+        A member counts as ready only when it has acknowledged that it is
+        serving. Workers that are draining, retired, or left over from an
+        earlier generation are excluded, so a late acknowledgement cannot
+        inflate the visible capacity.
+        """
+        scale = workers.get(SCALE_KEY) or {}
+        generation = int(scale.get("generation", 0))
+        committed = int(scale.get("committed", 0))
+        active = scale.get("active")
+        if active is None:
+            active = [
+                name
+                for name, state in workers.items()
+                if isinstance(state, Mapping)
+                and state.get("server")
+                and not state.get("draining")
+                and not state.get("removed")
+            ]
+        ready = [
+            name
+            for name in active
+            if (workers.get(name) or {}).get("state") == "ACKED"
+            and (workers.get(name) or {}).get("serving") is True
+        ]
+        return {
+            "generation": generation,
+            "target": int(scale.get("target", len(active))),
+            "committed": committed,
+            "ready": len(ready),
+            "workers": ready,
+        }
 
     @staticmethod
     def _make_safe(obj: dict[str, Any]) -> dict[str, Any]:

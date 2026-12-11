@@ -36,10 +36,13 @@ class WorkerMultiplexer:
             self.name,
             self.pid,
         )
-        self._state._state[self.name] = {
-            **self._state._state[self.name],
-            "state": ProcessState.ACKED.name,
-        }
+        entry = self._state.full().get(self.name) or {}
+        if (
+            entry.get("draining")
+            or entry.get("state") == ProcessState.DRAINING.name
+        ):
+            return
+        self._state.set_state(ProcessState.ACKED.name)
 
     def manage(
         self,
@@ -89,15 +92,18 @@ class WorkerMultiplexer:
         Args:
             serving (bool): Whether the worker is serving.
         """
-        self._state._state[self.name] = {
-            **self._state._state[self.name],
-            "serving": serving,
-        }
+        entry = self._state.full().get(self.name) or {}
+        if (
+            entry.get("draining")
+            or entry.get("state") == ProcessState.DRAINING.name
+        ):
+            serving = False
+        self._state.set_serving(serving)
 
     def exit(self):
         """Run cleanup at worker exit."""
         try:
-            del self._state._state[self.name]
+            self._state.remove()
         except ConnectionRefusedError:
             logger.debug("Monitor process has already exited.")
 

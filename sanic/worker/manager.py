@@ -17,7 +17,7 @@ from typing import Any, Callable
 from sanic.compat import OS_IS_WINDOWS
 from sanic.exceptions import ServerKilled
 from sanic.log import error_logger, logger
-from sanic.worker.constants import RestartOrder
+from sanic.worker.constants import SCALE_KEY, RestartOrder
 from sanic.worker.process import ProcessState, Worker, WorkerProcess
 from sanic.worker.restarter import Restarter
 
@@ -83,12 +83,20 @@ class WorkerManager:
         self._serve = serve
         self._server_settings = server_settings
         self._server_count = count()
+        self._scale_generation = 0
+        self._draining: set[Worker] = set()
 
         if number == 0:
             raise RuntimeError("Cannot serve with no workers")
 
         for _ in range(number):
             self.create_server()
+        self.worker_state[SCALE_KEY] = {
+            "generation": self._scale_generation,
+            "target": number,
+            "committed": number,
+            "active": self._active_server_names(),
+        }
 
         signal_func(SIGINT, self.shutdown_signal)
         signal_func(SIGTERM, self.shutdown_signal)
@@ -170,6 +178,10 @@ class WorkerManager:
     def shutdown_server(self, name: str | None = None) -> None:
         """Shutdown a server process.
 
+        The process is first marked as draining so that it stops being counted
+        towards the serving capacity, while its in-flight connections are
+        still able to complete.
+
         Args:
             name (Optional[str], optional): The name of the server process to shutdown.
                 If `None` then a random server will be chosen. Defaults to `None`.
@@ -190,9 +202,125 @@ class WorkerManager:
             worker = self.transient[name]
 
         for process in worker.processes:
+            process.set_state(ProcessState.DRAINING, True)
             process.terminate()
 
         del self.transient[worker.name]
+        self._draining.add(worker)
+
+    def _retire_draining(self) -> None:
+        """Retire draining workers once they are no longer accepting work.
+
+        A draining worker stays in the shared state only for as long as any of
+        its processes are alive. Once it has fully exited, its entry is marked
+        as removed so that stale capacity cannot be attributed to the current
+        scale generation.
+        """
+        for worker in list(self._draining):
+            if worker.has_alive_processes():
+                continue
+            for process in worker.processes:
+                entry = self.worker_state.get(process.name) or {}
+                self.worker_state[process.name] = {
+                    **entry,
+                    "state": ProcessState.TERMINATED.name,
+                    "serving": False,
+                    "draining": False,
+                    "removed": True,
+                }
+            self._draining.discard(worker)
+
+    def scale(self, num_worker: int):
+        """Scale the number of server workers.
+
+        Every scale request is stamped with a monotonically increasing
+        generation. Scaling up is only committed to the shared state once the
+        requested replicas have acknowledged that they are serving. Scaling
+        down withdraws capacity as soon as the workers are draining. Either
+        way, a delayed acknowledgement from an older generation can never roll
+        the visible capacity back.
+
+        Args:
+            num_worker (int): The target number of server workers.
+        """
+        if num_worker <= 0:
+            raise ValueError("Cannot scale to 0 workers.")
+
+        change = num_worker - self.num_server
+        if change == 0:
+            logger.info(
+                f"No change needed. There are already {num_worker} workers."
+            )
+            return
+
+        self._scale_generation += 1
+        generation = self._scale_generation
+        previous = self.worker_state.get(SCALE_KEY) or {}
+
+        logger.info(f"Scaling from {self.num_server} to {num_worker} workers")
+        if change > 0:
+            for _ in range(change):
+                worker = self.create_server()
+                for process in worker.processes:
+                    process.start()
+        else:
+            for _ in range(abs(change)):
+                self.shutdown_server()
+        self.num_server = num_worker
+        self.worker_state[SCALE_KEY] = {
+            **previous,
+            "generation": generation,
+            "target": num_worker,
+            "committed": (
+                num_worker if change < 0 else int(previous.get("committed", 0))
+            ),
+            "active": self._active_server_names(),
+        }
+        self._publish_capacity()
+
+    def _publish_capacity(self) -> None:
+        """Publish the authoritative capacity for the latest scale generation.
+
+        The active cohort is the set of server workers that still accept new
+        work. Capacity is only "committed" once every member of that cohort
+        has acknowledged it is serving. An acknowledgement that arrives after
+        its generation has been superseded therefore cannot change the
+        committed capacity.
+        """
+        scale_state = self.worker_state.get(SCALE_KEY)
+        if not scale_state:
+            return
+        generation = int(scale_state.get("generation", 0))
+        if generation != self._scale_generation:
+            return
+        active = self._active_server_names()
+        ready = all(
+            (self.worker_state.get(name) or {}).get("state")
+            == ProcessState.ACKED.name
+            and (self.worker_state.get(name) or {}).get("serving") is True
+            for name in active
+        )
+        committed = int(scale_state.get("committed", 0))
+        if ready and len(active) == self.num_server:
+            committed = self.num_server
+        self.worker_state[SCALE_KEY] = {
+            **scale_state,
+            "target": self.num_server,
+            "committed": committed,
+            "active": active,
+        }
+
+    def _active_server_names(self) -> list[str]:
+        """Return the names of server workers that are accepting new work."""
+        names = []
+        for worker in self.transient.values():
+            if not worker.name.startswith(WorkerProcess.SERVER_LABEL):
+                continue
+            for process in worker.processes:
+                if process.state is ProcessState.DRAINING:
+                    continue
+                names.append(process.name)
+        return sorted(names)
 
     def run(self):
         """Run the worker manager."""
@@ -260,28 +388,6 @@ class WorkerManager:
             **kwargs,
         )
 
-    def scale(self, num_worker: int):
-        if num_worker <= 0:
-            raise ValueError("Cannot scale to 0 workers.")
-
-        change = num_worker - self.num_server
-        if change == 0:
-            logger.info(
-                f"No change needed. There are already {num_worker} workers."
-            )
-            return
-
-        logger.info(f"Scaling from {self.num_server} to {num_worker} workers")
-        if change > 0:
-            for _ in range(change):
-                worker = self.create_server()
-                for process in worker.processes:
-                    process.start()
-        else:
-            for _ in range(abs(change)):
-                self.shutdown_server()
-        self.num_server = num_worker
-
     def monitor(self):
         """Monitor the worker processes.
 
@@ -303,6 +409,8 @@ class WorkerManager:
                 elif cycle is MonitorCycle.CONTINUE:
                     continue
                 self._sync_states()
+                self._retire_draining()
+                self._publish_capacity()
                 self._cleanup_non_tracked_workers()
             except InterruptedError:
                 if not OS_IS_WINDOWS:
@@ -355,7 +463,7 @@ class WorkerManager:
     @property
     def processes(self):
         """Get all of the processes."""
-        for worker in self.workers:
+        for worker in chain(self.workers, self._draining):
             for process in worker.processes:
                 if not process.pid:
                     continue
@@ -431,22 +539,31 @@ class WorkerManager:
         return os.getpid()
 
     def _all_workers_ack(self):
+        active = [
+            name
+            for name in self._active_server_names()
+            if name in self.worker_state
+        ]
         acked = [
-            worker_state.get("state") == ProcessState.ACKED.name
-            for worker_state in self.worker_state.values()
-            if worker_state.get("server")
+            self.worker_state[name].get("state") == ProcessState.ACKED.name
+            and not self.worker_state[name].get("draining")
+            and not self.worker_state[name].get("removed")
+            for name in active
         ]
         return all(acked) and len(acked) == self.num_server
 
     def _sync_states(self):
         for process in self.processes:
             try:
-                state = self.worker_state[process.name].get("state")
+                entry = self.worker_state[process.name]
             except KeyError:
                 process.set_state(ProcessState.TERMINATED, True)
                 continue
+            state = entry.get("state")
             # Skip state sync if process is restarting to avoid race condition
             if process.state == ProcessState.RESTARTING:
+                continue
+            if process.state is ProcessState.DRAINING:
                 continue
             if not process.is_alive():
                 state = "FAILED" if process.exitcode else "COMPLETED"

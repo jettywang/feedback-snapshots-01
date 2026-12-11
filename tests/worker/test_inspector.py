@@ -156,6 +156,99 @@ def test_state_to_json():
     }
 
 
+def test_capacity_ignores_stale_and_draining_workers():
+    worker_state = {
+        "Sanic-Scale": {
+            "generation": 4,
+            "target": 3,
+            "committed": 3,
+            "active": [
+                "Sanic-Server-0-0",
+                "Sanic-Server-1-0",
+                "Sanic-Server-2-0",
+            ],
+        },
+        "Sanic-Server-0-0": {
+            "server": True,
+            "state": "ACKED",
+            "serving": True,
+        },
+        "Sanic-Server-1-0": {
+            "server": True,
+            "state": "ACKED",
+            "serving": True,
+        },
+        "Sanic-Server-2-0": {
+            "server": True,
+            "state": "ACKED",
+            "serving": True,
+        },
+        "Sanic-Server-3-0": {
+            "server": True,
+            "state": "ACKED",
+            "serving": True,
+            "draining": True,
+        },
+        "Sanic-Server-4-0": {
+            "server": True,
+            "state": "ACKED",
+            "serving": True,
+            "removed": True,
+        },
+    }
+    inspector = Inspector(
+        Mock(), {}, worker_state, "", 0, "", Default(), Default()
+    )
+
+    state = inspector._state_to_json()
+    capacity = state["capacity"]
+
+    assert "Sanic-Scale" not in state["workers"]
+    assert capacity == {
+        "generation": 4,
+        "target": 3,
+        "committed": 3,
+        "ready": 3,
+        "workers": [
+            "Sanic-Server-0-0",
+            "Sanic-Server-1-0",
+            "Sanic-Server-2-0",
+        ],
+    }
+
+
+def test_capacity_does_not_count_late_ack_after_scale_down():
+    worker_state = {
+        "Sanic-Scale": {
+            "generation": 5,
+            "target": 1,
+            "committed": 1,
+            "active": ["Sanic-Server-3-0"],
+        },
+        "Sanic-Server-3-0": {
+            "server": True,
+            "state": "ACKED",
+            "serving": True,
+        },
+        # A worker retired by the previous generation still has a late ACK in
+        # the shared state. It must not be counted as a ready worker.
+        "Sanic-Server-0-0": {
+            "server": True,
+            "state": "ACKED",
+            "serving": True,
+            "draining": True,
+        },
+    }
+    inspector = Inspector(
+        Mock(), {}, worker_state, "", 0, "", Default(), Default()
+    )
+
+    capacity = inspector._state_to_json()["capacity"]
+
+    assert capacity["ready"] == 1
+    assert capacity["workers"] == ["Sanic-Server-3-0"]
+
+
 def test_run_inspector_authentication():
     inspector = Inspector(
         Mock(), {}, {}, "", 0, "super-secret", Default(), Default()

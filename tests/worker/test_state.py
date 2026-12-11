@@ -89,3 +89,28 @@ def test_state_restricted_operation(key):
 
     with pytest.raises(LookupError, match=message):
         state.update({"okay": True, key: "bad"})
+
+
+def test_state_write_blocked_for_retired_worker():
+    state = gen_state(draining=True)
+
+    state["serving"] = True
+    state.update({"extra": 1})
+
+    assert state._state == {"foo": {"draining": True}}
+
+
+def test_state_serving_is_forced_false_while_draining():
+    state = gen_state(draining=True)
+
+    state.set_serving(True)
+
+    assert state._state == {"foo": {"draining": True}}
+
+
+def test_state_remove_skips_retired_worker():
+    state = gen_state(removed=True)
+
+    state.remove()
+
+    assert state._state == {"foo": {"removed": True}}

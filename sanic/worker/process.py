@@ -49,6 +49,12 @@ class WorkerProcess:
             self.worker_state[self.name] = {
                 "server": self.SERVER_LABEL in self.name
             }
+        if self.SERVER_LABEL in self.name:
+            self.worker_state[self.name] = {
+                **self.worker_state[self.name],
+                "draining": False,
+                "removed": False,
+            }
         self.spawn()
 
     def set_state(self, state: ProcessState, force=False):
@@ -59,6 +65,12 @@ class WorkerProcess:
             **self.worker_state[self.name],
             "state": self.state.name,
         }
+        if state is ProcessState.DRAINING:
+            self.worker_state[self.name] = {
+                **self.worker_state[self.name],
+                "draining": True,
+                "serving": False,
+            }
 
     def start(self):
         os.environ["SANIC_WORKER_NAME"] = self.name
@@ -71,6 +83,11 @@ class WorkerProcess:
         self.set_state(ProcessState.STARTING)
         self._current_process.start()
         self.set_state(ProcessState.STARTED)
+        if self.pid:
+            self.worker_state[self.name] = {
+                **self.worker_state[self.name],
+                "pid": self.pid,
+            }
         if not self.worker_state[self.name].get("starts"):
             self.worker_state[self.name] = {
                 **self.worker_state[self.name],
