@@ -1,5 +1,19 @@
 # Changes
 
+## Unreleased
+
+- Add `Faktory::DeliveryLedger` and `Faktory::IdempotentDelivery` for
+  business-identity idempotent enqueue: a stable external submission key
+  (report number + piece) maps to one queue number (`jid`) across retries,
+  late acknowledgements and broker cutover, while distinct submissions with
+  identical content still get independent deliveries and receipts. The ledger
+  is thread-safe and LRU-bounded to 256 pending confirmations with
+  generation/endpoint tagging so a late reply from a previous broker can only
+  settle its own submission. `Job#set(idempotency_key: ...)` routes
+  `perform_async` through the default coordinator.
+- Add `test/delivery_test.rb` and the multi-broker acceptance driver under
+  `acceptance/`.
+
 ## 2.2.0
 
 - Add support for Active Job's transaction and iteration adapter hooks [#92]

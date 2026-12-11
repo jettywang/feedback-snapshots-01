@@ -1,0 +1,11 @@
+{
+  "peer": 2,
+  "attempts": 1774,
+  "successes": 1774,
+  "failures": 0,
+  "p95_ms": 0.871,
+  "p99_ms": 1.802,
+  "old_attempts": 886,
+  "new_attempts": 888,
+  "errors": {}
+}

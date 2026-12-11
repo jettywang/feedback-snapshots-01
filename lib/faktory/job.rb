@@ -102,6 +102,12 @@ module Faktory
         item.keys.each do |key|
           item[key.to_s] = item.delete(key)
         end
+
+        # Stable business identity for report pieces that carry an external
+        # number.  When present, the delivery ledger coalesces retries of the
+        # same submission to one queue number instead of pushing twice.
+        idempotency_key = item.delete("idempotency_key")
+
         item["jid"] ||= SecureRandom.hex(12)
         item["queue"] ||= "default"
 
@@ -112,6 +118,11 @@ module Faktory
         # the 'custom' child hash which can be problematic if we mutate it within middleware.
         # Proactively dup it first.
         item["custom"] = item["custom"].dup if item["custom"]
+
+        if idempotency_key
+          receipt = Faktory.delivery.submit(idempotency_key, item, pool: pool)
+          return receipt.jid
+        end
 
         Faktory.client_middleware.invoke(item, pool) do
           pool.with do |c|

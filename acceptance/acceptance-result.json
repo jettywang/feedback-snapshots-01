@@ -1,0 +1,313 @@
+{
+  "question_id": "feedback-20261210-system-storage-400-T024",
+  "title": "批量投递部分返回不明后错误重发",
+  "started_at": "2026-12-11T20:39:28.014Z",
+  "finished_at": "2026-12-11T20:40:13.375Z",
+  "acceptance_summary": {
+    "total": 23,
+    "passed": 23,
+    "failed": 0
+  },
+  "checks": [
+    {
+      "name": "benchmark-p95-overhead-under-40ms",
+      "ok": true,
+      "detail": {
+        "raw_p95_s": 0.000575,
+        "idempotent_p95_s": 0.000189,
+        "delta_s": -0.000386,
+        "limit_s": 0.04,
+        "samples": 128
+      }
+    },
+    {
+      "name": "late-answer-was-injected-on-old-broker",
+      "ok": true,
+      "detail": {
+        "proxy": "old",
+        "delay_s": 2.0
+      }
+    },
+    {
+      "name": "switch-bumps-generation",
+      "ok": true,
+      "detail": {
+        "generation": 1
+      }
+    },
+    {
+      "name": "same-submission-coalesces-while-answer-pending",
+      "ok": true,
+      "detail": {
+        "original_jid": "79ea04b15190f3abd5619c41",
+        "repeat_jid": "79ea04b15190f3abd5619c41",
+        "repeat_state": "pending"
+      }
+    },
+    {
+      "name": "re-report-did-not-push-to-new-broker",
+      "ok": true,
+      "detail": {
+        "new_push_count": 0
+      }
+    },
+    {
+      "name": "old-proxy-saw-exactly-one-push-for-key",
+      "ok": true,
+      "detail": {
+        "old_stats": "{:tag=>\"old\", :port=>36085, :push_count=>1, :keys=>[\"EXT-REPORT-20261212-0007#piece-0004\"], :armed=>true, :injected=>true}"
+      }
+    },
+    {
+      "name": "same-submission-reuses-queue-number-after-settlement",
+      "ok": true,
+      "detail": {
+        "original_jid": "79ea04b15190f3abd5619c41",
+        "repeat_jid": "79ea04b15190f3abd5619c41",
+        "repeat_state": "confirmed"
+      }
+    },
+    {
+      "name": "original-submission-confirmed-after-late-answer",
+      "ok": true,
+      "detail": {
+        "state": "confirmed",
+        "endpoint": "127.0.0.1:36085",
+        "generation": 0,
+        "error": ""
+      }
+    },
+    {
+      "name": "coalesced-receipt-eventually-confirmed",
+      "ok": true,
+      "detail": {
+        "state": "confirmed"
+      }
+    },
+    {
+      "name": "receipt-tagged-old-broker-generation-zero",
+      "ok": true,
+      "detail": {
+        "endpoint": "127.0.0.1:36085",
+        "generation": 0
+      }
+    },
+    {
+      "name": "genuine-duplicate-reports-get-distinct-queue-numbers",
+      "ok": true,
+      "detail": {
+        "key1": "EXT-REPORT-20261212-0008",
+        "jid1": "f5ff5f71551a91d2f05d547f",
+        "key2": "EXT-REPORT-20261212-0008-REGEN",
+        "jid2": "35b18d0a9fc12cdcc5ba600f"
+      }
+    },
+    {
+      "name": "genuine-duplicate-reports-each-have-receipt",
+      "ok": true,
+      "detail": {
+        "receipts": "[{:key=>\"EXT-REPORT-20261212-0008\", :jid=>\"f5ff5f71551a91d2f05d547f\", :endpoint=>\"127.0.0.1:43311\", :generation=>1, :state=>\"confirmed\", :attempts=>1, :error=>nil, :created_at=>16679.802950095, :updated_at=>16679.803807851}, {:key=>\"EXT-REPORT-20261212-0008-REGEN\", :jid=>\"35b18d0a9fc12cdcc5ba600f\", :endpoint=>\"127.0.0.1:43311\", :generation=>1, :state=>\"confirmed\", :attempts=>1, :error=>nil, :created_at=>16679.803837728, :updated_at=>16679.804044489}]"
+      }
+    },
+    {
+      "name": "new-proxy-pushed-both-genuine-reports",
+      "ok": true,
+      "detail": {
+        "new_stats": "{:tag=>\"new\", :port=>43311, :push_count=>2, :keys=>[\"EXT-REPORT-20261212-0008\", \"EXT-REPORT-20261212-0008-REGEN\"], :armed=>true, :injected=>false}"
+      }
+    },
+    {
+      "name": "same-content-different-key-not-coalesced",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "old-broker-holds-exactly-one-delivery-for-business-key",
+      "ok": true,
+      "detail": {
+        "old_drain": "[{\"jid\"=>\"79ea04b15190f3abd5619c41\", \"biz_key\"=>\"EXT-REPORT-20261212-0007#piece-0004\", \"args\"=>[{\"piece\"=>4, \"report_no\"=>\"R-2026-0007\"}], \"queue\"=>\"report-pieces\"}]"
+      }
+    },
+    {
+      "name": "new-broker-holds-no-delivery-for-old-business-key",
+      "ok": true,
+      "detail": {
+        "new_drain": "[]"
+      }
+    },
+    {
+      "name": "new-broker-holds-both-genuine-reports-with-matching-jids",
+      "ok": true,
+      "detail": {
+        "drain1": "[{\"jid\"=>\"f5ff5f71551a91d2f05d547f\", \"biz_key\"=>\"EXT-REPORT-20261212-0008\", \"args\"=>[{\"generated\"=>true, \"lines\"=>[{\"code\"=>\"A\", \"qty\"=>12}, {\"code\"=>\"B\", \"qty\"=>7}], \"report_no\"=>\"R-2026-0008\"}], \"queue\"=>\"report-pieces\"}]",
+        "drain2": "[{\"jid\"=>\"35b18d0a9fc12cdcc5ba600f\", \"biz_key\"=>\"EXT-REPORT-20261212-0008-REGEN\", \"args\"=>[{\"generated\"=>true, \"lines\"=>[{\"code\"=>\"A\", \"qty\"=>12}, {\"code\"=>\"B\", \"qty\"=>7}], \"report_no\"=>\"R-2026-0008\"}], \"queue\"=>\"report-pieces\"}]",
+        "new_queue_keys": "[\"EXT-REPORT-20261212-0008\", \"EXT-REPORT-20261212-0008-REGEN\"]"
+      }
+    },
+    {
+      "name": "rollback-delivers-to-old-broker-with-receipt",
+      "ok": true,
+      "detail": {
+        "receipt": "{:key=>\"EXT-REPORT-20261212-0009#piece-1\", :jid=>\"37ea04d6c0adc1230354b80e\", :endpoint=>\"127.0.0.1:36085\", :generation=>2, :state=>\"confirmed\", :attempts=>1, :error=>nil, :created_at=>16684.039396385, :updated_at=>16684.04005513}",
+        "drain": "[{\"jid\"=>\"37ea04d6c0adc1230354b80e\", \"biz_key\"=>\"EXT-REPORT-20261212-0009#piece-1\", \"args\"=>[{\"piece\"=>1, \"report_no\"=>\"R-2026-0009\"}], \"queue\"=>\"report-pieces\"}]",
+        "history": "[{:at=>\"2026-12-11T20:39:28.504Z\", :url=>\"tcp://127.0.0.1:43311\", :generation=>1}, {:at=>\"2026-12-11T20:39:34.621Z\", :url=>\"tcp://127.0.0.1:36085\", :generation=>2}]"
+      }
+    },
+    {
+      "name": "pending-capacity-default-is-256",
+      "ok": true,
+      "detail": {
+        "capacity": 256
+      }
+    },
+    {
+      "name": "ledger-holds-at-most-256-pending",
+      "ok": true,
+      "detail": {
+        "pending": 256,
+        "high_water": 256
+      }
+    },
+    {
+      "name": "cap-waiters-admit-and-settle-without-exceeding-256",
+      "ok": true,
+      "detail": {
+        "high_water_pending": 256,
+        "waiter_keys": "[\"CAP-W0\", \"CAP-W1\", \"CAP-W2\", \"CAP-W3\"]"
+      }
+    },
+    {
+      "name": "three-production-peers-reported-health",
+      "ok": true,
+      "detail": {
+        "expected": 3,
+        "peers": "[{\"peer\"=>0, \"attempts\"=>1774, \"failures\"=>0, \"p95_ms\"=>0.963}, {\"peer\"=>1, \"attempts\"=>1774, \"failures\"=>0, \"p95_ms\"=>1.013}, {\"peer\"=>2, \"attempts\"=>1774, \"failures\"=>0, \"p95_ms\"=>0.871}]"
+      }
+    },
+    {
+      "name": "health-commits-zero-failures-during-switch-and-rollback",
+      "ok": true,
+      "detail": {
+        "attempts": 5322,
+        "successes": 5322,
+        "failures": 0,
+        "per_peer": "[{\"peer\"=>0, \"attempts\"=>1774, \"failures\"=>0, \"p95_ms\"=>0.963}, {\"peer\"=>1, \"attempts\"=>1774, \"failures\"=>0, \"p95_ms\"=>1.013}, {\"peer\"=>2, \"attempts\"=>1774, \"failures\"=>0, \"p95_ms\"=>0.871}]"
+      }
+    }
+  ],
+  "benchmark": {
+    "raw_p95_ms": 0.575,
+    "idempotent_p95_ms": 0.189,
+    "delta_ms": -0.386,
+    "limit_ms": 40,
+    "samples": 128
+  },
+  "cutover": {
+    "biz_key": "EXT-REPORT-20261212-0007#piece-0004",
+    "original_jid": "79ea04b15190f3abd5619c41",
+    "repeat_jid": "79ea04b15190f3abd5619c41",
+    "coalesced": true,
+    "genuine": [
+      {
+        "key": "EXT-REPORT-20261212-0008",
+        "jid": "f5ff5f71551a91d2f05d547f"
+      },
+      {
+        "key": "EXT-REPORT-20261212-0008-REGEN",
+        "jid": "35b18d0a9fc12cdcc5ba600f"
+      }
+    ],
+    "rollback": {
+      "key": "EXT-REPORT-20261212-0009#piece-1",
+      "jid": "37ea04d6c0adc1230354b80e",
+      "generation": 2
+    },
+    "ledger_metrics": {
+      "admitted": 4,
+      "coalesced": 1,
+      "retried": 0,
+      "confirmed": 4,
+      "failed": 0,
+      "evicted": 0,
+      "limit_waits": 0
+    },
+    "ledger_high_water_pending": 1
+  },
+  "cap": {
+    "capacity": 256,
+    "high_water_pending": 256,
+    "metrics": {
+      "admitted": 260,
+      "coalesced": 0,
+      "retried": 0,
+      "confirmed": 256,
+      "failed": 0,
+      "evicted": 4,
+      "limit_waits": 0
+    }
+  },
+  "rollback": {
+    "ok": true,
+    "key": "EXT-REPORT-20261212-0009#piece-1",
+    "jid": "37ea04d6c0adc1230354b80e"
+  },
+  "health": [
+    {
+      "peer": 0,
+      "attempts": 1774,
+      "successes": 1774,
+      "failures": 0,
+      "p95_ms": 0.963,
+      "p99_ms": 2.084,
+      "old_attempts": 886,
+      "new_attempts": 888,
+      "errors": {}
+    },
+    {
+      "peer": 1,
+      "attempts": 1774,
+      "successes": 1774,
+      "failures": 0,
+      "p95_ms": 1.013,
+      "p99_ms": 2.028,
+      "old_attempts": 886,
+      "new_attempts": 888,
+      "errors": {}
+    },
+    {
+      "peer": 2,
+      "attempts": 1774,
+      "successes": 1774,
+      "failures": 0,
+      "p95_ms": 0.871,
+      "p99_ms": 1.802,
+      "old_attempts": 886,
+      "new_attempts": 888,
+      "errors": {}
+    }
+  ],
+  "proxy_stats": {
+    "old": {
+      "tag": "old",
+      "port": 36085,
+      "push_count": 2,
+      "keys": [
+        "EXT-REPORT-20261212-0007#piece-0004",
+        "EXT-REPORT-20261212-0009#piece-1"
+      ],
+      "armed": true,
+      "injected": true
+    },
+    "new": {
+      "tag": "new",
+      "port": 43311,
+      "push_count": 2,
+      "keys": [
+        "EXT-REPORT-20261212-0008",
+        "EXT-REPORT-20261212-0008-REGEN"
+      ],
+      "armed": true,
+      "injected": false
+    }
+  }
+}

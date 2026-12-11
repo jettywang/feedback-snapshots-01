@@ -7,6 +7,7 @@ require "faktory/client"
 require "faktory/middleware/chain"
 require "faktory/job"
 require "faktory/connection"
+require "faktory/delivery"
 
 require "json"
 
@@ -86,6 +87,19 @@ module Faktory
 
   def self.faktory=(hash)
     @pool = Faktory::Connection.create(hash)
+  end
+
+  ##
+  # Process-wide business-idempotent delivery coordinator.  Report layers pass
+  # a stable external identity as +idempotency_key+ (or use
+  # +Faktory::IdempotentDelivery+ directly) so a retried submission while the
+  # queue number is still unconfirmed never creates a second delivery.
+  def self.delivery
+    Faktory::Delivery.coordinator
+  end
+
+  def self.delivery=(coordinator)
+    Faktory::Delivery.reset!(coordinator)
   end
 
   def self.client_middleware

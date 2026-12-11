@@ -1,0 +1,93 @@
+peer 0
+=== environment ===
+ruby 3.3.14 (2026-11-19 revision f4c37f481b) [aarch64-linux-gnu]
+LAB_PEER=0 LAB_PEERS=3
+LAB_OLD_HOST=10.4.3.2:7419
+LAB_NEW_HOST=10.4.3.3:7419
+=== delivery unit tests ===
+Run options: --seed 3061
+
+# Running:
+
+...........
+
+Finished in 0.104964s, 104.7980 runs/s, 609.7337 assertions/s.
+
+11 runs, 64 assertions, 0 failures, 0 errors, 0 skips
+=== acceptance driver ===
+LAB_TOPOLOGY peer=0 old=10.4.3.2:7419 new=10.4.3.3:7419 peers=3
+[record] scenario-start: {"type":"scenario-start","old":"10.4.3.2:7419","new":"10.4.3.3:7419","peers":3,"local":false,"pending_cap":256,"at":"2026-12-11T20:35:03.237Z"}
+CHECK PASS benchmark-p95-overhead-under-40ms {"raw_p95_s":0.000523,"idempotent_p95_s":0.000635,"delta_s":0.000112,"limit_s":0.04,"samples":128}
+[record] check: {"type":"check","peer":0,"name":"benchmark-p95-overhead-under-40ms","ok":true,"detail":{"raw_p95_s":0.000523,"idempotent_p95_s":0.000635,"delta_s":0.000112,"limit_s":0.04,"samples":128},"at":"2026-12-11T20:35:03.627Z"}
+CHECK PASS late-answer-was-injected-on-old-broker {"proxy":"old","delay_s":1.5}
+[record] check: {"type":"check","peer":0,"name":"late-answer-was-injected-on-old-broker","ok":true,"detail":{"proxy":"old","delay_s":1.5},"at":"2026-12-11T20:35:03.648Z"}
+[record] broker-switch: {"type":"broker-switch","from":"old-proxy","to":"new-proxy","generation":1,"at":"2026-12-11T20:35:03.749Z"}
+CHECK PASS switch-bumps-generation {"generation":1}
+[record] check: {"type":"check","peer":0,"name":"switch-bumps-generation","ok":true,"detail":{"generation":1},"at":"2026-12-11T20:35:03.750Z"}
+[record] late-reply-injected: {"type":"late-reply-injected","proxy":"old","delay_s":1.5,"at":"2026-12-11T20:35:05.131Z"}
+CHECK PASS same-submission-reuses-queue-number-while-pending {"original_jid":"cb212162bfe0779cd5c4a747","repeat_jid":"cb212162bfe0779cd5c4a747","repeat_state":"confirmed"}
+[record] check: {"type":"check","peer":0,"name":"same-submission-reuses-queue-number-while-pending","ok":true,"detail":{"original_jid":"cb212162bfe0779cd5c4a747","repeat_jid":"cb212162bfe0779cd5c4a747","repeat_state":"confirmed"},"at":"2026-12-11T20:35:05.
+CHECK PASS re-report-did-not-push-to-new-broker {"new_push_count":0}
+[record] check: {"type":"check","peer":0,"name":"re-report-did-not-push-to-new-broker","ok":true,"detail":{"new_push_count":0},"at":"2026-12-11T20:35:05.132Z"}
+CHECK PASS old-proxy-saw-exactly-one-push-for-key {"old_stats":"{:tag=>\"old\", :port=>37317, :push_count=>1, :keys=>[\"EXT-REPORT-20261212-0007#piece-0004\"], :armed=>true, :injected=>true}"}
+[record] check: {"type":"check","peer":0,"name":"old-proxy-saw-exactly-one-push-for-key","ok":true,"detail":{"old_stats":"{:tag=>\"old\", :port=>37317, :push_count=>1, :keys=>[\"EXT-REPORT-20261212-0007#piece-0004\"], :armed=>true, :injected=>true}"},"at":
+CHECK PASS original-submission-confirmed-after-late-answer {"state":"confirmed","endpoint":"127.0.0.1:37317","generation":0,"error":""}
+[record] check: {"type":"check","peer":0,"name":"original-submission-confirmed-after-late-answer","ok":true,"detail":{"state":"confirmed","endpoint":"127.0.0.1:37317","generation":0,"error":""},"at":"2026-12-11T20:35:05.133Z"}
+CHECK PASS coalesced-receipt-eventually-confirmed {"state":"confirmed"}
+[record] check: {"type":"check","peer":0,"name":"coalesced-receipt-eventually-confirmed","ok":true,"detail":{"state":"confirmed"},"at":"2026-12-11T20:35:05.134Z"}
+CHECK PASS receipt-tagged-old-broker-generation-zero {"endpoint":"127.0.0.1:37317","generation":0}
+[record] check: {"type":"check","peer":0,"name":"receipt-tagged-old-broker-generation-zero","ok":true,"detail":{"endpoint":"127.0.0.1:37317","generation":0},"at":"2026-12-11T20:35:05.134Z"}
+CHECK PASS genuine-duplicate-reports-get-distinct-queue-numbers {"key1":"EXT-REPORT-20261212-0008","jid1":"33eda86aac9c1cec4c7ebf3d","key2":"EXT-REPORT-20261212-0008-REGEN","jid2":"711fe0ede02de5ee46008810"}
+[record] check: {"type":"check","peer":0,"name":"genuine-duplicate-reports-get-distinct-queue-numbers","ok":true,"detail":{"key1":"EXT-REPORT-20261212-0008","jid1":"33eda86aac9c1cec4c7ebf3d","key2":"EXT-REPORT-20261212-0008-REGEN","jid2":"711fe0ede02de5ee4
+CHECK PASS genuine-duplicate-reports-each-have-receipt {"receipts":"[{:key=>\"EXT-REPORT-20261212-0008\", :jid=>\"33eda86aac9c1cec4c7ebf3d\", :endpoint=>\"127.0.0.1:36913\", :generation=>1, :state=>\"confirmed\", :attempts=>1, :error=>nil, :created_at=>16414.552326584, :updated_at=>16414.553681316}, {:key=>\"EXT-REPORT-20261212-0008-REGEN\", :jid=>\"711fe0ede02de5ee46008810\", :endpoint=>\"127.0.0.1:36913\", :generation=>1, :state=>\"confirmed\", :attempts=>1, :error=>nil, :created_at=>16414.553710859, :updated_at=>16414.554030333}]"}
+[record] check: {"type":"check","peer":0,"name":"genuine-duplicate-reports-each-have-receipt","ok":true,"detail":{"receipts":"[{:key=>\"EXT-REPORT-20261212-0008\", :jid=>\"33eda86aac9c1cec4c7ebf3d\", :endpoint=>\"127.0.0.1:36913\", :generation=>1, :state=>
+CHECK PASS new-proxy-pushed-both-genuine-reports {"new_stats":"{:tag=>\"new\", :port=>36913, :push_count=>2, :keys=>[\"EXT-REPORT-20261212-0008\", \"EXT-REPORT-20261212-0008-REGEN\"], :armed=>true, :injected=>false}"}
+[record] check: {"type":"check","peer":0,"name":"new-proxy-pushed-both-genuine-reports","ok":true,"detail":{"new_stats":"{:tag=>\"new\", :port=>36913, :push_count=>2, :keys=>[\"EXT-REPORT-20261212-0008\", \"EXT-REPORT-20261212-0008-REGEN\"], :armed=>true, 
+CHECK PASS same-content-different-key-not-coalesced {}
+[record] check: {"type":"check","peer":0,"name":"same-content-different-key-not-coalesced","ok":true,"detail":{},"at":"2026-12-11T20:35:05.138Z"}
+CHECK PASS old-broker-holds-exactly-one-delivery-for-business-key {"old_drain":"[{\"jid\"=>\"cb212162bfe0779cd5c4a747\", \"biz_key\"=>\"EXT-REPORT-20261212-0007#piece-0004\", \"args\"=>[{\"piece\"=>4, \"report_no\"=>\"R-2026-0007\"}], \"queue\"=>\"report-pieces\"}]"}
+[record] check: {"type":"check","peer":0,"name":"old-broker-holds-exactly-one-delivery-for-business-key","ok":true,"detail":{"old_drain":"[{\"jid\"=>\"cb212162bfe0779cd5c4a747\", \"biz_key\"=>\"EXT-REPORT-20261212-0007#piece-0004\", \"args\"=>[{\"piece\"=>
+CHECK PASS new-broker-holds-no-delivery-for-old-business-key {"new_drain":"[]"}
+[record] check: {"type":"check","peer":0,"name":"new-broker-holds-no-delivery-for-old-business-key","ok":true,"detail":{"new_drain":"[]"},"at":"2026-12-11T20:35:09.344Z"}
+CHECK PASS new-broker-holds-both-genuine-reports-with-matching-jids {"drain1":"[{\"jid\"=>\"33eda86aac9c1cec4c7ebf3d\", \"biz_key\"=>\"EXT-REPORT-20261212-0008\", \"args\"=>[{\"generated\"=>true, \"lines\"=>[{\"code\"=>\"A\", \"qty\"=>12}, {\"code\"=>\"B\", \"qty\"=>7}], \"report_no\"=>\"R-2026-0008\"}], \"queue\"=>\"report-pieces\"}]","drain2":"[{\"jid\"=>\"711fe0ede02de5ee46008810\", \"biz_key\"=>\"EXT-REPORT-20261212-0008-REGEN\", \"args\"=>[{\"generated\"=>true, \"lines\"=>[{\"code\"=>\"A\", \"qty\"=>12}, {\"code\"=>\"B\", \"qty\"=>7}], \"report_no\"=>\"R-2026-0008\"}], \"queue\"=>\"report-pieces\"}]","new_queue_keys":"[\"EXT-REPORT-20261212-0008\", \"EXT-REPORT-20261212-0008-REGEN\"]"}
+[record] check: {"type":"check","peer":0,"name":"new-broker-holds-both-genuine-reports-with-matching-jids","ok":true,"detail":{"drain1":"[{\"jid\"=>\"33eda86aac9c1cec4c7ebf3d\", \"biz_key\"=>\"EXT-REPORT-20261212-0008\", \"args\"=>[{\"generated\"=>true, \"
+[record] broker-rollback: {"type":"broker-rollback","to":"old-proxy","generation":2,"at":"2026-12-11T20:35:09.344Z"}
+CHECK PASS rollback-delivers-to-old-broker-with-receipt {"receipt":"{:key=>\"EXT-REPORT-20261212-0009#piece-1\", :jid=>\"2cdf5d44df129772b866d970\", :endpoint=>\"127.0.0.1:37317\", :generation=>2, :state=>\"confirmed\", :attempts=>1, :error=>nil, :created_at=>16418.762825899, :updated_at=>16418.763531474}","drain":"[{\"jid\"=>\"2cdf5d44df129772b866d970\", \"biz_key\"=>\"EXT-REPORT-20261212-0009#piece-1\", \"args\"=>[{\"piece\"=>1, \"report_no\"=>\"R-2026-0009\"}], \"queue\"=>\"report-pieces\"}]","history":"[{:at=>\"2026-12-11T20:35:03.749Z\", :url=>\"tcp://127.0.0.1:36913\", :generation=>1}, {:at=>\"2026-12-11T20:35:09.344Z\", :url=>\"tcp://127.0.0.1:37317\", :generation=>2}]"}
+[record] check: {"type":"check","peer":0,"name":"rollback-delivers-to-old-broker-with-receipt","ok":true,"detail":{"receipt":"{:key=>\"EXT-REPORT-20261212-0009#piece-1\", :jid=>\"2cdf5d44df129772b866d970\", :endpoint=>\"127.0.0.1:37317\", :generation=>2, :
+[record] cutover-summary: {"type":"cutover-summary","biz_key":"EXT-REPORT-20261212-0007#piece-0004","original_jid":"cb212162bfe0779cd5c4a747","repeat_jid":"cb212162bfe0779cd5c4a747","coalesced":true,"genuine":[{"key":"EXT-REPORT-20261212-0008","jid":"33eda86aac9c1ce
+CHECK PASS pending-capacity-default-is-256 {"capacity":256}
+[record] check: {"type":"check","peer":0,"name":"pending-capacity-default-is-256","ok":true,"detail":{"capacity":256},"at":"2026-12-11T20:35:11.551Z"}
+CHECK PASS ledger-holds-at-most-256-pending {"pending":256,"high_water":256}
+[record] check: {"type":"check","peer":0,"name":"ledger-holds-at-most-256-pending","ok":true,"detail":{"pending":256,"high_water":256},"at":"2026-12-11T20:35:11.551Z"}
+CHECK PASS cap-waiters-admit-and-settle-without-exceeding-256 {"high_water_pending":256,"waiter_keys":"[\"CAP-W0\", \"CAP-W1\", \"CAP-W2\", \"CAP-W3\"]"}
+[record] check: {"type":"check","peer":0,"name":"cap-waiters-admit-and-settle-without-exceeding-256","ok":true,"detail":{"high_water_pending":256,"waiter_keys":"[\"CAP-W0\", \"CAP-W1\", \"CAP-W2\", \"CAP-W3\"]"},"at":"2026-12-11T20:35:11.602Z"}
+[record] cap-check: {"type":"cap-check","capacity":256,"high_water_pending":256,"metrics":{"admitted":260,"coalesced":0,"retried":0,"confirmed":256,"failed":0,"evicted":4,"limit_waits":0},"at":"2026-12-11T20:35:11.602Z"}
+CHECK PASS three-production-peers-reported-health {"expected":3,"peers":"[{\"peer\"=>0, \"attempts\"=>518189, \"failures\"=>0, \"p95_ms\"=>0.328}, {\"peer\"=>1, \"attempts\"=>515868, \"failures\"=>0, \"p95_ms\"=>0.33}, {\"peer\"=>2, \"attempts\"=>514595, \"failures\"=>0, \"p95_ms\"=>0.331}]"}
+[record] check: {"type":"check","peer":0,"name":"three-production-peers-reported-health","ok":true,"detail":{"expected":3,"peers":"[{\"peer\"=>0, \"attempts\"=>518189, \"failures\"=>0, \"p95_ms\"=>0.328}, {\"peer\"=>1, \"attempts\"=>515868, \"failures\"=>0
+CHECK PASS health-commits-zero-failures-during-switch-and-rollback {"attempts":1548652,"successes":1548652,"failures":0,"per_peer":"[{\"peer\"=>0, \"attempts\"=>518189, \"failures\"=>0, \"p95_ms\"=>0.328}, {\"peer\"=>1, \"attempts\"=>515868, \"failures\"=>0, \"p95_ms\"=>0.33}, {\"peer\"=>2, \"attempts\"=>514595, \"failures\"=>0, \"p95_ms\"=>0.331}]"}
+[record] check: {"type":"check","peer":0,"name":"health-commits-zero-failures-during-switch-and-rollback","ok":true,"detail":{"attempts":1548652,"successes":1548652,"failures":0,"per_peer":"[{\"peer\"=>0, \"attempts\"=>518189, \"failures\"=>0, \"p95_ms\"=>
+[record] health-aggregate: {"type":"health-aggregate","peers":3,"attempts":1548652,"successes":1548652,"failures":0,"per_peer":[{"peer":0,"attempts":518189,"failures":0,"p95_ms":0.328},{"peer":1,"attempts":515868,"failures":0,"p95_ms":0.33},{"peer":2,"attempts":51459
+[record] acceptance-result: {"type":"acceptance-result","result":{"total":22,"passed":22,"failed":0},"result_path":"/work/acceptance/acceptance-result.json","at":"2026-12-11T20:35:48.659Z"}
+ACCEPTANCE_SUMMARY {"total":22,"passed":22,"failed":0,"result_path":"/work/acceptance/acceptance-result.json"}
+peer 1
+=== environment ===
+ruby 3.3.14 (2026-11-19 revision f4c37f481b) [aarch64-linux-gnu]
+LAB_PEER=1 LAB_PEERS=3
+LAB_OLD_HOST=10.4.3.2:7419
+LAB_NEW_HOST=10.4.3.3:7419
+=== acceptance driver ===
+LAB_TOPOLOGY peer=1 old=10.4.3.2:7419 new=10.4.3.3:7419 peers=3
+PEER_HEALTH_SUMMARY {"peer":1,"attempts":515868,"successes":515868,"failures":0,"p95_ms":0.33,"p99_ms":0.566,"old_attempts":257933,"new_attempts":257935,"errors":{}}
+[record] health-peer: {"peer":1,"attempts":515868,"successes":515868,"failures":0,"p95_ms":0.33,"p99_ms":0.566,"old_attempts":257933,"new_attempts":257935,"errors":{},"type":"health-peer","at":"2026-12-11T20:35:48.079Z"}
+peer 2
+=== environment ===
+ruby 3.3.14 (2026-11-19 revision f4c37f481b) [aarch64-linux-gnu]
+LAB_PEER=2 LAB_PEERS=3
+LAB_OLD_HOST=10.4.3.2:7419
+LAB_NEW_HOST=10.4.3.3:7419
+=== acceptance driver ===
+LAB_TOPOLOGY peer=2 old=10.4.3.2:7419 new=10.4.3.3:7419 peers=3
+PEER_HEALTH_SUMMARY {"peer":2,"attempts":514595,"successes":514595,"failures":0,"p95_ms":0.331,"p99_ms":0.566,"old_attempts":257297,"new_attempts":257298,"errors":{}}
+[record] health-peer: {"peer":2,"attempts":514595,"successes":514595,"failures":0,"p95_ms":0.331,"p99_ms":0.566,"old_attempts":257297,"new_attempts":257298,"errors":{},"type":"health-peer","at":"2026-12-11T20:35:47.969Z"}
+
+[exited with code 0]
