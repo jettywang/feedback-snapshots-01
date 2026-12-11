@@ -195,8 +195,23 @@ module Rinda
       signal
     end
 
-    def wait
-      @cond.wait
+    def wait(timeout=nil)
+      if timeout
+        @cond.wait(timeout)
+      else
+        @cond.wait
+      end
+    end
+
+    ##
+    # Seconds left before this template expires, or nil when it has no
+    # deadline.  Never returns a negative value.
+
+    def time_left
+      return nil unless @expires
+      return nil if @expires >= Time.at(2**31-1)
+      left = @expires - Time.now
+      left < 0 ? 0 : left
     end
 
     def read(tuple)
@@ -295,6 +310,12 @@ module Rinda
         @bin = []
       end
 
+      def snapshot
+        list = @bin.dup
+        list.reject! { |tuple| !tuple.alive? }
+        list
+      end
+
       def add(tuple)
         @bin.push(tuple)
       end
@@ -352,6 +373,26 @@ module Rinda
     def find_all(template)
       bin_for_find(template).find_all do |tuple|
         tuple.alive? && template.match(tuple)
+      end
+    end
+
+    ##
+    # Captures the entries which could match +template+, without evaluating
+    # the template itself.  The copy is made at C speed so the tuplespace lock
+    # is held only briefly, and the returned Array is independent of later
+    # additions and removals: callers may match against it once the lock is
+    # released.
+    def snapshot(template)
+      key = bin_key(template)
+      if key
+        bin = @hash[key]
+        bin ? bin.snapshot : []
+      else
+        list = []
+        @hash.each_value do |bin|
+          list.concat(bin.snapshot)
+        end
+        list
       end
     end
 
@@ -507,7 +548,7 @@ module Rinda
               notify_event('take', entry.value)
               return port ? nil : entry.value
             end
-            template.wait
+            template.wait(template.time_left)
           end
         ensure
           @take_waiter.delete(template)
@@ -529,10 +570,12 @@ module Rinda
         begin
           @read_waiter.push(template)
           start_keeper if template.expires
-          template.wait
-          raise RequestCanceledError if template.canceled?
-          raise RequestExpiredError if template.expired?
-          return template.found
+          while true
+            raise RequestCanceledError if template.canceled?
+            raise RequestExpiredError if template.expired?
+            return template.found if template.found
+            template.wait(template.time_left)
+          end
         ensure
           @read_waiter.delete(template)
         end
@@ -541,15 +584,24 @@ module Rinda
 
     ##
     # Returns all tuples matching +tuple+.  Does not remove the found tuples.
+    #
+    # The matching entries are captured in a single consistent snapshot while
+    # the tuplespace is locked, then matched after the lock is released.  This
+    # keeps one observation point for the caller without serializing other
+    # readers and takers behind a potentially long enumeration.
 
     def read_all(tuple)
-      template = WaitTemplateEntry.new(self, tuple, nil)
-      synchronize do
-        entry = @bag.find_all(template)
-        entry.collect do |e|
-          e.value
-        end
+      template = TemplateEntry.new(tuple)
+      entries = synchronize do
+        @bag.snapshot(template)
       end
+      entries.select! do |entry|
+        template.match(entry)
+      end
+      entries.collect! do |entry|
+        entry.value
+      end
+      entries
     end
 
     ##
