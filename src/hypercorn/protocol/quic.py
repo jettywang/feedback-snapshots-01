@@ -21,6 +21,7 @@ from aioquic.quic.packet import (
 )
 
 from .h3 import H3Protocol
+from .ticket_store import SessionTicketStore
 from ..config import Config
 from ..events import Closed, Event, RawData
 from ..typing import AppWrapper, ConnectionState, SingleTask, TaskGroup, WorkerContext
@@ -54,8 +55,25 @@ class QuicProtocol:
         self.task_group = task_group
         self.state = state
 
-        self.quic_config = QuicConfiguration(alpn_protocols=H3_ALPN, is_client=False)
-        self.quic_config.load_cert_chain(certfile=config.certfile, keyfile=config.keyfile)
+        self.ticket_store = SessionTicketStore()
+        self.quic_config = self._create_quic_config()
+
+    def _create_quic_config(self) -> QuicConfiguration:
+        quic_config = QuicConfiguration(alpn_protocols=H3_ALPN, is_client=False)
+        quic_config.load_cert_chain(certfile=self.config.certfile, keyfile=self.config.keyfile)
+        return quic_config
+
+    def reload_certificates(self) -> None:
+        """Reload the certificate material and invalidate outstanding tickets.
+
+        New connections and any session resumption are authenticated with the
+        freshly loaded material, while already established connections are left
+        untouched. Clearing the ticket store means a client can no longer resume
+        with a ticket issued against the retired material, so no stale, reusable
+        ticket survives the rotation.
+        """
+        self.quic_config = self._create_quic_config()
+        self.ticket_store.clear()
 
     @property
     def idle(self) -> bool:
@@ -89,6 +107,8 @@ class QuicProtocol:
                 quic_connection = QuicConnection(
                     configuration=self.quic_config,
                     original_destination_connection_id=header.destination_cid,
+                    session_ticket_fetcher=self.ticket_store.fetcher,
+                    session_ticket_handler=self.ticket_store.handler,
                 )
                 connection = _Connection(
                     cids={header.destination_cid, quic_connection.host_cid},

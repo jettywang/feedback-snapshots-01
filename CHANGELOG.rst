@@ -1,3 +1,11 @@
+Unreleased
+----------
+
+* Support rotating the HTTP/3 certificate material in place via
+  ``QuicProtocol.reload_certificates``, invalidating outstanding TLS session
+  tickets so new and resumed handshakes only use the current material while
+  established connections are left untouched.
+
 0.18.0 2025-11-08
 -----------------
 
