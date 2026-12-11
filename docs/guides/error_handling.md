@@ -69,6 +69,9 @@ Here is the break-down of exceptions that can be raised by Bunny:
         Bunny::NetworkFailure
         Bunny::NotAllowedError
 
+        Bunny::Channel::TransactionOutcomeUnknown
+        Bunny::Channel::BatchConfirmOutcomeUnknown
+
         Bunny::PossibleAuthenticationFailureError
           Bunny::AuthenticationFailureError
 
@@ -81,6 +84,25 @@ Here is the break-down of exceptions that can be raised by Bunny:
 
 The rest of the document describes the most common ones.
 See [Bunny exception definitions](https://raw.githubusercontent.com/ruby-amqp/bunny/master/lib/bunny/exceptions.rb) for more details.
+
+
+## Unknown Transaction and Confirm Outcomes
+
+AMQP 0.9.1 has no correlation identifiers for channel-level methods. A response can
+only be attributed to the request that immediately preceded it, so a response that
+arrives after its operation timed out cannot be told apart from the response to the
+next one.
+
+Bunny raises `Bunny::Channel::TransactionOutcomeUnknown` instead of guessing: the
+transaction may or may not have been committed. Later transactional operations on the
+same channel are refused until it is reopened, and a response that arrives late is
+discarded.
+
+The same applies to a batch published with
+`Bunny::Channel#basic_publish_batch_and_wait_for_confirms`, which raises
+`Bunny::Channel::BatchConfirmOutcomeUnknown` when a timeout or a connection recovery
+makes the confirms of the whole batch unattributable. Treat both as "unknown", never
+as a completed group, and reconcile by business ID before republishing.
 
 
 ## Initial RabbitMQ Connection Failures

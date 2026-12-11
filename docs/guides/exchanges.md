@@ -1165,6 +1165,68 @@ end
 `wait_for_confirms` blocks until all outstanding messages are acked or nacked.
 Returns `false` if any were nacked. The nacked message IDs are in `channel.nacked_set`.
 
+### Publishing a Batch as One Unit
+
+`basic_publish_batch` returns as soon as the frames are written; with tracking enabled,
+its confirms may arrive after the call returned. When a batch has to be known as a whole
+before continuing, use `basic_publish_batch_and_wait_for_confirms`:
+
+``` ruby
+ch.confirm_select(tracking: true)
+
+# returns only when every message in this batch was confirmed
+ch.basic_publish_batch_and_wait_for_confirms(messages, "", queue.name)
+```
+
+A nack raises `Bunny::MessageNacked`. A timeout or a connection recovery in the middle of
+the batch raises `Bunny::Channel::BatchConfirmOutcomeUnknown`: the batch may have been
+partially accepted, so it must neither be treated as done nor blindly republished as a
+whole.
+
+### Notification Groups
+
+`Bunny::NotificationGroup` builds on that for notifications that must become visible to
+subscribers as a whole or not at all:
+
+``` ruby
+publisher = Bunny::NotificationGroup::Publisher.new(ch)
+result = publisher.publish(x, routing_key: q.name, items: [
+  ["notification-1", payload_1],
+  ["notification-2", payload_2]
+])
+result.committed? # => true, every item was confirmed
+```
+
+Every item carries its group's sequence number, its index and a stable business ID in
+its headers. On the subscriber side, `Bunny::NotificationGroup::Assembler` hands a group
+over only once all of its items are available:
+
+``` ruby
+assembler = Bunny::NotificationGroup::Assembler.new
+
+q.subscribe(manual_ack: true) do |delivery_info, properties, payload|
+  outcome, items = assembler.handle(delivery_info, properties, payload)
+  items.each { |business_id, item_payload, _| show(business_id, item_payload) }
+
+  case outcome
+  when :incomplete
+    # a later item of the group is missing, requeue and retry
+    ch.basic_nack(delivery_info.delivery_tag, false, true)
+  else
+    ch.basic_ack(delivery_info.delivery_tag)
+  end
+end
+```
+
+Groups are handed over in the order the publisher accepted them, and items that were
+already shown are dropped. To keep that knowledge across a process reload, pass a
+persistent store:
+
+``` ruby
+store = Bunny::NotificationGroup::Assembler::FileSeenStore.new("/var/lib/app/seen-notifications.log")
+assembler = Bunny::NotificationGroup::Assembler.new(seen_store: store)
+```
+
 ### Learn More
 
 See RabbitMQ documentation on [Publisher Confirms](https://www.rabbitmq.com/docs/confirms) and [Publisher-side Data Safety](https://www.rabbitmq.com/docs/publishers#data-safety)

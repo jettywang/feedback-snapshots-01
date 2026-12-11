@@ -1,6 +1,46 @@
 ## Changes between Bunny 3.6.0 and 3.7.0 (in development)
 
-No changes yet.
+### A Late `tx.commit-ok` Is No Longer Reported as the Next Commit's Success
+
+AMQP 0.9.1 has no correlation identifiers for channel-level methods, so a response can
+only be attributed to the request that immediately preceded it. `Channel#tx_select`,
+`#tx_commit` and `#tx_rollback` used to wait on the shared response queue for "any"
+response. A `tx.commit-ok` that arrived after its operation had timed out satisfied the
+next `tx_commit`, so a group whose transaction had not committed was reported as
+successfully published.
+
+Transactional responses now use their own, ordered response queue. If a transactional
+operation times out, `Bunny::Channel::TransactionOutcomeUnknown` is raised: the outcome
+is neither a success nor a rollback, and further transactional operations on that
+channel are refused until it is reopened. A response that arrives late is discarded
+instead of being attributed to a later transaction.
+
+### `Channel#basic_publish_batch_and_wait_for_confirms`
+
+A batch publishing method that waits for the confirms of the whole batch even when
+tracking is enabled with an `outstanding_limit`. A successful return means every message
+in the batch was accepted by the broker. A nack raises `Bunny::MessageNacked`; a timeout
+or a connection recovery in the middle of the batch raises
+`Bunny::Channel::BatchConfirmOutcomeUnknown` instead of returning a partial success.
+
+`Channel#basic_publish_batch_with_properties_and_wait_for_confirms` does the same for
+messages that already carry their own properties and headers.
+
+### `Bunny::NotificationGroup` for Groups That Must Be Visible as a Whole
+
+A new `Bunny::NotificationGroup` module publishes groups of notifications that must
+become visible to subscribers all at once or not at all, and assembles them on the
+subscriber side.
+
+ * `Bunny::NotificationGroup::Publisher#publish` writes a whole group on one channel and
+   waits for all of its publisher confirms before returning
+ * each item carries its group's consecutive sequence number, its index and a stable
+   business ID in its headers
+ * `Bunny::NotificationGroup::Assembler` hands a group to the application only when
+   every item is available, in item order, and in the order the publisher accepted the
+   groups in; a missing tail is reported as `:incomplete` with the missing indexes
+ * redelivered items and items shown before a process reload are dropped, either with
+   the in-memory `Assembler::SeenStore` or the persistent `Assembler::FileSeenStore`
 
 
 ## Changes between Bunny 3.5.0 and 3.6.0 (Nov 9, 2026)

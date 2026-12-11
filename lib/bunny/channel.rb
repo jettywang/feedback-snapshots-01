@@ -213,6 +213,23 @@ module Bunny
 
       @unconfirmed_set_mutex = @connection.mutex_impl.new
 
+      # Transactional responses are matched on their own queue: a response that
+      # arrives after its request timed out must never satisfy a later request,
+      # see #request_tx_response. @tx_gate serializes transactional operations,
+      # @tx_state_mutex guards the uncertainty flag only (the reader thread
+      # must be able to deliver a response while a request is waiting).
+      @tx_gate        = @connection.mutex_impl.new
+      @tx_state_mutex = @connection.mutex_impl.new
+      @tx_continuations = new_continuation
+      @tx_uncertain     = false
+      @tx_waiter        = false
+
+      @batch_confirm_mutex = @connection.mutex_impl.new
+      @batch_confirm_continuations = new_continuation
+      @batch_confirm_waiter = false
+      # bumped on every connection recovery, see #wait_for_batch_confirms
+      @confirm_generation = 0
+
       # Publisher confirm tracking (initialized before reset_continuations)
       @confirms_tracking_enabled = false
       @outstanding_limit = nil
@@ -270,6 +287,14 @@ module Bunny
       @frame_max = @connection.frame_max
 
       @status = :open
+
+      # A reopened channel starts a fresh transactional state. A waiter woken
+      # by the previous connection's recovery consumes its own sentinel; any
+      # response still queued belongs to the connection that is gone.
+      @tx_state_mutex.synchronize do
+        @tx_uncertain = false
+        @tx_continuations = new_continuation
+      end
 
       self
     end
@@ -1792,46 +1817,26 @@ module Bunny
     # @return [AMQ::Protocol::Tx::SelectOk] RabbitMQ response
     # @api public
     def tx_select
-      raise_if_no_longer_open!
-
-      @connection.send_frame(AMQ::Protocol::Tx::Select.encode(@id))
-      with_continuation_timeout do
-        @last_tx_select_ok = wait_on_continuations
+      request_tx_response(AMQ::Protocol::Tx::SelectOk,
+                          AMQ::Protocol::Tx::Select.encode(@id)) do
+        @tx_mode = true
       end
-      raise_if_continuation_resulted_in_a_channel_error!
-      @tx_mode = true
-
-      @last_tx_select_ok
     end
 
     # Commits current transaction
     # @return [AMQ::Protocol::Tx::CommitOk] RabbitMQ response
     # @api public
     def tx_commit
-      raise_if_no_longer_open!
-
-      @connection.send_frame(AMQ::Protocol::Tx::Commit.encode(@id))
-      with_continuation_timeout do
-        @last_tx_commit_ok = wait_on_continuations
-      end
-      raise_if_continuation_resulted_in_a_channel_error!
-
-      @last_tx_commit_ok
+      request_tx_response(AMQ::Protocol::Tx::CommitOk,
+                          AMQ::Protocol::Tx::Commit.encode(@id))
     end
 
     # Rolls back current transaction
     # @return [AMQ::Protocol::Tx::RollbackOk] RabbitMQ response
     # @api public
     def tx_rollback
-      raise_if_no_longer_open!
-
-      @connection.send_frame(AMQ::Protocol::Tx::Rollback.encode(@id))
-      with_continuation_timeout do
-        @last_tx_rollback_ok = wait_on_continuations
-      end
-      raise_if_continuation_resulted_in_a_channel_error!
-
-      @last_tx_rollback_ok
+      request_tx_response(AMQ::Protocol::Tx::RollbackOk,
+                          AMQ::Protocol::Tx::Rollback.encode(@id))
     end
 
     # @return [Boolean] true if this channel has transactions enabled
@@ -1841,9 +1846,170 @@ module Bunny
 
     # @endgroup
 
+    # Raised when a transactional operation cannot be attributed to a single
+    # broker response, for example because a previous response arrived too late.
+    # The outcome of the transaction is unknown: the caller must not treat the
+    # group as either committed or rolled back.
+    #
+    # @api public
+    # @see Bunny::Channel#tx_commit
+    class TransactionOutcomeUnknown < Exception
+      # @return [Boolean] true when the connection was recovered, so a new
+      #   connection has no ambiguous response left to attribute
+      attr_reader :channel_recovered
 
+      def initialize(message, channel_recovered: false)
+        super(message)
+        @channel_recovered = channel_recovered
+      end
+    end
 
-    # @group Publisher Confirms (confirm.*)
+    # Sends a transactional method and waits for its own response.
+    #
+    # AMQP 0.9.1 has no correlation identifiers for channel-level methods, so a
+    # response can only be attributed to the request that immediately preceded
+    # it on the same channel. A response that arrives after its operation timed
+    # out therefore must not be taken as the response to the next operation.
+    #
+    # Transactional responses are kept in a queue of their own, in order. When
+    # an operation times out its transaction is marked failed: the response, if
+    # it ever arrives, is discarded instead of satisfying a later commit, and
+    # every later transactional operation also fails until the channel is
+    # reopened. That keeps a previous group's commit from being reported as the
+    # next group's success.
+    #
+    # @private
+    def request_tx_response(response_class, frame, &on_success)
+      raise_if_no_longer_open!
+
+      @tx_gate.synchronize do
+        if @tx_state_mutex.synchronize { @tx_uncertain }
+          raise TransactionOutcomeUnknown,
+                "A previous transactional operation on this channel timed out; " \
+                "reopen the channel before starting another transaction"
+        end
+
+        @tx_state_mutex.synchronize { @tx_waiter = true }
+        begin
+          @connection.send_frame(frame)
+          # a response can arrive before polling starts, hence the queue
+          response = with_continuation_timeout { wait_for_tx_response }
+        rescue ::Timeout::Error, Bunny::ClientTimeout
+          # The broker may still respond and may still have committed the
+          # transaction, so this is neither a success nor a rollback. Marking
+          # the channel uncertain makes the response, if it arrives, get
+          # discarded instead of satisfying a later commit.
+          @tx_state_mutex.synchronize { @tx_uncertain = true }
+          raise TransactionOutcomeUnknown,
+                "Timed out waiting for #{response_class.name.split('::').last}; the transaction " \
+                "may still have been committed and its outcome is unknown"
+        rescue TransactionOutcomeUnknown => e
+          # A recovered connection has no ambiguous response left, so only a
+          # late response on the same connection poisons later transactions.
+          @tx_state_mutex.synchronize { @tx_uncertain = true } unless e.channel_recovered
+          raise
+        ensure
+          @tx_state_mutex.synchronize { @tx_waiter = false }
+        end
+
+        raise_if_continuation_resulted_in_a_channel_error!
+        on_success&.call
+        response
+      end
+    end
+
+    # @private
+    def wait_for_tx_response
+      loop do
+        method = if @connection.threaded
+                   @tx_continuations.poll(@connection.continuation_timeout)
+                 else
+                   @connection.reader_loop.run_once until @tx_continuations.length > 0
+                   @tx_continuations.pop
+                 end
+
+        case method
+        when AMQ::Protocol::Tx::SelectOk, AMQ::Protocol::Tx::CommitOk, AMQ::Protocol::Tx::RollbackOk
+          return method
+        when AMQ::Protocol::Channel::Close
+          return method
+        when :connection_lost
+          raise TransactionOutcomeUnknown.new(
+            "The connection was lost while waiting for a transactional response; " \
+            "the transaction may or may not have been committed",
+            channel_recovered: true
+          )
+        else
+          @logger.warn "Received an unexpected #{method.inspect} while waiting for a " \
+                       "transactional response on channel #{@id}, ignoring it"
+        end
+      end
+    end
+
+    # @private
+    def handle_tx_response(method)
+      drop = @tx_state_mutex.synchronize { @tx_uncertain }
+      if drop
+        @logger.warn "Dropping #{method.class.name.split('::').last} on channel #{@id} " \
+                     "because a previous transactional operation timed out"
+      else
+        @tx_continuations.push(method)
+      end
+    end
+
+    # @endgroup
+
+    # Publishes a batch and blocks until the broker confirmed (or nacked)
+    # every message in it, including when tracking is enabled with an
+    # `outstanding_limit`.
+    #
+    # Unlike {#basic_publish_batch}, this method always waits for the confirms
+    # of this very batch before it returns, so a successful return is a
+    # per-group outcome: either the whole batch was accepted by the broker or
+    # an exception is raised.
+    #
+    # Only one such batch may be in flight per channel at a time; this is
+    # enforced by a dedicated mutex.
+    #
+    # @param [Array<String>] payloads
+    # @param [String, Bunny::Exchange] exchange
+    # @param [String] routing_key
+    # @param [Hash] opts Publishing options (applied to all messages)
+    # @return [self]
+    # @raise [Bunny::MessageNacked] if the broker nacked any message in the batch
+    # @raise [Bunny::BatchConfirmOutcomeUnknown] if confirms cannot be
+    #   attributed to this batch (e.g. after a timeout or connection recovery)
+    # @api public
+    def basic_publish_batch_and_wait_for_confirms(payloads, exchange, routing_key, opts = {})
+      raise ArgumentError, "payloads must be an Array" unless payloads.is_a?(Array)
+      basic_publish_batch_frames(payloads, exchange, routing_key, opts) do |start_seq, last_seq, generation|
+        wait_for_batch_confirms(start_seq, last_seq, generation)
+      end
+
+      self
+    end
+
+    # Like {#basic_publish_batch_and_wait_for_confirms} but takes fully
+    # prepared publish options for every message, which already contain their
+    # own headers.
+    #
+    # @param [Array<String>] payloads
+    # @param [Array<Hash>] per_message_opts One options hash per payload
+    # @param [String, Bunny::Exchange] exchange
+    # @param [String] routing_key
+    # @return [self]
+    # @api public
+    def basic_publish_batch_with_properties_and_wait_for_confirms(payloads, per_message_opts, exchange, routing_key)
+      raise ArgumentError, "payloads and per_message_opts must have the same size" unless payloads.size == per_message_opts.size
+
+      basic_publish_batch_frames(payloads, exchange, routing_key, nil, per_message_opts) do |start_seq, last_seq, generation|
+        wait_for_batch_confirms(start_seq, last_seq, generation)
+      end
+
+      self
+    end
+
+    # @endgroup
 
     # @return [Boolean] true if this channel has Publisher Confirms enabled, false otherwise
     # @api public
@@ -1917,7 +2083,132 @@ module Bunny
       read_and_reset_only_acks_received
     end
 
+    # @private
+    def basic_publish_batch_frames(payloads, exchange, routing_key, opts = nil, per_message_opts = nil)
+      raise_if_no_longer_open!
+      return self if payloads.empty?
+
+      unless using_publisher_confirmations?
+        raise ArgumentError, "publisher confirms must be enabled on this channel"
+      end
+      if per_message_opts && per_message_opts.size != payloads.size
+        raise ArgumentError, "per-message options must match the payloads"
+      end
+
+      batch_mutex.synchronize do
+        # Sampled before the batch is registered: a recovery that starts while
+        # the batch is in flight changes the generation and makes the outcome
+        # unknown instead of silently accepting the old connection's confirms.
+        generation = @unconfirmed_set_mutex.synchronize do
+          @batch_confirm_waiter = true
+          @confirm_generation
+        end
+        start_seq = @unconfirmed_set_mutex.synchronize do
+          first = @next_publish_seq_no
+          seq = first
+          payloads.size.times do
+            @unconfirmed_set.add(seq)
+            seq += 1
+          end
+          @next_publish_seq_no = seq
+          first
+        end
+        last_seq = start_seq + payloads.size - 1
+
+        begin
+          data = +""
+          payloads.each_with_index do |payload, index|
+            message_opts = per_message_opts ? per_message_opts[index] : opts
+            frames = AMQ::Protocol::Basic::Publish.encode(@id,
+              payload,
+              batch_opts(message_opts),
+              exchange.is_a?(Bunny::Exchange) ? exchange.name : exchange,
+              routing_key,
+              message_opts[:mandatory],
+              false,
+              @frame_max)
+            frames.each { |frame| data << frame.encode }
+          end
+          @connection.send_raw_without_timeout(data, self)
+
+          yield start_seq, last_seq, generation
+        ensure
+          @unconfirmed_set_mutex.synchronize { @batch_confirm_waiter = false }
+        end
+      end
+
+      self
+    end
+
     # @endgroup
+
+    # Raised when the broker's confirms for a batch cannot be attributed to
+    # that batch with certainty, for example because the connection was lost
+    # while the batch was in flight. The batch may have been partially or
+    # fully accepted, so it must not be reported as a success nor blindly
+    # republished as a whole.
+    #
+    # @api public
+    class BatchConfirmOutcomeUnknown < Exception; end
+
+    # @private
+    def batch_mutex
+      @batch_confirm_mutex
+    end
+
+    # @private
+    def batch_opts(opts)
+      merged = opts.dup
+      merged[:delivery_mode] ||= opts.fetch(:persistent, true) ? 2 : 1
+      merged[:content_type]  ||= DEFAULT_CONTENT_TYPE
+      merged[:priority]      ||= 0
+      merged
+    end
+
+    # Waits until every sequence number in the given range is confirmed.
+    # A nack of any message in the range raises MessageNacked; an unavailable
+    # outcome (channel closed, connection lost) raises BatchConfirmOutcomeUnknown.
+    # @private
+    def wait_for_batch_confirms(start_seq, last_seq, generation)
+      timeout_ms = @confirm_timeout || @connection.continuation_timeout
+      range = (start_seq..last_seq)
+
+      loop do
+        nacked = @unconfirmed_set_mutex.synchronize { range.find { |n| @nacked_set.include?(n) } }
+        if nacked
+          raise MessageNacked.new("Message #{nacked} in a published batch was nacked", nacked)
+        end
+
+        remaining = @unconfirmed_set_mutex.synchronize do
+          if @confirm_generation != generation
+            # The connection was recovered and the previous generation's
+            # confirms can no longer arrive. The batch may have been partially
+            # or fully accepted on the old connection.
+            raise BatchConfirmOutcomeUnknown,
+                  "The connection was recovered while waiting for the batch's publisher confirms; " \
+                  "the batch may have been partially accepted"
+          end
+          range.select { |n| @unconfirmed_set.include?(n) }
+        end
+        break if remaining.empty?
+
+        unless open?
+          raise BatchConfirmOutcomeUnknown,
+                "Channel #{@id} closed while waiting for the batch's publisher confirms; " \
+                "the batch may have been partially accepted"
+        end
+
+        # Confirm delivery signals this queue; it is used only by batch waits
+        # so that a previous batch's signal cannot satisfy this one.
+        begin
+          @batch_confirm_continuations.poll(timeout_ms)
+        rescue ::Timeout::Error
+          raise BatchConfirmOutcomeUnknown,
+                "Timed out waiting for publisher confirms for the batch " \
+                "(sequence numbers #{start_seq}..#{last_seq})"
+        end
+      end
+    end
 
 
     # @group Misc
@@ -1973,6 +2264,8 @@ module Bunny
     def recover_from_network_failure
       @logger.debug { "Recovering channel #{@id} after network failure" }
       release_all_continuations
+      # the connection is new, no response from the previous one can arrive
+      @tx_state_mutex.synchronize { @tx_uncertain = false }
 
       recover_prefetch_setting
       recover_confirm_mode
@@ -2007,6 +2300,9 @@ module Bunny
             @per_message_continuations.clear
           end
         end
+
+        @confirm_generation += 1
+        @batch_confirm_continuations.push(:generation_changed)
 
         @outstanding_limit_cond&.broadcast
       end
@@ -2222,9 +2518,7 @@ module Bunny
         unregister_consumer(method.consumer_tag)
         delete_recorded_consumer(method.consumer_tag)
       when AMQ::Protocol::Tx::SelectOk, AMQ::Protocol::Tx::CommitOk, AMQ::Protocol::Tx::RollbackOk then
-        @continuations.push(method)
-      when AMQ::Protocol::Tx::SelectOk then
-        @continuations.push(method)
+        handle_tx_response(method)
       when AMQ::Protocol::Confirm::SelectOk then
         @continuations.push(method)
       when AMQ::Protocol::Basic::Ack then
@@ -2244,6 +2538,11 @@ module Bunny
           @last_channel_error = instantiate_channel_level_exception(method)
           @continuations.push(method)
         end
+        # wake waiters after the error is recorded so that they can report it
+        @tx_state_mutex.synchronize do
+          @tx_continuations.push(method) if @tx_waiter
+        end
+        @batch_confirm_continuations.push(:closed) if @batch_confirm_waiter
 
       when AMQ::Protocol::Channel::CloseOk then
         @continuations.push(method)
@@ -2329,6 +2628,10 @@ module Bunny
         @only_acks_received = (@only_acks_received && !nack)
 
         @confirms_continuations.push(true) if @unconfirmed_set.empty?
+
+        # Wake a batch wait without handing it a signal it could confuse with
+        # its own; the waiter re-checks its sequence range either way.
+        @batch_confirm_continuations.push(:ack) if @batch_confirm_waiter
 
         # Signal per-message continuations (only used when tracking without limit)
         if @confirms_tracking_enabled && !@throttle_publishes
@@ -2474,6 +2777,19 @@ module Bunny
 
       if @outstanding_limit_cond
         @unconfirmed_set_mutex.synchronize { @outstanding_limit_cond.broadcast }
+      end
+      # A batch and a transaction cannot be completed once the connection is
+      # gone, so wake their waiters instead of letting them sit until a timeout.
+      # The generation bump also stops a waiter that raced past the wake-up.
+      @unconfirmed_set_mutex.synchronize do
+        if @batch_confirm_waiter
+          @confirm_generation += 1
+          @batch_confirm_continuations.push(:connection_lost)
+        end
+      end
+      @tx_state_mutex.synchronize do
+        @tx_continuations.push(:connection_lost) if @tx_waiter
+        @tx_uncertain = true
       end
 
       reset_continuations
@@ -2733,7 +3049,11 @@ module Bunny
       @continuations           = new_continuation
       @confirms_continuations  = new_continuation
       @basic_get_continuations = new_continuation
+      @batch_confirm_continuations = new_continuation
       @per_message_continuations_mutex.synchronize { @per_message_continuations.clear }
+      # A new queue: a waiter woken by #release_all_continuations may not have
+      # consumed its sentinel yet. #open replaces it for a new connection.
+      @tx_continuations = new_continuation
     end
 
     # @private
