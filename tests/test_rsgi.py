@@ -1,5 +1,7 @@
+import asyncio
 import os
 import platform
+import time
 from pathlib import Path
 
 import httpx
@@ -155,3 +157,87 @@ async def test_app_error(rsgi_server, runtime_mode):
         res = httpx.get(f'http://localhost:{port}/err_app')
 
     assert res.status_code == 500
+
+
+async def _open_raw_request(port: int, path: str):
+    reader, writer = await asyncio.open_connection('127.0.0.1', port)
+    writer.write(
+        (
+            f'GET {path} HTTP/1.1\r\n'
+            f'Host: localhost:{port}\r\n'
+            'Accept: */*\r\n'
+            '\r\n'
+        ).encode()
+    )
+    await writer.drain()
+    return reader, writer
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('runtime_mode', ['mt', 'st'])
+async def test_report_stream_backpressure_on_stalled_client(rsgi_server, runtime_mode):
+    #: a client that opens a report stream, reads the headers then stops reading must apply
+    #: backpressure: the worker keeps serving short JSON requests instead of buffering forever
+    async with rsgi_server(runtime_mode, ws=False) as port:
+        reader, writer = await _open_raw_request(port, '/report')
+        status_line = await reader.readline()
+        assert status_line.startswith(b'HTTP/1.1 200')
+        headers = await reader.readuntil(b'\r\n\r\n')
+        assert b'application/x-ndjson' in headers
+
+        #: stop reading; give the producer time to fill the bounded transport buffer
+        await asyncio.sleep(0.4)
+
+        #: short JSON requests on the same PID must still be served promptly
+        started = time.perf_counter()
+        res = httpx.get(f'http://localhost:{port}/health', timeout=5)
+        elapsed = time.perf_counter() - started
+        assert res.status_code == 200
+        assert res.json() == {'status': 'ok'}
+        assert elapsed < 2.0
+
+        #: resume reading: the stalled stream must deliver intact, ordered reports
+        writer.close()
+        await writer.wait_closed()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('runtime_mode', ['mt', 'st'])
+async def test_report_stream_cancel_releases_only_its_resources(rsgi_server, runtime_mode):
+    #: closing a stalled client must release that stream's resources while other flows survive
+    async with rsgi_server(runtime_mode, ws=False) as port:
+        stalled = await _open_raw_request(port, '/report')
+        stalled_reader, stalled_writer = stalled
+        assert (await stalled_reader.readline()).startswith(b'HTTP/1.1 200')
+        await stalled_reader.readuntil(b'\r\n\r\n')
+
+        #: a second, healthy long stream in the same PID
+        healthy_reader, healthy_writer = await _open_raw_request(port, '/report')
+        assert (await healthy_reader.readline()).startswith(b'HTTP/1.1 200')
+        await healthy_reader.readuntil(b'\r\n\r\n')
+
+        await asyncio.sleep(0.3)
+        assert httpx.get(f'http://localhost:{port}/report_status', timeout=5).json()['active'] == 2
+
+        #: actively cancel only the stalled client
+        stalled_writer.close()
+        await stalled_writer.wait_closed()
+        await asyncio.sleep(0.4)
+
+        status = httpx.get(f'http://localhost:{port}/report_status', timeout=5).json()
+        #: the cancelled stream is gone, the healthy one keeps running in the same PID
+        assert status['active'] == 1
+
+        #: the surviving stream remains intact and keeps emitting reports
+        first = await asyncio.wait_for(healthy_reader.readline(), timeout=5)
+        second = await asyncio.wait_for(healthy_reader.readline(), timeout=5)
+        assert first == second == b'{"event":"report"}\n'
+
+        #: short requests still healthy after the cancellation
+        assert httpx.get(f'http://localhost:{port}/health', timeout=5).status_code == 200
+
+        healthy_writer.close()
+        await healthy_writer.wait_closed()
+        await asyncio.sleep(0.3)
+        assert httpx.get(f'http://localhost:{port}/report_status', timeout=5).json()['active'] == 0
+

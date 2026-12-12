@@ -42,6 +42,42 @@ async def stream(_, protocol: HTTPProtocol):
         await trx.send_bytes(b'test')
 
 
+#: report-stream backpressure/cancellation fixtures
+active_report_streams = 0
+report_total_pushes = 0
+
+
+async def report_stream(_, protocol: HTTPProtocol):
+    global active_report_streams, report_total_pushes
+    active_report_streams += 1
+    trx = protocol.response_stream(
+        200,
+        [('content-type', 'application/x-ndjson'), ('cache-control', 'no-store')],
+    )
+    try:
+        while True:
+            #: a small JSON report, produced indefinitely like a live reporting feed
+            report_total_pushes += 1
+            await trx.send_bytes(b'{"event":"report"}\n')
+    except Exception:
+        #: transport closed (client gone / actively cancelled): release this stream only
+        pass
+    finally:
+        active_report_streams -= 1
+
+
+async def report_status(_, protocol: HTTPProtocol):
+    protocol.response_bytes(
+        200,
+        [('content-type', 'application/json')],
+        ('{"active":%d,"pushes":%d}' % (active_report_streams, report_total_pushes)).encode('utf8'),
+    )
+
+
+async def health(_, protocol: HTTPProtocol):
+    protocol.response_bytes(200, [('content-type', 'application/json')], b'{"status":"ok"}')
+
+
 async def file(scope: Scope, protocol: HTTPProtocol):
     path = pathlib.Path.cwd() / 'tests' / 'fixtures' / 'static' / 'media.png'
     protocol.response_file(200, [('content-type', 'image/png'), ('content-length', '95')], str(path))
@@ -137,6 +173,9 @@ def app(scope, protocol):
         '/file': file,
         '/file_range': file_range,
         '/stream': stream,
+        '/report': report_stream,
+        '/report_status': report_status,
+        '/health': health,
         '/ws_reject': ws_reject,
         '/ws_info': ws_info,
         '/ws_echo': ws_echo,

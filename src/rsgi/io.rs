@@ -23,8 +23,12 @@ use crate::{
 
 pub(crate) type WebsocketDetachedTransport = (i32, bool, Option<WSTxStream>);
 
+//: bounded channel so a client that stops reading applies backpressure instead of letting the
+//: application queue an unbounded amount of data; matches the ASGI transport capacity
+const STREAM_CHANNEL_CAPACITY: usize = 4;
+
 struct ResponseBodyStream {
-    inner: mpsc::UnboundedReceiver<body::Bytes>,
+    inner: mpsc::Receiver<body::Bytes>,
     closed: Arc<SetOnce<()>>,
 }
 
@@ -57,8 +61,8 @@ impl body::Body for ResponseBodyStream {
 }
 
 impl ResponseBodyStream {
-    fn new(notify: Arc<SetOnce<()>>) -> (mpsc::UnboundedSender<body::Bytes>, Self) {
-        let (body_tx, body_rx) = mpsc::unbounded_channel::<body::Bytes>();
+    fn new(notify: Arc<SetOnce<()>>) -> (mpsc::Sender<body::Bytes>, Self) {
+        let (body_tx, body_rx) = mpsc::channel::<body::Bytes>(STREAM_CHANNEL_CAPACITY);
         let slf = Self {
             inner: body_rx,
             closed: notify,
@@ -69,12 +73,35 @@ impl ResponseBodyStream {
 
 #[pyclass(frozen, module = "granian._granian")]
 pub(crate) struct RSGIHTTPStreamTransport {
-    tx: mpsc::UnboundedSender<body::Bytes>,
+    rt: RuntimeRef,
+    tx: mpsc::Sender<body::Bytes>,
 }
 
 impl RSGIHTTPStreamTransport {
-    pub fn new(transport: mpsc::UnboundedSender<body::Bytes>) -> Self {
-        Self { tx: transport }
+    pub fn new(rt: RuntimeRef, transport: mpsc::Sender<body::Bytes>) -> Self {
+        Self { rt, tx: transport }
+    }
+
+    #[inline]
+    fn send<'p>(&self, py: Python<'p>, data: body::Bytes) -> PyResult<Bound<'p, PyAny>> {
+        match self.tx.try_send(data) {
+            //: room available: resolve immediately without crossing into the runtime
+            Ok(()) => empty_future_into_py(py),
+            //: peer gone (response body dropped, including client disconnect): surface the
+            //: stream-closed error synchronously so the app can unwind and release its resources
+            Err(mpsc::error::TrySendError::Closed(_)) => err_future_into_py(py, error_stream!()),
+            //: channel full because the client stopped reading: park the application task until
+            //: the transport drains, applying backpressure instead of buffering unbounded data
+            Err(mpsc::error::TrySendError::Full(data)) => {
+                let tx = self.tx.clone();
+                future_into_py_futlike(self.rt.clone(), py, async move {
+                    match tx.send(data).await {
+                        Ok(()) => FutureResultToPy::None,
+                        _ => FutureResultToPy::Err(error_stream!()),
+                    }
+                })
+            }
+        }
     }
 }
 
@@ -84,17 +111,11 @@ impl RSGIHTTPStreamTransport {
 impl RSGIHTTPStreamTransport {
     fn send_bytes<'p>(&self, py: Python<'p>, data: Cow<[u8]>) -> PyResult<Bound<'p, PyAny>> {
         let bdata = body::Bytes::from(std::convert::Into::<Box<[u8]>>::into(data));
-        match self.tx.send(bdata) {
-            Ok(()) => empty_future_into_py(py),
-            _ => err_future_into_py(py, error_stream!()),
-        }
+        self.send(py, bdata)
     }
 
     fn send_str<'p>(&self, py: Python<'p>, data: String) -> PyResult<Bound<'p, PyAny>> {
-        match self.tx.send(body::Bytes::from(data)) {
-            Ok(()) => empty_future_into_py(py),
-            _ => err_future_into_py(py, error_stream!()),
-        }
+        self.send(py, body::Bytes::from(data))
     }
 }
 
@@ -255,7 +276,7 @@ impl RSGIHTTPProtocol {
                 headers,
                 BodyExt::boxed(body_stream),
             )));
-            let trx = Py::new(py, RSGIHTTPStreamTransport::new(body_tx))?;
+            let trx = Py::new(py, RSGIHTTPStreamTransport::new(self.rt.clone(), body_tx))?;
             return Ok(trx.into_bound(py));
         }
         error_proto!()
