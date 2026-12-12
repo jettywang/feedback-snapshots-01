@@ -56,6 +56,7 @@ class WebsocketImplProtocol:
     connection_lost_waiter: asyncio.Future | None
     keepalive_ping_task: asyncio.Task | None
     auto_closer_task: asyncio.Task | None
+    inbound_tasks: set[asyncio.Task]
 
     def __init__(
         self,
@@ -85,6 +86,33 @@ class WebsocketImplProtocol:
         self.keepalive_ping_task = None
         self.auto_closer_task = None
         self.connection_lost_waiter = None
+        # Tasks spawned from data_received/eof_received to parse and feed
+        # frames into the assembler. They may block in assembler.put() while
+        # a slow consumer holds the single-message chamber; tracking them
+        # lets connection teardown settle them instead of leaking tasks and
+        # their parsed frame backlog.
+        self.inbound_tasks = set()
+
+    def _spawn_inbound(self, coro) -> asyncio.Task:
+        task = asyncio.create_task(coro)
+        self.inbound_tasks.add(task)
+        task.add_done_callback(self._inbound_task_done)
+        return task
+
+    def _inbound_task_done(self, task: asyncio.Task) -> None:
+        self.inbound_tasks.discard(task)
+        if task.cancelled():
+            return
+        exc = task.exception()
+        if exc is not None:
+            websockets_logger.warning(
+                "Websocket inbound frame processing failed: %r", exc
+            )
+
+    def _cancel_inbound_tasks(self) -> None:
+        for task in list(self.inbound_tasks):
+            if not task.done():
+                task.cancel()
 
     @property
     def subprotocol(self):
@@ -821,7 +849,7 @@ class WebsocketImplProtocol:
         data_to_send = self.ws_proto.data_to_send()
         events_to_process = self.ws_proto.events_received()
         if len(data_to_send) > 0 or len(events_to_process) > 0:
-            asyncio.create_task(
+            self._spawn_inbound(
                 self.async_data_received(data_to_send, events_to_process)
             )
 
@@ -851,7 +879,7 @@ class WebsocketImplProtocol:
         self.ws_proto.receive_eof()
         data_to_send = self.ws_proto.data_to_send()
         events_to_process = self.ws_proto.events_received()
-        asyncio.create_task(
+        self._spawn_inbound(
             self.async_eof_received(data_to_send, events_to_process)
         )
         return False
@@ -866,6 +894,11 @@ class WebsocketImplProtocol:
             self.ws_proto.fail(code=1006)
             self.ws_proto.state = CLOSED
 
+        # Settle any inbound parsing/assembly task still blocked on a slow
+        # consumer's message chamber so no task or parsed backlog survives
+        # the connection. Per-connection state means other rooms/connections
+        # are unaffected.
+        self._cancel_inbound_tasks()
         self.abort_pings()
         if self.connection_lost_waiter:
             self.connection_lost_waiter.set_result(None)
