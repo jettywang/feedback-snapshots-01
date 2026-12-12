@@ -1,6 +1,29 @@
 ## Changes between Bunny 3.6.0 and 3.7.0 (in development)
 
-No changes yet.
+### New `Bunny::DualWriter` for Two-Endpoint Migrations
+
+`Bunny::DualWriter` publishes every message to two independent RabbitMQ
+endpoints (for example an old and a new cluster during a migration) with
+publisher confirms. Only the preferred healthy endpoint is written
+synchronously, so publish latency stays close to a single-endpoint client;
+the peer endpoint is written by a paced background flusher, and endpoints
+that are down or reject a write get their copy asynchronously via an
+outbox.
+
+The writer tracks confirmed messages by business ID and reconciles
+retention-limited queues against a FIFO model of each queue: when the
+broker evicts confirmed messages (for example because of a `x-max-length`
+retention limit), the eviction is detected and reported via the
+`on_eviction` callback, and any confirmed message left without a
+consumable copy is republished once an endpoint has free capacity.
+Confirmed messages can be fetched exactly once by business ID with
+`DualWriter#fetch`.
+
+### `Channel#basic_publish_batch` Accepts Per-Message Options
+
+`opts` can now be an array of option hashes (matching the payloads in
+size) to apply different message properties, such as `message_id`, to
+each message in the batch.
 
 
 ## Changes between Bunny 3.5.0 and 3.6.0 (Nov 9, 2026)

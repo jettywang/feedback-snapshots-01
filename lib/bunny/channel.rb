@@ -835,7 +835,8 @@ module Bunny
     # @param [Array<String>] payloads Array of message payloads to publish
     # @param [String, Bunny::Exchange] exchange Exchange name or object
     # @param [String] routing_key Routing key
-    # @param [Hash] opts Publishing options (applied to all messages)
+    # @param [Hash, Array<Hash>] opts Publishing options. A Hash is applied to all
+    #   messages; an Array of Hashes (matching payloads in size) applies per message.
     # @return [self]
     #
     # @example Batch publishing with confirms
@@ -850,13 +851,29 @@ module Bunny
       raise ArgumentError, "routing key cannot be longer than #{SHORTSTR_LIMIT} characters" if routing_key && routing_key.size > SHORTSTR_LIMIT
       return self if payloads.empty?
 
+      per_message_opts = nil
+      if opts.is_a?(Array)
+        raise ArgumentError, "per-message opts must match payloads in size" if opts.size != payloads.size
+
+        per_message_opts = opts
+      end
+
       exchange_name = exchange.is_a?(Bunny::Exchange) ? exchange.name : exchange
 
-      mode = opts.fetch(:persistent, true) ? 2 : 1
-      opts = opts.dup
-      opts[:delivery_mode] ||= mode
-      opts[:content_type]  ||= DEFAULT_CONTENT_TYPE
-      opts[:priority]      ||= 0
+      normalize_opts = lambda do |message_opts|
+        mode = message_opts.fetch(:persistent, true) ? 2 : 1
+        normalized = message_opts.dup
+        normalized[:delivery_mode] ||= mode
+        normalized[:content_type]  ||= DEFAULT_CONTENT_TYPE
+        normalized[:priority]      ||= 0
+        normalized
+      end
+
+      if per_message_opts
+        per_message_opts = per_message_opts.map { |message_opts| normalize_opts.call(message_opts) }
+      else
+        opts = normalize_opts.call(opts)
+      end
 
       batch_size = payloads.size
 
@@ -887,13 +904,14 @@ module Bunny
 
       # Encode all messages into a single buffer and write once
       data = +""
-      payloads.each do |payload|
+      payloads.each_with_index do |payload, i|
+        message_opts = per_message_opts ? per_message_opts[i] : opts
         frames = AMQ::Protocol::Basic::Publish.encode(@id,
           payload,
-          opts,
+          message_opts,
           exchange_name,
           routing_key,
-          opts[:mandatory],
+          message_opts[:mandatory],
           false,
           @frame_max)
         frames.each { |frame| data << frame.encode }

@@ -441,6 +441,37 @@ describe Bunny::Channel do
         ch.close
       end
 
+      it "applies per-message opts when given an array of hashes" do
+        ch = connection.create_channel
+        ch.confirm_select(tracking: true, outstanding_limit: 100)
+
+        q = ch.queue("", exclusive: true)
+        ch.basic_publish_batch(["msg1", "msg2"], "", q.name,
+                               [{ message_id: "id-1" }, { message_id: "id-2", content_type: "text/plain" }])
+        ch.wait_for_confirms
+
+        _delivery_info1, properties1, payload1 = ch.basic_get(q.name, manual_ack: false)
+        _delivery_info2, properties2, payload2 = ch.basic_get(q.name, manual_ack: false)
+
+        expect(payload1).to eq "msg1"
+        expect(properties1[:message_id]).to eq "id-1"
+        expect(payload2).to eq "msg2"
+        expect(properties2[:message_id]).to eq "id-2"
+        expect(properties2[:content_type]).to eq "text/plain"
+        ch.close
+      end
+
+      it "rejects per-message opts of the wrong size" do
+        ch = connection.create_channel
+        ch.confirm_select(tracking: true, outstanding_limit: 100)
+
+        q = ch.queue("", exclusive: true)
+        expect do
+          ch.basic_publish_batch(["msg1", "msg2"], "", q.name, [{ message_id: "id-1" }])
+        end.to raise_error(ArgumentError, /match payloads in size/)
+        ch.close
+      end
+
       it "handles empty payload array" do
         ch = connection.create_channel
         ch.confirm_select(tracking: true, outstanding_limit: 100)
