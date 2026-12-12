@@ -4,9 +4,13 @@ from collections.abc import Awaitable, Callable
 
 import h2
 import h2.connection
+import h2.errors
 import h2.events
 import h2.exceptions
+import h2.frame_buffer
+import h2.settings
 import priority
+from hyperframe.frame import Frame, HeadersFrame, RstStreamFrame
 
 from .events import (
     Body,
@@ -121,6 +125,16 @@ class H2Protocol:
         self.has_data = self.context.event_class()
         self.priority = priority.PriorityTree()
         self.stream_buffers: dict[int, StreamBuffer] = {}
+        # Only this limit (the most recent value acknowledged by the peer)
+        # is used to admit new streams. Pending changes are negotiated via
+        # SETTINGS frames and do not take effect until the peer ACKs them.
+        self.admitted_max_concurrent_streams = config.h2_max_concurrent_streams
+        # Streams rejected with REFUSED_STREAM before they are handed to the
+        # h2 connection, so that h2's own bookkeeping stays consistent.
+        self.refused_streams: set[int] = set()
+        # Used to inspect inbound frames without mutating the h2 connection,
+        # e.g. to reject streams that would exceed the effective limit.
+        self.frame_buffer = h2.frame_buffer.FrameBuffer(server=True)
 
     @property
     def idle(self) -> bool:
@@ -131,6 +145,10 @@ class H2Protocol:
     ) -> None:
         if settings is not None:
             self.connection.initiate_upgrade_connection(settings)
+            # An upgraded connection never sends the HTTP/2 preamble, so the
+            # pre-scan buffer must not expect one either.
+            self.frame_buffer._preamble = b""
+            self.frame_buffer._preamble_len = 0
         else:
             self.connection.initiate_connection()
         await self._flush()
@@ -182,7 +200,8 @@ class H2Protocol:
     async def handle(self, event: Event) -> None:
         if isinstance(event, RawData):
             try:
-                events = self.connection.receive_data(event.data)
+                data = self._reject_excess_streams(event.data)
+                events = self.connection.receive_data(data)
             except h2.exceptions.ProtocolError:
                 await self._flush()
                 await self.send(Closed())
@@ -193,6 +212,7 @@ class H2Protocol:
             stream_ids = list(self.streams.keys())
             for stream_id in stream_ids:
                 await self._close_stream(stream_id)
+            self.refused_streams.clear()
             await self.has_data.set()
 
     async def stream_send(self, event: StreamEvent) -> None:
@@ -279,6 +299,12 @@ class H2Protocol:
             elif isinstance(event, h2.events.RemoteSettingsChanged):
                 if h2.settings.SettingCodes.INITIAL_WINDOW_SIZE in event.changed_settings:
                     await self._window_updated(None)
+            elif isinstance(event, h2.events.SettingsAcknowledged):
+                setting = event.changed_settings.get(
+                    h2.settings.SettingCodes.MAX_CONCURRENT_STREAMS
+                )
+                if setting is not None:
+                    self.admitted_max_concurrent_streams = setting.new_value
             elif isinstance(event, h2.events.ConnectionTerminated):
                 await self.send(Closed())
         await self._flush()
@@ -287,6 +313,68 @@ class H2Protocol:
         data = self.connection.data_to_send()
         if data != b"":
             await self.send(RawData(data=data))
+
+    async def update_max_concurrent_streams(self, max_concurrent_streams: int) -> None:
+        """Negotiate a new MAX_CONCURRENT_STREAMS value with the peer.
+
+        The connection is kept open and reused. The new value only governs
+        newly admitted streams once the peer acknowledges it; streams that
+        were accepted under an earlier value are always allowed to finish.
+        Passing the configured default withdraws a previous reduction.
+        """
+        max_concurrent_streams = int(max_concurrent_streams)
+        if (
+            max_concurrent_streams
+            == self.connection.local_settings[h2.settings.SettingCodes.MAX_CONCURRENT_STREAMS]
+        ):
+            return
+        self.connection.update_settings(
+            {h2.settings.SettingCodes.MAX_CONCURRENT_STREAMS: max_concurrent_streams}
+        )
+        await self._flush()
+
+    def _reject_excess_streams(self, data: bytes) -> bytes:
+        """Filter inbound frames, REFUSE-ing streams over the effective limit.
+
+        h2 raises a connection error (GOAWAY) when a HEADERS frame would
+        exceed the local MAX_CONCURRENT_STREAMS. The HTTP/2 spec instead
+        requires the excess streams to be refused individually so the
+        shared connection and all previously accepted streams survive.
+        """
+        self.frame_buffer.max_frame_size = self.connection.max_inbound_frame_size
+        self.frame_buffer.add_data(data)
+        frames: list[Frame] = []
+        reset_frames: list[RstStreamFrame] = []
+        for frame in self.frame_buffer:
+            if isinstance(frame, HeadersFrame) and self._stream_exceeds_limit(frame.stream_id):
+                self.refused_streams.add(frame.stream_id)
+                reset_frames.append(
+                    RstStreamFrame(
+                        stream_id=frame.stream_id,
+                        error_code=h2.errors.ErrorCodes.REFUSED_STREAM,
+                    )
+                )
+            else:
+                frames.append(frame)
+        if not reset_frames:
+            # No filtering happened. Any unconsumed bytes form a partial
+            # frame and stay buffered in frame_buffer for the next RawData;
+            # the complete frames can be passed through untouched.
+            return data
+        self.connection._prepare_for_sending(reset_frames)  # type: ignore[attr-defined]
+        return b"".join(frame.serialize() for frame in frames)
+
+    def _stream_exceeds_limit(self, stream_id: int) -> bool:
+        if stream_id in self.refused_streams:
+            # A stream already refused on this connection must never be
+            # handed to h2 (it knows nothing of it and would otherwise raise
+            # a connection-level TooManyStreamsError). Keep refusing it.
+            return True
+        if stream_id in self.streams or stream_id in self.connection.streams:
+            return False
+        # Half-closed streams still count against the peer's allowance (RFC
+        # 9113), matching h2's open_inbound_streams on both sides.
+        return self.connection.open_inbound_streams >= self.admitted_max_concurrent_streams
 
     async def _window_updated(self, stream_id: int | None) -> None:
         if stream_id is None or stream_id == 0:
